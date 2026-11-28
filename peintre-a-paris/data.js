@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.3",
+  version: "v1.4",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -35,9 +35,7 @@ window.GAME = {
             hint: ["De l'eau froide, c'est souverain pour se réveiller.", "33 + 30 = 63."] },
     "63": { title: "Un grand coup d'eau", color: "gray", shows: ["80"], discards: ["30", "33"],
             hint: ["Un souvenir revient : la carte 80.", "Prenez la carte 80."] },
-    "80": { title: "La danseuse", color: "gray", shows: [],
-            hint: ["La danseuse animait la salle des deux côtés : imaginez-la lever la jambe à gauche puis à droite. Quelle lettre dessine-t-elle ?",
-                   "Jambe levée de chaque côté : un Y. Prenez la carte Y."] },
+    "80": { title: "La danseuse", color: "gray", shows: [], then: "Y", hint: null },  /* v1.4 : énigme Y retirée, 80 donne Y directement */
     "Y":  { title: "Le souvenir revient", color: "gray", shows: [], discards: ["63", "80"],
             hint: ["Vous avez rendez-vous avec Théophile. Où habite-t-il ?",
                    "Rue Lepic, au 22 : prenez la carte 22."] },
@@ -173,7 +171,6 @@ window.GAME = {
 
   /* Cartes « cachées » (lettres, déductions) : condition pour pouvoir les prendre */
   hidden: {
-    "Y":  { all: ["80"] },
     "22": { all: ["Y"] },
     "ML": { all: ["25"] },
     "M":  { all: ["91"] },
@@ -210,7 +207,6 @@ window.GAME = {
     "71": ["Si le plan d'eau est juste après, comment y accéder ?", null],
     "73": ["Faut-il peindre ? Mais selon quels critères ?", null],
     "77": ["De quoi avez-vous réellement besoin ?", null],
-    "80": ["Quelle lettre peut-elle représenter ?", null],
     "88": ["Vous ne vous êtes jamais trompé ? Mais si vous vous étiez trompé, quelle carte auriez-vous ? (Bouton « Retourner les cartes Pénalité » sur cette carte.)", null],
     "90": ["Peut-être essayer de le peindre ? Dans la Palette, c'est la lumière qu'on déplace.", null],
     "91": ["Tout dépend d'où on regarde ce tableau ! (Bouton « Incliner » dans la vue de la carte.)", null],

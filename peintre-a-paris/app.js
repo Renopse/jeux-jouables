@@ -230,6 +230,7 @@ function grant(id, how) {
     if (c.end) s.finishedAt = Date.now();
   }, `a révélé la carte ${label(id)}${how ? " (" + how + ")" : ""} — ${c.title}.`);
   if (c.end) return; // l'écran de victoire est ouvert par render()
+  if (c.then && !has(c.then)) return grant(c.then, "souvenir"); // enchaînement direct (ex. 80 → Y, énigme retirée en v1.4)
   showCard(id, true);
 }
 function virtualPenalty(id) {
@@ -319,7 +320,7 @@ function showCard(id, fresh) {
 function showIntro() {
   if (S.startedAt) return;
   openModal(`<div class="card-view"><div class="card-big"><img src="${imgOf("0")}" alt="Carte d'introduction"></div>
-    <div class="card-side"><p class="eyebrow">Introduction</p><h2>Paris, années 1880</h2>
+    <div class="card-side"><p class="eyebrow">Introduction</p><h2>Paris, 1886</h2>
     <p>Vous êtes un peintre talentueux qui doit encore faire ses preuves… et se payer de quoi vivre.</p>
     <p class="muted small">Quand toute l'équipe est prête, lancez le chrono de ${G.durationMin} minutes. Il est partagé par tous les joueurs.</p>
     <div class="btn-row"><button class="btn btn-gold" id="startBtn">Lancer le chrono</button><button class="btn ghost" data-open="rules">Règles</button></div></div></div>`);
