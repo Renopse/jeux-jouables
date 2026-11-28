@@ -139,10 +139,9 @@ function render(mine) {
   if (has("66")) m.push(`<button class="btn machine-btn" data-machine="cook">🍲 Cuisine</button>`);
   if (has("42")) m.push(`<button class="btn machine-btn" data-machine="piano">🎹 Piano</button>`);
   $("#machines").innerHTML = m.join("");
-  $("#piecesBtn").hidden = !(has("88") || S.finishedAt);
   // journal
   $("#log").innerHTML = S.log.slice().reverse().map(l => `<li><time>${fmt(l.t)}</time><b>${esc(l.w)}</b> ${esc(l.m)}</li>`).join("") || `<li class="empty">Le journal de la partie s'affichera ici.</li>`;
-  renderAtelier(); renderTimer(); renderPlayers();
+  renderTimer(); renderPlayers();
   // notifications des autres joueurs
   if (!firstRender) {
     S.log.forEach(l => { if (!seenLog.has(l.id)) { seenLog.add(l.id); if (!mine) toast(`${l.w} ${l.m}`); } });
@@ -184,7 +183,7 @@ document.addEventListener("click", e => {
   const mc = e.target.closest("[data-machine]");
   if (mc) { if (!guardStarted()) return; ({ paint: openPaint, cook: openCook, piano: openPiano })[mc.dataset.machine](); }
 });
-$$(".tab").forEach(b => b.onclick = () => { tab = b.dataset.tab; $$(".tab").forEach(x => x.classList.toggle("active", x === b)); $$(".panel").forEach(p => p.hidden = p.id !== "tab-" + tab); if (tab === "atelier") renderAtelier(); });
+$$(".tab").forEach(b => b.onclick = () => { tab = b.dataset.tab; $$(".tab").forEach(x => x.classList.toggle("active", x === b)); $$(".panel").forEach(p => p.hidden = p.id !== "tab-" + tab); });
 $("#pauseBtn").onclick = () => { if (!S.startedAt || S.finishedAt) return; commit(s => { if (s.pausedAt) { s.pausedMs += Date.now() - s.pausedAt; s.pausedAt = null; } else s.pausedAt = Date.now(); }, S.pausedAt ? "a relancé le chrono." : "a mis la partie en pause."); };
 
 function guardStarted() { if (!S.startedAt) { showIntro(); return false; } if (S.pausedAt) { toast("La partie est en pause : relancez le chrono (▶).", true); return false; } return true; }
@@ -225,7 +224,7 @@ function grant(id, how) {
   }
   commit(s => {
     if (!s.inPlay.includes(id)) s.inPlay.push(id);
-    (c.discards || []).forEach(d => { const i = s.inPlay.indexOf(d); if (i >= 0) { s.inPlay.splice(i, 1); if (!s.discard.includes(d)) s.discard.push(d); } delete s.table["c:" + d]; });
+    (c.discards || []).forEach(d => { const i = s.inPlay.indexOf(d); if (i >= 0) { s.inPlay.splice(i, 1); if (!s.discard.includes(d)) s.discard.push(d); } });
     if (c.unlock) s.unlocked[c.unlock] = true;
     if (id === "98") s.unlocked.red = true;
     if (c.end) s.finishedAt = Date.now();
@@ -268,8 +267,10 @@ $("#combineGo").onclick = () => {
     grant(id, "combinaison " + sel.map(x => x === "77" ? "+" + mod : C[x].mod ? "+" + C[x].mod : x).join(" + "));
   };
   if (shop) {
-    openModal(`<h2>Boutique : que voulez-vous acheter ?</h2><p class="muted">Chaque article porte un modificateur bleu.</p><div class="btn-row">${C["77"].mods.map(m => `<button class="btn" data-mod="${m.v}">${esc(m.l)} <b>+${m.v}</b></button>`).join("")}</div>`);
-    $$("[data-mod]").forEach(b => b.onclick = () => go(+b.dataset.mod));
+    openModal(`<h2>Boutique</h2><p class="muted">Quel article voulez-vous ? Indiquez le nombre bleu imprimé à côté de l'article sur la carte 77.</p>
+      <form id="modForm" class="btn-row"><input id="modIn" inputmode="numeric" maxlength="3" placeholder="ex. 10" style="width:110px"><button class="btn btn-gold">Combiner</button></form>`);
+    $("#modIn").focus();
+    $("#modForm").onsubmit = e => { e.preventDefault(); const v = parseInt($("#modIn").value, 10); if (!v) { toast("Indiquez un nombre.", true); return; } go(v); };
   } else go(0);
 };
 
@@ -283,9 +284,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal()
 function showCard(id, fresh) {
   const c = C[id]; if (!c) return;
   const inPlay = has(id), pen = c.color === "pen";
-  const mods = c.mods ? `<div class="note"><b>Modificateurs bleus :</b><br>${c.mods.map(m => `${esc(m.l)} → <b>+${m.v}</b>`).join("<br>")}</div>` : "";
   const modTxt = c.mod ? `<div class="note">Modificateur bleu : <b>+${c.mod}</b></div>` : "";
-  const shows = (c.shows || []).length ? `<p class="small muted">Numéros visibles : ${c.shows.map(label).join(", ")}</p>` : "";
   const disc = (c.discards || []).length && fresh ? `<p class="small muted">Défaussées automatiquement : ${c.discards.map(label).join(", ")}</p>` : "";
   openModal(`
     ${pen && fresh ? `<div class="pen-banner">PÉNALITÉ · −${G.penaltyMin} minutes</div><br>` : ""}
@@ -295,13 +294,12 @@ function showCard(id, fresh) {
         <p class="eyebrow">Carte ${esc(label(id))}${fresh && !pen ? " · nouvelle" : ""}</p>
         <h2>${esc(c.title)}</h2>
         ${pen ? `<p>${esc(c.text)}</p>` : ""}
-        ${mods}${modTxt}${shows}${disc}
+        ${modTxt}${disc}
         ${c.unlock === "paint" ? `<div class="note">La machine <b>Palette</b> est disponible dans la barre d'actions.</div>` : ""}
         ${c.unlock === "cook" ? `<div class="note">La machine <b>Cuisine</b> est disponible dans la barre d'actions.</div>` : ""}
         ${c.unlock === "piano" ? `<div class="note">La machine <b>Piano</b> est disponible dans la barre d'actions.</div>` : ""}
-        ${c.final ? `<div class="note">Dans l'Atelier, le bouton <b>Rassembler les pénalités</b> réunit le dos de toutes les cartes Pénalité.</div>` : ""}
         <div class="btn-row">
-          ${inPlay ? `<button class="btn" id="toAtelier">Placer dans l'atelier</button>` : ""}
+          ${c.final && inPlay ? `<button class="btn btn-gold" id="backsBtn">Retourner les cartes Pénalité</button>` : ""}
           ${inPlay && hintOf(id) ? `<button class="btn" id="hintThis">Indice</button>` : ""}
           ${id === "91" ? `<button class="btn" id="tiltBtn">Incliner</button><button class="btn" id="rotBtn">Pivoter</button>` : ""}
           ${inPlay && id !== "0" ? `<button class="btn ghost" id="discardBtn">Défausser</button>` : ""}
@@ -310,11 +308,11 @@ function showCard(id, fresh) {
       </div>
     </div>`);
   const on = (s, f) => { const el = $(s); if (el) el.onclick = f; };
-  on("#toAtelier", () => { placeInAtelier("c:" + id); closeModal(); $$(".tab")[1].click(); });
+  on("#backsBtn", showPenaltyBacks);
   on("#hintThis", () => showHint(id));
   on("#tiltBtn", () => $("#bigImg").classList.toggle("tilt"));
   on("#rotBtn", () => $("#bigImg").classList.toggle("rot90"));
-  on("#discardBtn", () => { commit(s => { s.inPlay = s.inPlay.filter(x => x !== id); s.discard.push(id); delete s.table["c:" + id]; }, `a défaussé la carte ${label(id)}.`); closeModal(); });
+  on("#discardBtn", () => { commit(s => { s.inPlay = s.inPlay.filter(x => x !== id); s.discard.push(id); }, `a défaussé la carte ${label(id)}.`); closeModal(); });
   on("#backBtn", () => { commit(s => { s.discard = s.discard.filter(x => x !== id); s.inPlay.push(id); }, `a remis la carte ${label(id)} en jeu.`); closeModal(); });
 }
 
@@ -416,51 +414,50 @@ function paintTheo() {
     failMsg: "Théophile se trouve toujours aussi pâle.",
     onWin: () => { commit(s => { s.done.t18 = true; }); grant("7", "Palette"); } });
 }
+/* lumière (carte 90) : la feuille est découpée dans la carte, son ombre suit la lampe.
+   Lampe en bas à droite : l'ombre monte vers le haut à gauche et forme l'oiseau avec le bec et l'œil dessinés. */
+const LEAF90 = { x: 150, y: 440, w: 346, h: 338, W: 520, H: 894, dx: -130, dy: -235 };
 function lightPuzzle() {
-  let pos = 4;
+  let pos = 4; const L = LEAF90, pc = (v, t) => (v / t * 100) + "%";
   openModal(`<div class="machine-head"><span class="dot"></span><h2>Palette · carte 90</h2></div>
-    <p class="muted">Cette fois, impossible de changer les couleurs. Mais on peut déplacer la lumière, qui projette l'ombre de la feuille. Cliquez pour placer la lampe.</p>
-    <div class="light-stage" id="ls"><img id="leaf" src="assets/feuille.png" alt="Feuille jaune">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 13 Q20 12 27 19" stroke="#111" stroke-width="1" fill="none"/><circle cx="29" cy="22" r="1.6" fill="none" stroke="#111" stroke-width=".7"/><circle cx="29" cy="22" r=".6" fill="#111"/></svg>
-      <div class="light-grid">${Array.from({ length: 9 }, (_, i) => `<button data-l="${i}" aria-label="Lampe position ${i + 1}">${i === 4 ? "🔦" : ""}</button>`).join("")}</div></div>
+    <p class="muted">Cette fois, impossible de changer les couleurs. Mais on peut déplacer la lumière, qui projette l'ombre de la feuille. Touchez une case pour y placer la lampe.</p>
+    <div class="light-stage" id="ls">
+      <img class="ls-card" src="${imgOf("90")}" alt="Carte 90">
+      <div class="ls-shadow" id="lsShadow" style="left:${pc(L.x, L.W)};top:${pc(L.y, L.H)};width:${pc(L.w, L.W)};height:${pc(L.h, L.H)}"></div>
+      <img class="ls-leaf" src="assets/feuille90.png" alt="" style="left:${pc(L.x, L.W)};top:${pc(L.y, L.H)};width:${pc(L.w, L.W)};height:${pc(L.h, L.H)}">
+      <div class="light-grid">${Array.from({ length: 9 }, (_, i) => `<button data-l="${i}" aria-label="Lampe position ${i + 1}"></button>`).join("")}</div></div>
     <p style="text-align:center"><button class="btn btn-gold" id="lv">Valider</button></p>`);
   const upd = () => {
-    const r = Math.floor(pos / 3), c = pos % 3; const dx = (1 - c) * 34, dy = (1 - r) * 40;
-    $("#leaf").style.filter = pos === 4 ? "none" : `drop-shadow(${dx}px ${dy}px 3px rgba(70,80,120,.55))`;
-    $$("[data-l]").forEach(b => { b.classList.toggle("on", +b.dataset.l === pos); b.textContent = +b.dataset.l === pos ? "🔦" : ""; });
+    const r = Math.floor(pos / 3), c = pos % 3, sh = $("#lsShadow");
+    // la lampe éclaire depuis sa case : l'ombre part à l'opposé
+    const dx = (c - 1) * L.dx, dy = (r - 1) * L.dy;
+    sh.style.opacity = pos === 4 ? "0" : "1";
+    sh.style.transform = `translate(${dx / L.w * 100}%, ${dy / L.h * 100}%)`;
+    $$("[data-l]").forEach(b => { b.classList.toggle("on", +b.dataset.l === pos); b.textContent = +b.dataset.l === pos ? "💡" : ""; });
   };
   $$("[data-l]").forEach(b => b.onclick = () => { pos = +b.dataset.l; upd(); }); upd();
   $("#lv").onclick = () => {
     if (pos === 8) {
       commit(s => { s.done.l90 = true; });
-      openModal(`<h2>Bien placé !</h2><p>L'ombre de la feuille permet de reconstituer une image.</p><img src="assets/oiseau.jpg" alt="Oiseau formé par l'ombre" style="max-height:50vh;border-radius:10px"><p><button class="btn btn-gold" id="go89">Prendre la carte 89</button></p>`);
-      $("#go89").onclick = () => grant("89", "Palette");
+      $("#lv").replaceWith(Object.assign(document.createElement("button"), { className: "btn btn-gold", textContent: "Un oiseau apparaît ! Prendre la carte 89", onclick: () => grant("89", "Palette") }));
+      $$("[data-l]").forEach(b => b.disabled = true);
+      toast("Bien placé : l'ombre de la feuille dessine un oiseau.");
     } else { closeModal(); penalty("L'ombre ne forme rien de reconnaissable."); }
   };
 }
-/* jardin : la disposition fait apparaître 37 une fois le poème appliqué */
-const GARDEN = (() => {
-  const D3 = ["11110", "00001", "00001", "01110", "00001", "00001", "11110"], D7 = ["11111", "00001", "00010", "00100", "01000", "01000", "01000"];
-  let seed = 73; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-  const fl = [], bushes = [[.12, .08], [.86, .1], [.5, .9], [.1, .82], [.88, .78], [.5, .2]];
-  const inDigit = (r, c) => { const rr = r - 5; if (rr < 0 || rr > 6) return false; if (c >= 1 && c <= 5) return D3[rr][c - 1] === "1"; if (c >= 7 && c <= 11) return D7[rr][c - 7] === "1"; return false; };
-  for (let r = 1; r < 16; r++) for (let c = 0; c < 13; c++) {
-    const x = (c + .5) / 13, y = (r + .5) / 17;
-    if (bushes.some(([bx, by]) => Math.abs(bx - x) < .07 && Math.abs(by - y) < .05)) continue;
-    if (inDigit(r, c)) { const k = rnd(); fl.push({ x, y, t: k < .4 ? "tulipe" : k < .75 ? "or" : "pensee", d: 1 }); }
-    else if (rnd() < .5) { const k = rnd(); fl.push({ x: x + (rnd() - .5) * .03, y: y + (rnd() - .5) * .02, t: k < .6 ? "rose" : "blanche", d: 0 }); }
-  }
-  return { fl, bushes };
-})();
+/* jardin (carte 73) : disposition générée par tools/jardin73.py (garden.js) ; le poème fait apparaître 37 */
+const GARDEN = window.GARDEN73;
 const ORIG = { tulipe: "rouge", or: "or", pensee: "violet", rose: "rose", blanche: "blanc" };
+const GOAL = { rose: "incolore", blanche: "jaune" }; // fleurs hors chiffres ; les chiffres finissent en violet
 function gardenPuzzle() {
   const cur = GARDEN.fl.map(f => ORIG[f.t]); let sel = null;
-  const pal = ["bleu", "rouge", "vert", "or", "violet", "blanc", "noir", "incolore"];
+  const pal = ["bleu", "rouge", "vert", "jaune", "or", "violet", "blanc", "noir", "incolore"];
+  const NAME = { or: "dorées", jaune: "jaunes", rouge: "rouges", bleu: "bleues", vert: "vertes", violet: "violettes", blanc: "blanches", noir: "noires", rose: "roses" };
   openModal(`<div class="machine-head"><span class="dot"></span><h2>Palette · le jardin (73)</h2></div>
     <p class="muted">Touchez une fleur : toutes les fleurs de la même couleur sont sélectionnées. Choisissez ensuite leur nouvelle couleur. Les consignes sont peut-être écrites quelque part…</p>
-    <div class="paint-wrap"><div class="garden" id="gd"></div><div>
+    <div class="paint-wrap"><div class="garden" id="gd" style="aspect-ratio:${GARDEN.cols}/${GARDEN.rows}"></div><div>
       <p><b>Sélection :</b> <span id="gsel">aucune</span></p>
-      <div class="pal">${pal.map(c => `<button class="sw${c === "incolore" ? " orig" : ""}" data-gc="${c}" title="${c}" style="${c === "incolore" ? "" : "background:" + COL[c]}"></button>`).join("")}</div>
+      <div class="pal">${pal.map(c => `<button class="sw${c === "incolore" ? " orig" : ""}" data-gc="${c}" title="${c === "or" ? "doré" : c}" style="${c === "incolore" ? "" : "background:" + COL[c]}"></button>`).join("")}</div>
       <p class="small muted">Le dernier bouton rend les fleurs incolores.</p>
       <div class="btn-row"><button class="btn ghost" id="greset">Recommencer</button><button class="btn btn-gold" id="gv">Valider</button></div></div></div>`);
   const draw = () => {
@@ -469,14 +466,14 @@ function gardenPuzzle() {
         const col = cur[i], tint = col !== ORIG[f.t] && col !== "incolore";
         return `<button class="fl${col === "incolore" ? " ghost" : ""}${sel === col && col !== "incolore" ? " sel" : ""}" data-f="${i}" style="left:${f.x * 100}%;top:${f.y * 100}%;--m:url(assets/f_${f.t}.png)" aria-label="Fleur ${col}"><img src="assets/f_${f.t}.png" alt="">${tint ? `<span class="tint" style="background:${COL[col]}"></span>` : ""}</button>`;
       }).join("");
-    $("#gsel").textContent = sel ? `fleurs ${sel === "or" ? "dorées" : sel}` : "aucune";
+    $("#gsel").textContent = sel ? `fleurs ${NAME[sel] || sel}` : "aucune";
     $$("[data-f]").forEach(b => b.onclick = () => { const c = cur[+b.dataset.f]; if (c === "incolore") return; sel = c; draw(); });
   };
   draw();
   $$("[data-gc]").forEach(b => b.onclick = () => { if (!sel) { toast("Touchez d'abord une fleur."); return; } const to = b.dataset.gc; cur.forEach((c, i) => { if (c === sel) cur[i] = to; }); sel = to === "incolore" ? null : to; draw(); });
   $("#greset").onclick = () => { GARDEN.fl.forEach((f, i) => cur[i] = ORIG[f.t]); sel = null; draw(); };
   $("#gv").onclick = () => {
-    const win = GARDEN.fl.every((f, i) => f.d ? cur[i] === "violet" : (cur[i] === "incolore" || cur[i] === "vert"));
+    const win = GARDEN.fl.every((f, i) => f.d ? cur[i] === "violet" : cur[i] === GOAL[f.t]);
     if (win) {
       commit(s => { s.done.g73 = true; });
       sel = null; draw();
@@ -554,43 +551,17 @@ function openPiano() {
   $("#pClear").onclick = () => { played.length = 0; drawStaff(); };
 }
 
-/* ---------------- atelier (table libre partagée) ---------------- */
-function placeInAtelier(key) {
-  const n = Object.keys(S.table).length;
-  commit(s => { if (!s.table[key]) s.table[key] = { x: 40 + (n % 6) * 180, y: 30 + Math.floor(n / 6) * 270, r: 0, z: n + 1 }; });
+/* ---------------- dos des pénalités (énigme finale) ---------------- */
+function showPenaltyBacks() {
+  // ordre mélangé, identique pour tous les joueurs de la partie
+  let seed = [...(room || "X")].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const order = [0, 1, 2, 3, 4, 5, 6, 7].map(p => [p, rnd()]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
+  openModal(`<h2>Le dos des cartes Pénalité</h2>
+    <p class="muted">Toutes les cartes Pénalité du jeu, celles que vous avez prises et celles que vous auriez pu prendre, retournées. Touchez un morceau pour le faire pivoter.</p>
+    <div class="backs">${order.map(p => `<button class="back" data-b="${p}" aria-label="Dos de pénalité"><img src="assets/piece${p}.jpg" alt=""></button>`).join("")}</div>`);
+  $$("[data-b]").forEach(b => { let r = 0; b.onclick = () => { r = (r + 90) % 360; b.querySelector("img").style.transform = `rotate(${r}deg)`; }; });
 }
-$("#clearAtelier").onclick = () => commit(s => { s.table = {}; }, "a vidé l'atelier.");
-$("#piecesBtn").onclick = () => {
-  const order = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - .5);
-  commit(s => { order.forEach((p, i) => { s.table["p:" + p] = { x: 30 + (i % 4) * 190, y: 40 + Math.floor(i / 4) * 260 + (i % 2) * 20, r: [0, 90, 180, 270][Math.floor(Math.random() * 4)], z: 50 + i }; }); },
-    "a rassemblé toutes les cartes Pénalité dans l'atelier.");
-  toast("Les dos des pénalités sont dans l'atelier : assemblez-les (bouton ⟳ pour pivoter).");
-};
-function renderAtelier() {
-  const at = $("#atelier"), wrap = $("#atelierWrap"); if (!at || !S) return;
-  const sc = Math.min(1, (wrap.clientWidth || 1200) / 1200); at.style.transform = `scale(${sc})`; wrap.style.height = 760 * sc + "px";
-  const keys = Object.keys(S.table).filter(k => k.startsWith("p:") || has(k.slice(2)));
-  at.innerHTML = keys.length ? keys.map(k => {
-    const p = S.table[k], isP = k.startsWith("p:"), id = k.slice(2);
-    const src = isP ? `assets/piece${id}.jpg` : imgOf(id);
-    return `<div class="piece-wrap" data-key="${esc(k)}" style="left:${p.x}px;top:${p.y}px;z-index:${p.z || 1};transform:rotate(${p.r || 0}deg)"><img class="piece${isP ? " pen-piece" : ""}${LAND.has(id) && !isP ? " land" : ""}" src="${src}" alt="${isP ? "Dos de pénalité" : "Carte " + esc(label(id))}" draggable="false"><button class="rot" data-rot="${esc(k)}" title="Pivoter">⟳</button></div>`;
-  }).join("") : `<p class="empty" style="padding:24px">Ouvrez une carte et choisissez « Placer dans l'atelier » pour l'y déposer.</p>`;
-  $$(".piece-wrap", at).forEach(el => {
-    el.onpointerdown = e => {
-      if (e.target.closest(".rot")) return;
-      e.preventDefault(); el.setPointerCapture(e.pointerId);
-      const k = el.dataset.key, start = { x: e.clientX, y: e.clientY, l: S.table[k].x, t: S.table[k].y };
-      const topZ = Math.max(...Object.values(S.table).map(v => v.z || 1)) + 1; el.style.zIndex = topZ;
-      el.onpointermove = ev => { el.style.left = start.l + (ev.clientX - start.x) / sc + "px"; el.style.top = start.t + (ev.clientY - start.y) / sc + "px"; };
-      el.onpointerup = ev => { el.onpointermove = null; el.onpointerup = null;
-        const x = Math.round(start.l + (ev.clientX - start.x) / sc), y = Math.round(start.t + (ev.clientY - start.y) / sc);
-        if (Math.abs(x - start.l) + Math.abs(y - start.t) < 3) { if (!k.startsWith("p:")) showCard(k.slice(2)); return; }
-        commit(s => { if (s.table[k]) { s.table[k].x = Math.max(-100, Math.min(1150, x)); s.table[k].y = Math.max(-100, Math.min(720, y)); s.table[k].z = topZ; } }); };
-    };
-  });
-  $$("[data-rot]", at).forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.rot; commit(s => { if (s.table[k]) s.table[k].r = ((s.table[k].r || 0) + 90) % 360; }); });
-}
-window.addEventListener("resize", () => renderAtelier());
 
 /* ---------------- victoire ---------------- */
 function showVictory() {
@@ -617,8 +588,8 @@ function showRules() {
   <li>Les <b>machines</b> (en vert) s'utilisent dans l'application : Palette, Cuisine, Piano.</li>
   <li>Les cartes devenues inutiles sont <b>défaussées automatiquement</b>.</li></ul>
   <h3>Pénalités</h3><ul><li>Une mauvaise combinaison ou une erreur dans une machine coûte <b>${G.penaltyMin} minutes</b>. Les cartes Pénalité sont conservées dans l'onglet Défausse… elles pourraient servir.</li></ul>
-  <h3>Jouer à plusieurs</h3><ul><li>Partagez le code ou le lien de la partie (bouton « Partie » en haut). Chacun voit les mêmes cartes, le même chrono et le même Atelier.</li>
-  <li>L'<b>Atelier</b> est une table libre : déplacez, superposez et faites pivoter les cartes pour résoudre les énigmes visuelles.</li></ul>
+  <h3>Jouer à plusieurs</h3><ul><li>Partagez le code ou le lien de la partie (bouton « Partie » en haut). Chacun voit les mêmes cartes et le même chrono.</li>
+  <li>Certaines énigmes sont visuelles : ouvrez les cartes, comparez-les, imaginez-les superposées ou assemblées.</li></ul>
   <h3>Indices</h3><ul><li>Bloqués ? Le bouton « Indice » donne un coup de pouce, puis la solution. Ils comptent dans le score final.</li></ul></div>`);
 }
 

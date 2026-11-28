@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 
@@ -74,22 +74,12 @@
 
   <nav class="tabs" role="tablist">
     <button role="tab" class="tab active" data-tab="table">Cartes en jeu <span id="countTable" class="count"></span></button>
-    <button role="tab" class="tab" data-tab="atelier">Atelier</button>
     <button role="tab" class="tab" data-tab="discard">Défausse <span id="countDiscard" class="count"></span></button>
     <button role="tab" class="tab" data-tab="log">Journal</button>
   </nav>
 
   <main class="panels">
     <section id="tab-table" class="panel"><div id="cardGrid" class="card-grid"></div></section>
-    <section id="tab-atelier" class="panel" hidden>
-      <div class="atelier-tools">
-        <span class="small muted">Glissez les cartes pour les superposer ou les assembler. Tout le monde voit la même table.</span>
-        <span class="spacer"></span>
-        <button id="piecesBtn" class="btn" hidden>Rassembler les pénalités</button>
-        <button id="clearAtelier" class="btn ghost">Vider l'atelier</button>
-      </div>
-      <div id="atelierWrap" class="atelier-wrap"><div id="atelier" class="atelier"></div></div>
-    </section>
     <section id="tab-discard" class="panel" hidden>
       <h3 class="h3">Pénalités reçues <span id="penCount" class="count"></span></h3>
       <div id="penGrid" class="card-grid small-grid"></div>
@@ -113,7 +103,8 @@
 <div id="toasts" class="toasts" aria-live="polite"></div>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="data.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="data.js?v=3"></script>
+<script src="garden.js?v=1"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.1",
+  version: "v1.2",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -101,14 +101,14 @@ window.GAME = {
             hint: ["Regardez la toile sous un autre angle (bouton « Incliner » dans la vue de la carte).",
                    "On lit « Ceci n'est pas un W ». Retournez-le : prenez la carte M. Prendre W est une pénalité."] },
     "N":  { title: "Nénuphars N", color: "gray", shows: [],
-            hint: ["Exercice de couleurs et de composition : placez les 4 cartes de nénuphars dans l'Atelier et superposez les fleurs de même couleur.",
+            hint: ["Exercice de couleurs et de composition : imaginez les 4 cartes de nénuphars superposées, fleurs de même couleur l'une sur l'autre.",
                    "Les 4 cartes assemblées dessinent un T : prenez la carte T."] },
     "C":  { title: "Nénuphars C", color: "gray", shows: [], hint: null, sameAs: "N" },
     "G":  { title: "Nénuphars G", color: "gray", shows: [], hint: null, sameAs: "N" },
     "F":  { title: "Nénuphars F", color: "gray", shows: [], hint: null, sameAs: "N" },
     "M":  { title: "Vous progressez", color: "gray", shows: [], discards: ["91"],
             hint: ["Madame de Liseul vous indique le chemin, pavé d'or. Ses gestes et les tableaux dorés guident la composition.",
-                   "Dans l'Atelier, assemblez M, 89, 10 et T en suivant les gestes de ses mains : la forme obtenue est un Z. Prenez la carte Z."] },
+                   "Assemblez mentalement M, 89, 10 et T en suivant les gestes de ses mains : la forme obtenue est un Z. Prenez la carte Z."] },
     "T":  { title: "Je suis fière de vous", color: "gray", shows: [], discards: ["N", "C", "G", "F"], hint: null, sameAs: "M" },
     "Z":  { title: "Trouvez des mécènes", color: "gray", shows: [], discards: ["T", "M", "89", "10"],
             hint: ["La réception de Madame de Beaumont est à 23h05 précises. Comment dessiner cette heure ?",
@@ -121,7 +121,7 @@ window.GAME = {
             hint: ["Le plan d'eau et le jardin sont juste après, et il y a ce mot du père.", "Prenez 72, 73 et 81."] },
     "81": { title: "Le mot du père", color: "gray", shows: [],
             hint: ["Le poème donne des consignes de couleur pour le jardin (73). « L'éclat de tes yeux » : regardez la carte 6.",
-                   "Palette → 73 : tulipes rouges → or ; roses et blanches → incolore ; puis tout l'or → violet. Le nombre 37 apparaît : prenez la carte 37."] },
+                   "Palette → 73 : tulipes rouges → or ; blanches → jaune ; roses → incolore ; puis tout l'or → violet. Le nombre 37 apparaît : prenez la carte 37."] },
     "73": { title: "Le jardin", color: "gray", shows: [], hint: null, sameAs: "81" },
     "72": { title: "Le plan d'eau", color: "gray", shows: [],
             hint: ["Les rambardes ressemblent aux 5 lignes d'une portée, et chaque canard à une note. L'ami de Madame de Beaumont aime les artistes qui pratiquent plusieurs arts.",
@@ -131,11 +131,11 @@ window.GAME = {
     "37": { title: "Une petite boîte", color: "blue", shows: [], discards: ["73", "81"],
             hint: ["Offrez la boîte à Madame de Beaumont.", "6 + 37 = 43."] },
     "43": { title: "Madame de Beaumont vous soutient", color: "gray", shows: [], discards: ["6", "37"],
-            hint: ["Chaque mécène porte une moitié de nombre sur le bord de sa carte. Placez 43 et D côte à côte dans l'Atelier.",
+            hint: ["Chaque mécène porte une moitié de nombre sur le bord de sa carte. Regardez 43 et D côte à côte.",
                    "On lit 88 : prenez la carte 88. (Prendre 8 est une pénalité.)"] },
     "D":  { title: "L'ami vous soutient", color: "gray", shows: [], discards: ["42", "99", "72"], hint: null, sameAs: "43" },
     "88": { title: "Le chef-d'œuvre", color: "gray", shows: [], discards: ["D", "43", "71", "V"], final: true,
-            hint: ["« L'artiste apprend de ses erreurs, celles qu'il a faites ou aurait pu faire. » Rassemblez TOUTES les cartes Pénalité (bouton dans l'Atelier) et regardez leur dos.",
+            hint: ["« L'artiste apprend de ses erreurs, celles qu'il a faites ou aurait pu faire. » Ouvrez la carte 88 et retournez TOUTES les cartes Pénalité (bouton « Retourner les cartes Pénalité »), puis assemblez leurs dos.",
                    "Assemblés, les dos forment l'opération 5 − 3. Prenez la carte 2."] },
     "2":  { title: "Fin", color: "gray", shows: [], end: true, hint: null },
 
@@ -193,3 +193,4 @@ window.GAME = {
 
   penaltyIds: ["W", "8", "14", "34", "23", "93", "28", "92"]
 };
+
