@@ -263,8 +263,6 @@ function grant(id, how) {
   }, `a révélé la carte ${label(id)}${how ? " (" + how + ")" : ""} — ${c.title}.`);
   if (c.end) return; // l'écran de victoire est ouvert par render()
   if (c.then && !has(c.then)) return grant(c.then, "souvenir"); // enchaînement direct (ex. 80 → Y, énigme retirée en v1.4)
-  const auto = Object.entries(G.auto || {}).find(([k, v]) => !has(k) && !S.discard.includes(k) && v.all.every(has));
-  if (auto) return grant(auto[0], "coup de théâtre"); // carte donnée d'office (ex. 64 quand 43 et D sont en jeu)
   showCard(id, true);
 }
 function virtualPenalty(id, text) {
@@ -311,7 +309,9 @@ $("#combineGo").onclick = () => {
 
 /* ---------------- modale ---------------- */
 function openModal(html, onClose) { $("#modalBody").innerHTML = html; $("#modal").hidden = false; $("#modal")._onClose = onClose; $("#modalClose").focus(); }
-function closeModal() { const m = $("#modal"); if (m.hidden) return; m.hidden = true; $("#modalBody").innerHTML = ""; const f = m._onClose; m._onClose = null; if (f) f(); }
+let pendingTakes = []; // numéros touchés sur une carte : ouverts à la fermeture de la carte actuelle
+function closeModal() { const m = $("#modal"); if (m.hidden) return; m.hidden = true; $("#modalBody").innerHTML = ""; const f = m._onClose; m._onClose = null; if (f) f();
+  if (pendingTakes.length) setTimeout(() => { const t = pendingTakes.shift(); if (!S || !guardStarted()) { pendingTakes = []; return; } if (has(t)) showCard(t); else take(t); }, 80); }
 $("#modalClose").onclick = closeModal;
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
@@ -320,25 +320,23 @@ function showCard(id, fresh) {
   const c = C[id]; if (!c) return;
   const inPlay = has(id), pen = c.color === "pen";
   const modTxt = c.mod ? `<div class="note">Modificateur bleu : <b>+${c.mod}</b></div>` : "";
-  const disc = (c.discards || []).length && fresh ? `<p class="small muted">Défaussées automatiquement : ${c.discards.map(label).join(", ")}</p>` : "";
   openModal(`
     ${pen && fresh ? `<div class="pen-banner">PÉNALITÉ · −${G.penaltyMin} minutes</div><br>` : ""}
     <div class="card-view${LAND.has(id) ? " land" : ""}">
       <div class="card-big"><span class="hot-wrap"><img id="bigImg" src="${imgOf(id)}" alt="Carte ${esc(label(id))}">${(window.HOTSPOTS?.[id] || []).map(([t, x, y]) => `<button class="hot" data-hot="${esc(t)}" style="left:${x * 100}%;top:${y * 100}%" aria-label="Prendre la carte ${esc(label(t))}"></button>`).join("")}</span></div>
       <div class="card-side">
-        <p class="eyebrow">Carte ${esc(label(id))}${fresh && !pen ? " · nouvelle" : ""}</p>
-        <h2>${esc(c.title)}</h2>
-        ${pen ? `<p>${esc(c.text)}</p>` : ""}
-        ${c.story ? `<blockquote class="story">${esc(c.story)}</blockquote>` : ""}
-        ${modTxt}${disc}
+        ${fresh ? "" : `<p class="eyebrow">Carte ${esc(label(id))}</p>
+        <h2>${esc(c.title)}</h2>`}
+        ${pen && !fresh ? `<p>${esc(c.text)}</p>` : ""}
+        ${modTxt}
         ${c.unlock === "paint" ? `<div class="note">La machine <b>Palette</b> est disponible dans la barre d'actions.</div>` : ""}
         ${c.unlock === "cook" ? `<div class="note">La machine <b>Cuisine</b> est disponible dans la barre d'actions.</div>` : ""}
         ${c.unlock === "piano" ? `<div class="note">La machine <b>Piano</b> est disponible dans la barre d'actions.</div>` : ""}
         <div class="btn-row">
           ${c.final && inPlay ? `<button class="btn btn-gold" id="backsBtn">Retourner les cartes Pénalité</button>` : ""}
-          ${inPlay && hintOf(id) ? `<button class="btn" id="hintThis">Indice</button>` : ""}
+          ${inPlay && !fresh && hintOf(id) ? `<button class="btn" id="hintThis">Indice</button>` : ""}
           ${id === "91" ? `<button class="btn" id="tiltBtn">Incliner</button><button class="btn" id="rotBtn">Pivoter</button>` : ""}
-          ${inPlay && id !== "0" ? `<button class="btn ghost" id="discardBtn">Défausser</button>` : ""}
+          ${inPlay && !fresh && id !== "0" ? `<button class="btn ghost" id="discardBtn">Défausser</button>` : ""}
           ${S.discard.includes(id) ? `<button class="btn" id="backBtn">Remettre en jeu</button>` : ""}
         </div>
       </div>
@@ -346,7 +344,7 @@ function showCard(id, fresh) {
   const on = (s, f) => { const el = $(s); if (el) el.onclick = f; };
   on("#backsBtn", () => { placePenaltyBacks(); closeModal(); });
   on("#hintThis", () => showHint(id));
-  $$("[data-hot]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = b.dataset.hot; closeModal(); if (!guardStarted()) return; if (has(t)) { showCard(t); return; } take(t); });
+  $$("[data-hot]").forEach(b => { if (pendingTakes.includes(b.dataset.hot)) b.classList.add("queued"); b.onclick = e => { e.stopPropagation(); const t = b.dataset.hot; if (!pendingTakes.includes(t)) pendingTakes.push(t); b.classList.add("queued"); toast(`La carte ${label(t)} s'ouvrira quand vous fermerez celle-ci.`); }; });
   on("#tiltBtn", () => $("#bigImg").classList.toggle("tilt"));
   on("#rotBtn", () => $("#bigImg").classList.toggle("rot90"));
   on("#discardBtn", () => { commit(s => { s.inPlay = s.inPlay.filter(x => x !== id); s.discard.push(id); delete s.table[id]; }, `a défaussé la carte ${label(id)}.`); closeModal(); });
@@ -358,7 +356,6 @@ function showIntro() {
   openModal(`<div class="card-view"><div class="card-big"><img src="${imgOf("0")}" alt="Carte d'introduction"></div>
     <div class="card-side"><p class="eyebrow">Introduction</p><h2>Paris, 1886</h2>
     <p>Vous êtes un peintre talentueux qui doit encore faire ses preuves… et se payer de quoi vivre.</p>
-    <p>${esc(C["0"].story || "")}</p>
     <p class="muted small">Quand toute l'équipe est prête, lancez le chrono de ${G.durationMin} minutes. Il est partagé par tous les joueurs.</p>
     <div class="btn-row"><button class="btn btn-gold" id="startBtn">Lancer le chrono</button><button class="btn ghost" data-open="rules">Règles</button></div></div></div>`);
   $("#startBtn").onclick = () => { commit(s => { if (!s.startedAt) s.startedAt = Date.now(); }, "a lancé l'aventure. Bonne chance !"); closeModal(); toast("C'est parti : prenez la carte 33."); };
@@ -508,7 +505,7 @@ function lightPuzzle() {
 /* jardin (carte 73) : disposition générée par tools/jardin73.py (garden.js) ; le poème fait apparaître 37 */
 const GARDEN = window.GARDEN73;
 const ORIG = { tulipe: "rouge", or: "or", pensee: "violet", rose: "rose", blanche: "blanc" };
-const GOAL = { rose: "incolore", blanche: "jaune" }; // fleurs hors chiffres ; les chiffres finissent en violet
+const GOAL = { rose: "incolore", or: "or" }; // fleurs hors chiffres (v1.7 : rouge → jaune, blanc → jaune, rose → incolore, jaune → violet) ; les chiffres finissent en violet
 function gardenPuzzle() {
   const cur = GARDEN.fl.map(f => ORIG[f.t]); let sel = null;
   const pal = ["bleu", "rouge", "vert", "jaune", "or", "violet", "blanc", "noir", "incolore"];
@@ -697,7 +694,7 @@ function showVictory() {
   let stars = 5; if (r < 0) stars -= 2; stars -= Math.min(2, Math.floor(hints / 4)); stars -= Math.min(1, Math.floor(S.penaltyMs / PEN_MS / 4)); stars = Math.max(1, stars);
   openModal(`<div class="victory"><p class="eyebrow">Fin de l'aventure</p><h2>Vous êtes un artiste accompli !</h2>
     <div class="stars">${"★".repeat(stars)}${"☆".repeat(5 - stars)}</div>
-    ${G.ending ? `<div class="ending"><p class="eyebrow">${esc(G.ending.title)}</p>${G.ending.text.map(t => `<p>${esc(t)}</p>`).join("")}<p class="epilogue">${esc(G.ending.epilogue)}</p></div>` : `<img src="${imgOf("2")}" alt="Carte 2" style="max-height:40vh;border-radius:12px">`}
+    <img src="${imgOf("2")}" alt="Carte 2" style="max-height:52vh;border-radius:12px">
     <div class="stats"><div><b>${fmt(elapsed())}</b><span class="muted small">temps de jeu</span></div><div><b>${fmt(r)}</b><span class="muted small">temps restant</span></div>
     <div><b>${Math.round(S.penaltyMs / PEN_MS)}</b><span class="muted small">pénalités</span></div><div><b>${hints}</b><span class="muted small">indices</span></div></div>
     <p>Merci d'avoir testé ce prototype ! Un avis, un bug, une énigme trop dure ?</p>

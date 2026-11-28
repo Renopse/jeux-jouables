@@ -233,3 +233,6 @@ textarea{width:100%;resize:vertical}
 .card-view.land .hot{width:7.5%}
 .hot:hover,.hot:focus-visible{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,75,.35)}
 #versionTag{cursor:default;user-select:none}
+
+.hot.queued{border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,162,75,.5);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(201,162,75,.15)}}

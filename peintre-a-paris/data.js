@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.6",
+  version: "v1.7",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -119,7 +119,7 @@ window.GAME = {
             hint: ["Le plan d'eau et le jardin sont juste après, et il y a ce mot du père.", "Prenez 72, 73 et 81."] },
     "81": { title: "Le mot du père", color: "gray", shows: [],
             hint: ["Le poème donne des consignes de couleur pour le jardin (73). « L'éclat de tes yeux » : regardez la carte 6.",
-                   "Palette → 73 : tulipes rouges → or ; blanches → jaune ; roses → incolore ; puis tout l'or → violet. Le nombre 37 apparaît : prenez la carte 37."] },
+                   "Palette → 73 : tulipes rouges → jaune ; blanches → jaune ; roses → incolore ; puis tout le jaune → violet. Le nombre 37 apparaît : prenez la carte 37."] },
     "73": { title: "Le jardin", color: "gray", shows: [], hint: null, sameAs: "81" },
     "72": { title: "Le plan d'eau", color: "gray", shows: [],
             hint: ["Les rambardes ressemblent aux 5 lignes d'une portée, et chaque canard à une note. L'ami de Madame de Beaumont aime les artistes qui pratiquent plusieurs arts.",
@@ -128,10 +128,10 @@ window.GAME = {
     "42": { title: "Le piano", color: "green", shows: [], unlock: "piano", hint: null, sameAs: "72" },
     "37": { title: "Une petite boîte", color: "blue", shows: [], discards: ["73", "81"],
             hint: ["Offrez la boîte à Madame de Beaumont.", "6 + 37 = 43."] },
-    "43": { title: "Madame de Beaumont vous soutient", color: "gray", shows: [], discards: ["6", "37"],
+    "43": { title: "Madame de Beaumont vous soutient", color: "gray", shows: ["64"], discards: ["6", "37"],
             hint: ["Chaque mécène porte une moitié de nombre sur le bord de sa carte. Placez 43 et D côte à côte sur la table.",
                    "On lit 88 : prenez la carte 88. (Prendre 8 est une pénalité.)"] },
-    "D":  { title: "L'ami vous soutient", color: "gray", shows: [], discards: ["42", "99", "72"], hint: null, sameAs: "43" },
+    "D":  { title: "L'ami vous soutient", color: "gray", shows: ["64"], discards: ["42", "99", "72"], hint: null, sameAs: "43" },
     "88": { title: "Le chef-d'œuvre", color: "gray", shows: [], discards: ["D", "43", "71", "V", "67"], final: true,
             hint: ["« L'artiste apprend de ses erreurs, celles qu'il a faites ou aurait pu faire. » Ouvrez la carte 88 et retournez TOUTES les cartes Pénalité (bouton « Retourner les cartes Pénalité ») : leurs dos arrivent sur la table, assemblez-les.",
                    "Assemblés, les dos forment l'opération 5 − 3. Prenez la carte 2."] },
@@ -182,9 +182,7 @@ window.GAME = {
 
   /* Cartes « cachées » (lettres, déductions) : condition pour pouvoir les prendre */
   /* Cartes données automatiquement quand la condition est remplie (v1.5) */
-  auto: {
-    "64": { all: ["43", "D"] }
-  },
+  auto: {},
 
   /* Numéros pièges : pénalité si on les tape alors que la condition est remplie (v1.5) */
   traps: {
@@ -251,29 +249,3 @@ window.GAME = {
     delete c.sameAs;
   }
 })();
-
-/* Textes d'histoire (v1.5) : le rival Edmond Lescure, affichés sous la carte dans l'appli. */
-(function () {
-  const C = window.GAME.cards, T = {
-  "0": "Votre logeuse attend deux mois de loyer. Si l'exposition de Théophile vous échappe, il faudra rentrer au pays et ranger vos pinceaux.",
-  "22": "Théophile : « Lescure sort d'ici. Il m'a proposé un tableau… Il ne me reste qu'une place. Montrez-moi ce que vous savez faire. »",
-  "25": "Théophile : « C'est splendide ! Mais Lescure a ses entrées au Salon. Allez voir Madame de Liseul : avec son appui, la place est à vous. »",
-  "10": "En entrant, vous croisez un homme en redingote noire qui sort, furieux : Edmond Lescure (carte L). Madame de Liseul a refusé de le prendre comme élève.",
-  "Z": "Madame de Liseul : « Lescure vous a défié. Madame de Beaumont arbitrera, à sa réception de 23h05. N'oubliez rien de ce que je vous ai appris. »",
-  "V": "Madame de Beaumont : « Messieurs, voici mon concours. Le jardin de mon père, la musique de mon ami… et nous verrons bien qui est le véritable peintre. » Lescure sourit, sûr de lui.",
-  "43": "Madame de Beaumont est conquise. Dans un coin du salon, Lescure s'agite…",
-  "D": "L'ami mélomane applaudit. Lescure, lui, ne sait pas jouer une note…",
-  "64": "Lescure se lève et dévoile une toile : votre oiseau ! « C'est moi qui l'ai peint. C'est lui qui m'a copié ! »",
-  "67": "Madame de Beaumont : « Un copiste ! Sortez, monsieur. » Lescure quitte la réception sous les rires. Vos deux mécènes vous tendent la main.",
-  "88": "La nuit même, Lescure s'est vengé : votre toile du concours est en lambeaux. Théophile vous tend les morceaux : « Un artiste apprend de ses erreurs, celles qu'il a faites… ou aurait pu faire. »"
-};
-  for (const id in T) if (C[id]) C[id].story = T[id];
-})();
-window.GAME.ending = {
-  title: "15 mai 1886, galerie Théophile Demaitre, rue Laffitte",
-  text: ["Votre toile est accrochée au centre du mur. Recousue, elle porte encore les traces de ses blessures, et c'est ce que tout le monde regarde.",
-         "Madame de Liseul vous serre la main. Madame de Beaumont achète la toile avant même l'ouverture.",
-         "Au fond de la salle, Lescure s'en va sans un mot.",
-         "Théophile lève son verre : « Je vous l'avais dit. »"],
-  epilogue: "Deux ans plus tard, à Arles, vous peindrez le Rhône sous les étoiles. Vous signerez simplement : Vincent."
-};
