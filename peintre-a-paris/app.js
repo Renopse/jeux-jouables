@@ -96,6 +96,36 @@ window.addEventListener("pagehide", () => Net.leave());
 /* ---------------- accueil ---------------- */
 const nameInput = $("#nameInput"); nameInput.value = myName;
 $("#versionTag").textContent = G.version;
+/* Raccourci de test (v1.6) : 5 clics rapides sur le numéro de version → aller directement à un acte. */
+const JUMPS = (() => {
+  const a2 = ["33", "i", "30", "63", "80", "Y", "22", "17", "70", "87", "66", "4", "18", "77", "44", "54", "45", "46", "47", "5", "98", "7", "25", "ML", "10"];
+  const a3 = a2.concat(["90", "N", "C", "L", "89", "91", "G", "F", "M", "T", "Z", "V"]);
+  const defi = a3.concat(["6", "99", "42", "71", "72", "73", "81", "37", "43", "D", "64"]);
+  return [["Acte I · le réveil", []], ["Acte II · le château de Madame de Liseul", a2], ["Acte III · la réception", a3],
+          ["Défi · l'original et la copie", defi], ["Énigme finale · carte 88", defi.concat(["67", "88"])]];
+})();
+function jumpTo(n) {
+  const [name, steps] = JUMPS[n];
+  commit(s => {
+    Object.assign(s, fresh(), { v: s.v }); s.startedAt = Date.now();
+    for (const id of steps) {
+      const c = C[id]; if (!c) continue;
+      if (!s.inPlay.includes(id)) s.inPlay.push(id);
+      (c.discards || []).forEach(d => { const i = s.inPlay.indexOf(d); if (i >= 0) { s.inPlay.splice(i, 1); if (!s.discard.includes(d)) s.discard.push(d); } });
+      if (c.unlock) s.unlocked[c.unlock] = true; if (id === "98") s.unlocked.red = true;
+    }
+  }, `a utilisé le raccourci de test : ${name}.`);
+  closeModal(); toast(`Raccourci de test : ${name}.`);
+}
+{ let clicks = [];
+  $("#versionTag").onclick = () => {
+    const now = Date.now(); clicks = clicks.filter(t => now - t < 2500).concat(now);
+    if (clicks.length < 5 || !S) return; clicks = [];
+    openModal(`<h2>Raccourci de test</h2><p class="muted">Repartir directement à un moment de l'aventure (le chrono redémarre, pour tous les joueurs de la partie).</p>
+      <div class="btn-row" style="flex-direction:column;align-items:stretch">${JUMPS.map(([n], i) => `<button class="btn" data-jump="${i}">${esc(n)}</button>`).join("")}</div>`);
+    $$("[data-jump]").forEach(b => b.onclick = () => jumpTo(+b.dataset.jump));
+  };
+}
 function needName() { myName = nameInput.value.trim().slice(0, 24); if (!myName) { nameInput.focus(); toast("Indiquez un prénom ou pseudo pour que les autres vous reconnaissent.", true); return false; } store.set("pap.name", myName); return true; }
 $("#createBtn").onclick = () => { if (!needName()) return; enter(rid(5).toUpperCase(), true); };
 $("#joinBtn").onclick = () => { if (!needName()) return; const c = $("#codeInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c.length < 4) { toast("Entrez le code donné par l'hôte (5 caractères).", true); return; } enter(c, false); };
@@ -152,7 +182,7 @@ function render(mine) {
   if (selecting) $$(".card-tile,.tcard").forEach(t => t.classList.toggle("selected", selected.has(t.dataset.id)));
 }
 function tile(id, isNew) {
-  return `<button class="card-tile${LAND.has(id) ? " landscape" : ""}${isNew ? " new" : ""}" data-id="${esc(id)}" aria-label="Carte ${esc(label(id))} : ${esc(C[id]?.title || "")}"><img loading="lazy" src="${imgOf(id)}" alt=""><span class="badge">${esc(label(id))}</span></button>`;
+  return `<button class="card-tile${LAND.has(id) ? " landscape" : ""}${isNew ? " new" : ""}" data-id="${esc(id)}" aria-label="Carte ${esc(label(id))} : ${esc(C[id]?.title || "")}"><img loading="lazy" src="${imgOf(id)}" alt=""></button>`;
 }
 function renderTimer() {
   const t = $("#timer"); const r = remaining();
@@ -294,7 +324,7 @@ function showCard(id, fresh) {
   openModal(`
     ${pen && fresh ? `<div class="pen-banner">PÉNALITÉ · −${G.penaltyMin} minutes</div><br>` : ""}
     <div class="card-view${LAND.has(id) ? " land" : ""}">
-      <div class="card-big"><img id="bigImg" src="${imgOf(id)}" alt="Carte ${esc(label(id))}"></div>
+      <div class="card-big"><span class="hot-wrap"><img id="bigImg" src="${imgOf(id)}" alt="Carte ${esc(label(id))}">${(window.HOTSPOTS?.[id] || []).map(([t, x, y]) => `<button class="hot" data-hot="${esc(t)}" style="left:${x * 100}%;top:${y * 100}%" aria-label="Prendre la carte ${esc(label(t))}"></button>`).join("")}</span></div>
       <div class="card-side">
         <p class="eyebrow">Carte ${esc(label(id))}${fresh && !pen ? " · nouvelle" : ""}</p>
         <h2>${esc(c.title)}</h2>
@@ -316,6 +346,7 @@ function showCard(id, fresh) {
   const on = (s, f) => { const el = $(s); if (el) el.onclick = f; };
   on("#backsBtn", () => { placePenaltyBacks(); closeModal(); });
   on("#hintThis", () => showHint(id));
+  $$("[data-hot]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = b.dataset.hot; closeModal(); if (!guardStarted()) return; if (has(t)) { showCard(t); return; } take(t); });
   on("#tiltBtn", () => $("#bigImg").classList.toggle("tilt"));
   on("#rotBtn", () => $("#bigImg").classList.toggle("rot90"));
   on("#discardBtn", () => { commit(s => { s.inPlay = s.inPlay.filter(x => x !== id); s.discard.push(id); delete s.table[id]; }, `a défaussé la carte ${label(id)}.`); closeModal(); });
@@ -385,29 +416,51 @@ function palette() { return S.unlocked.red ? ["bleu", "jaune", "rouge"] : ["bleu
 async function paintStudio({ title, src, crop, zones, check, onWin, failMsg, intro }) {
   const cols = palette(); const assign = {};
   openModal(`<div class="machine-head"><span class="dot"></span><h2>${esc(title)}</h2></div><p class="muted">${esc(intro)}</p>
-    <div class="paint-wrap"><canvas id="pc"></canvas><div>
+    <div class="paint-wrap"><canvas id="pc" class="paint-canvas"></canvas><div>
       ${zones.map(z => `<div class="zone-row"><span class="zl">${esc(z.label)}</span><button class="sw orig on" data-z="${z.key}" data-c="" title="Couleur d'origine"></button>${cols.map(c => `<button class="sw" style="background:${COL[c]}" data-z="${z.key}" data-c="${c}" title="${c}"></button>`).join("")}</div>`).join("")}
       ${!S.unlocked.red ? `<p class="small muted">Pas de rouge dans votre nécessaire pour l'instant.</p>` : ""}
       <button class="btn btn-gold" id="pv">Valider</button></div></div>`);
   const img = await loadImg(src); const cv = $("#pc"); if (!cv) return;
-  const [sx, sy, sw, sh] = crop(img); cv.width = Math.round(sw); cv.height = Math.round(sh);
+  const [sx, sy, sw, sh] = crop(img); const w = cv.width = Math.round(sw), h = cv.height = Math.round(sh);
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h); const base = ctx.getImageData(0, 0, w, h);
+  // masques de zone (niveaux de gris, bords adoucis), recadrés comme l'image
+  const off = document.createElement("canvas"); off.width = w; off.height = h; const octx = off.getContext("2d", { willReadFrequently: true });
+  const masks = {};
+  for (const z of zones) {
+    const m = await loadImg(z.mask); octx.clearRect(0, 0, w, h); octx.drawImage(m, sx * m.width / img.width, sy * m.height / img.height, sw * m.width / img.width, sh * m.height / img.height, 0, 0, w, h);
+    const d = octx.getImageData(0, 0, w, h).data, a = new Float32Array(w * h); for (let k = 0; k < a.length; k++) a[k] = d[k * 4] / 255; masks[z.key] = a;
+  }
+  const rgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255);
+  const toHsl = ([r, g, b]) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; if (mx === mn) return [0, 0, l]; const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); const hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [hh / 6, s, l]; };
+  const hue2 = (p, q, t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+  const fromHsl = (hh, s, l) => { if (!s) return [l, l, l]; const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [hue2(p, q, hh + 1 / 3), hue2(p, q, hh), hue2(p, q, hh - 1 / 3)]; };
   const draw = () => {
-    const ctx = cv.getContext("2d"), w = cv.width, h = cv.height;
-    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.clearRect(0, 0, w, h); ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-    zones.forEach(z => { const c = assign[z.key]; if (!c) return; ctx.save(); ctx.beginPath(); z.path(ctx, w, h); ctx.clip(); ctx.globalCompositeOperation = "color"; ctx.globalAlpha = .8; ctx.fillStyle = COL[c]; ctx.fillRect(0, 0, w, h); ctx.restore(); });
-    ctx.globalCompositeOperation = "destination-in"; ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h); ctx.globalCompositeOperation = "source-over";
+    const out = new ImageData(new Uint8ClampedArray(base.data), w, h), d = out.data;
+    const active = zones.filter(z => assign[z.key]).map(z => { const [th, ts, tl] = toHsl(rgb(COL[assign[z.key]])); return { m: masks[z.key], th, ts, tl, amt: z.amount || .92 }; });
+    if (active.length) for (let k = 0, p = 0; k < w * h; k++, p += 4) {
+      let r = d[p] / 255, g = d[p + 1] / 255, b = d[p + 2] / 255;
+      for (const z of active) {
+        const m = z.m[k]; if (m < .01) continue;
+        // on garde la lumière et le modelé du tableau ; on remplace la teinte, la saturation suit la couleur choisie
+        const [, s0, l0] = toHsl([r, g, b]);
+        const l = Math.min(1, Math.max(0, l0 * .78 + z.tl * .22)), s = Math.min(1, z.ts * (.7 + .3 * Math.min(1, s0 * 2)));
+        const [nr, ng, nb] = fromHsl(z.th, s, l), a = m * z.amt;
+        r = r * (1 - a) + nr * a; g = g * (1 - a) + ng * a; b = b * (1 - a) + nb * a;
+      }
+      d[p] = r * 255; d[p + 1] = g * 255; d[p + 2] = b * 255;
+    }
+    ctx.putImageData(out, 0, 0);
   };
   draw();
   $$(".sw").forEach(b => b.onclick = () => { assign[b.dataset.z] = b.dataset.c || null; $$(`.sw[data-z="${b.dataset.z}"]`).forEach(x => x.classList.toggle("on", x === b)); draw(); });
   $("#pv").onclick = () => { if (check(assign)) { closeModal(); onWin(); } else { closeModal(); penalty(failMsg); } };
 }
-const ell = (cx, cy, rx, ry) => (ctx, w, h) => ctx.ellipse(cx * w, cy * h, rx * w, ry * h, 0, 0, Math.PI * 2);
-const rect = (x0, y0, x1, y1) => (ctx, w, h) => ctx.rect(x0 * w, y0 * h, (x1 - x0) * w, (y1 - y0) * h);
 function paintY() {
   paintStudio({ title: "Palette · autoportrait", src: "assets/portraitY.png", crop: i => [0, 0, i.width, i.height],
     intro: "Choisissez une couleur pour chaque partie du tableau, puis validez. Pensez à ce qui plaît à Théophile.",
-    zones: [{ key: "fond", label: "Fond", path: rect(0, 0, 1, 1) }, { key: "veste", label: "Veste", path: rect(.05, .6, .95, .82) },
-            { key: "barbe", label: "Cheveux et barbe", path: ell(.5, .41, .24, .2) }, { key: "visage", label: "Visage", path: ell(.5, .37, .15, .1) }],
+    zones: [{ key: "fond", label: "Fond", mask: "assets/masks/Y_fond.png" }, { key: "veste", label: "Veste", mask: "assets/masks/Y_veste.png" },
+            { key: "barbe", label: "Cheveux et barbe", mask: "assets/masks/Y_barbe.png" }, { key: "visage", label: "Visage", mask: "assets/masks/Y_visage.png", amount: .8 }],
     check: a => Object.values(a).filter(c => c === "bleu").length >= 3,
     failMsg: "Théophile n'est pas convaincu par ce tableau.",
     onWin: () => { commit(s => { s.done.Y = true; }); grant("18", "Palette"); } });
@@ -415,8 +468,8 @@ function paintY() {
 function paintTheo() {
   paintStudio({ title: "Palette · portrait de Théophile", src: "assets/theophile.png", crop: i => [0, 0, i.width * .62, i.height],
     intro: "Théophile veut un portrait flatteur, avec un meilleur teint.",
-    zones: [{ key: "costume", label: "Costume", path: rect(0, .36, 1, 1) }, { key: "barbe", label: "Cheveux et barbe", path: ell(.3, .25, .2, .13) },
-            { key: "teint", label: "Teint du visage", path: ell(.28, .19, .1, .06) }],
+    zones: [{ key: "costume", label: "Costume", mask: "assets/masks/T_costume.png" }, { key: "barbe", label: "Cheveux et barbe", mask: "assets/masks/T_barbe.png" },
+            { key: "teint", label: "Teint du visage", mask: "assets/masks/T_teint.png", amount: .5 }],
     check: a => a.teint === "rouge",
     failMsg: "Théophile se trouve toujours aussi pâle.",
     onWin: () => { commit(s => { s.done.t18 = true; }); grant("7", "Palette"); } });
@@ -591,7 +644,7 @@ function renderBoard(added) {
     const src = piece ? `assets/piece${k.slice(2)}.jpg` : p.f ? "assets/dos.jpg" : imgOf(k);
     return `<div class="tcard${piece ? " piece" : ""}${added.includes(k) ? " new" : ""}${selecting && selected.has(k) ? " selected" : ""}" ${piece ? `data-key="${k}"` : `data-id="${esc(k)}"`} data-k="${esc(k)}"
       style="left:${p.x}px;top:${p.y}px;width:${w}px;height:${hh}px;z-index:${p.z || 1};transform:rotate(${p.r || 0}deg)" ${piece ? "" : `role="button" tabindex="0" aria-label="Carte ${esc(label(k))} : ${esc(C[k]?.title || "")}"`}>
-      <img src="${src}" alt="" draggable="false">${piece || p.f ? "" : `<span class="badge">${esc(label(k))}</span>`}
+      <img src="${src}" alt="" draggable="false">
       <span class="tools"><button data-rot="${esc(k)}" title="Pivoter" aria-label="Pivoter">⟳</button>${piece ? "" : `<button data-flip="${esc(k)}" title="Retourner" aria-label="Retourner">⇆</button>`}</span></div>`;
   }).join("") || `<p class="empty" style="padding:20px">Aucune carte en jeu.</p>`;
   const avail = wrap.clientWidth || BW;
