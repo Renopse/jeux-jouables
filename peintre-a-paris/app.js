@@ -25,7 +25,7 @@ const fresh = () => ({ v: 1, ts: Date.now(), by: me, startedAt: null, pausedAt: 
   inPlay: ["0"], discard: [], penalties: [], hints: 0, log: [], table: {}, unlocked: {}, done: {}, finishedAt: null });
 
 const has = id => S.inPlay.includes(id);
-const imgOf = id => `cards/${id}.jpg`;
+const imgOf = id => `cards/${id}.jpg?v=${G.version}`; // version dans l'adresse : les cartes modifiées ne restent pas en cache
 const label = id => id === "0" ? "Intro" : id;
 function elapsed() { if (!S || !S.startedAt) return 0; const end = S.finishedAt || S.pausedAt || Date.now(); return Math.max(0, end - S.startedAt - S.pausedMs); }
 function remaining() { return DUR_MS - elapsed() - (S ? S.penaltyMs : 0); }
