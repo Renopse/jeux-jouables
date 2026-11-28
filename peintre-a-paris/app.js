@@ -12,7 +12,8 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 /* ---------------- état ---------------- */
-const me = store.get("pap.me", null) || rid(8); store.set("pap.me", me);
+// Identifiant par onglet : deux onglets du même navigateur = deux joueurs distincts.
+const me = (() => { try { let v = sessionStorage.getItem("pap.me"); if (!v) { v = rid(8); sessionStorage.setItem("pap.me", v); } return v; } catch { return rid(8); } })();
 let myName = store.get("pap.name", "");
 let room = null, S = null, prevS = null;
 const seenLog = new Set(); let firstRender = true;
