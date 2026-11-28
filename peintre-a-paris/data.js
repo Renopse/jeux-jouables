@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.2",
+  version: "v1.3",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -101,14 +101,14 @@ window.GAME = {
             hint: ["Regardez la toile sous un autre angle (bouton « Incliner » dans la vue de la carte).",
                    "On lit « Ceci n'est pas un W ». Retournez-le : prenez la carte M. Prendre W est une pénalité."] },
     "N":  { title: "Nénuphars N", color: "gray", shows: [],
-            hint: ["Exercice de couleurs et de composition : imaginez les 4 cartes de nénuphars superposées, fleurs de même couleur l'une sur l'autre.",
+            hint: ["Exercice de couleurs et de composition : sur la table, superposez les 4 cartes de nénuphars, fleurs de même couleur l'une sur l'autre.",
                    "Les 4 cartes assemblées dessinent un T : prenez la carte T."] },
     "C":  { title: "Nénuphars C", color: "gray", shows: [], hint: null, sameAs: "N" },
     "G":  { title: "Nénuphars G", color: "gray", shows: [], hint: null, sameAs: "N" },
     "F":  { title: "Nénuphars F", color: "gray", shows: [], hint: null, sameAs: "N" },
     "M":  { title: "Vous progressez", color: "gray", shows: [], discards: ["91"],
             hint: ["Madame de Liseul vous indique le chemin, pavé d'or. Ses gestes et les tableaux dorés guident la composition.",
-                   "Assemblez mentalement M, 89, 10 et T en suivant les gestes de ses mains : la forme obtenue est un Z. Prenez la carte Z."] },
+                   "Sur la table, assemblez M, 89, 10 et T en suivant les gestes de ses mains : la forme obtenue est un Z. Prenez la carte Z."] },
     "T":  { title: "Je suis fière de vous", color: "gray", shows: [], discards: ["N", "C", "G", "F"], hint: null, sameAs: "M" },
     "Z":  { title: "Trouvez des mécènes", color: "gray", shows: [], discards: ["T", "M", "89", "10"],
             hint: ["La réception de Madame de Beaumont est à 23h05 précises. Comment dessiner cette heure ?",
@@ -131,11 +131,11 @@ window.GAME = {
     "37": { title: "Une petite boîte", color: "blue", shows: [], discards: ["73", "81"],
             hint: ["Offrez la boîte à Madame de Beaumont.", "6 + 37 = 43."] },
     "43": { title: "Madame de Beaumont vous soutient", color: "gray", shows: [], discards: ["6", "37"],
-            hint: ["Chaque mécène porte une moitié de nombre sur le bord de sa carte. Regardez 43 et D côte à côte.",
+            hint: ["Chaque mécène porte une moitié de nombre sur le bord de sa carte. Placez 43 et D côte à côte sur la table.",
                    "On lit 88 : prenez la carte 88. (Prendre 8 est une pénalité.)"] },
     "D":  { title: "L'ami vous soutient", color: "gray", shows: [], discards: ["42", "99", "72"], hint: null, sameAs: "43" },
     "88": { title: "Le chef-d'œuvre", color: "gray", shows: [], discards: ["D", "43", "71", "V"], final: true,
-            hint: ["« L'artiste apprend de ses erreurs, celles qu'il a faites ou aurait pu faire. » Ouvrez la carte 88 et retournez TOUTES les cartes Pénalité (bouton « Retourner les cartes Pénalité »), puis assemblez leurs dos.",
+            hint: ["« L'artiste apprend de ses erreurs, celles qu'il a faites ou aurait pu faire. » Ouvrez la carte 88 et retournez TOUTES les cartes Pénalité (bouton « Retourner les cartes Pénalité ») : leurs dos arrivent sur la table, assemblez-les.",
                    "Assemblés, les dos forment l'opération 5 − 3. Prenez la carte 2."] },
     "2":  { title: "Fin", color: "gray", shows: [], end: true, hint: null },
 
@@ -194,3 +194,40 @@ window.GAME = {
   penaltyIds: ["W", "8", "14", "34", "23", "93", "28", "92"]
 };
 
+/* Meilleur indice, carte par carte (v1.3) : niveau 1 = l'indice le plus juste entre celui de l'auteur
+   (Google Doc « indices Unlock Van Gogh ») et celui de la v1 ; niveau 2 = la solution. */
+(function () {
+  const C = window.GAME.cards;
+  const H = {
+    // [indice, solution] ; null = garder la valeur existante
+    "7":  ["Donner le portrait à Théophile !", null],
+    "22": ["Quel type de tableau aime ce galeriste ?", "Il aime les autoportraits et le bleu (ses tableaux, son mur). Combinez 70 + 17 = 87 pour débloquer la Palette, puis peignez votre tête (carte Y) surtout en bleu, au moins 3 zones sur 4 → carte 18."],
+    "30": ["Peut-être que ça pourrait m'aider à me réveiller.", null],
+    "37": ["À qui faut-il donner cette boîte ?", null],
+    "42": ["N'avez-vous pas vu une forme de partition, quelque part ?", null],
+    "66": ["Vous allez avoir besoin d'une recette.", null],
+    "70": ["Il vous faut une toile pour dessiner… Et si l'affiche faisait l'affaire ?", null],
+    "71": ["Si le plan d'eau est juste après, comment y accéder ?", null],
+    "73": ["Faut-il peindre ? Mais selon quels critères ?", null],
+    "77": ["De quoi avez-vous réellement besoin ?", null],
+    "80": ["Quelle lettre peut-elle représenter ?", null],
+    "88": ["Vous ne vous êtes jamais trompé ? Mais si vous vous étiez trompé, quelle carte auriez-vous ? (Bouton « Retourner les cartes Pénalité » sur cette carte.)", null],
+    "90": ["Peut-être essayer de le peindre ? Dans la Palette, c'est la lumière qu'on déplace.", null],
+    "91": ["Tout dépend d'où on regarde ce tableau ! (Bouton « Incliner » dans la vue de la carte.)", null],
+    "98": ["Et si vous faisiez un beau portrait du galeriste ? Il se trouve un peu pâle…", null],
+    "M":  ["M, 10, 89, T : essayez de suivre les mouvements de bras… et les tableaux dorés !", null],
+    "T":  ["M, 10, 89, T : essayez de suivre les mouvements de bras… et les tableaux dorés !", null],
+    "N":  ["N, F, C, G : si vous faites correspondre les fleurs… ne voyez-vous pas quelque chose apparaître ?", null],
+    "C":  ["N, F, C, G : si vous faites correspondre les fleurs… ne voyez-vous pas quelque chose apparaître ?", null],
+    "G":  ["N, F, C, G : si vous faites correspondre les fleurs… ne voyez-vous pas quelque chose apparaître ?", null],
+    "F":  ["N, F, C, G : si vous faites correspondre les fleurs… ne voyez-vous pas quelque chose apparaître ?", null],
+    "Y":  ["Quel est le numéro de la rue ?", null],
+    "Z":  ["À quelle heure ? Sur une horloge, ça donnerait quoi ?", null]
+  };
+  for (const id in H) {
+    const c = C[id]; if (!c) continue;
+    const base = c.hint || (c.sameAs && C[c.sameAs] && C[c.sameAs].hint) || ["", ""];
+    c.hint = [H[id][0], H[id][1] || base[1]];
+    delete c.sameAs;
+  }
+})();

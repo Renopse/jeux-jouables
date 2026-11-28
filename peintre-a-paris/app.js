@@ -125,9 +125,8 @@ $("#roomChip").onclick = async () => {
 function render(mine) {
   if (!S) return;
   const added = prevS ? S.inPlay.filter(x => !prevS.inPlay.includes(x)) : [];
-  // grille
-  const grid = $("#cardGrid");
-  grid.innerHTML = S.inPlay.map(id => tile(id, added.includes(id))).join("") || `<p class="empty">Aucune carte en jeu.</p>`;
+  // zone de jeu (table partagée)
+  renderBoard(added);
   $("#countTable").textContent = S.inPlay.length;
   $("#discardGrid").innerHTML = S.discard.map(id => tile(id, false)).join("") || `<p class="empty">Rien pour l'instant.</p>`;
   $("#penGrid").innerHTML = S.penalties.map(id => tile(id, false)).join("") || `<p class="empty">Aucune, bravo !</p>`;
@@ -150,7 +149,7 @@ function render(mine) {
     if (prevS && !prevS.startedAt && S.startedAt && !mine) closeModal();
     if (prevS && prevS.startedAt && !S.startedAt && !mine) showIntro();
   } else { S.log.forEach(l => seenLog.add(l.id)); firstRender = false; }
-  if (selecting) $$(".card-tile").forEach(t => t.classList.toggle("selected", selected.has(t.dataset.id)));
+  if (selecting) $$(".card-tile,.tcard").forEach(t => t.classList.toggle("selected", selected.has(t.dataset.id)));
 }
 function tile(id, isNew) {
   return `<button class="card-tile${LAND.has(id) ? " landscape" : ""}${isNew ? " new" : ""}" data-id="${esc(id)}" aria-label="Carte ${esc(label(id))} : ${esc(C[id]?.title || "")}"><img loading="lazy" src="${imgOf(id)}" alt=""><span class="badge">${esc(label(id))}</span></button>`;
@@ -173,7 +172,8 @@ function renderPlayers() {
 /* ---------------- interactions générales ---------------- */
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-id]");
-  if (t && t.classList.contains("card-tile")) {
+  if (t && (t.classList.contains("card-tile") || t.classList.contains("tcard"))) {
+    if (Date.now() - lastDrag < 400) return;
     const id = t.dataset.id;
     if (selecting && S.inPlay.includes(id)) { selected.has(id) ? selected.delete(id) : selected.add(id); render(); updateCombineBar(); return; }
     showCard(id); return;
@@ -224,7 +224,7 @@ function grant(id, how) {
   }
   commit(s => {
     if (!s.inPlay.includes(id)) s.inPlay.push(id);
-    (c.discards || []).forEach(d => { const i = s.inPlay.indexOf(d); if (i >= 0) { s.inPlay.splice(i, 1); if (!s.discard.includes(d)) s.discard.push(d); } });
+    (c.discards || []).forEach(d => { const i = s.inPlay.indexOf(d); if (i >= 0) { s.inPlay.splice(i, 1); if (!s.discard.includes(d)) s.discard.push(d); } delete s.table[d]; });
     if (c.unlock) s.unlocked[c.unlock] = true;
     if (id === "98") s.unlocked.red = true;
     if (c.end) s.finishedAt = Date.now();
@@ -308,11 +308,11 @@ function showCard(id, fresh) {
       </div>
     </div>`);
   const on = (s, f) => { const el = $(s); if (el) el.onclick = f; };
-  on("#backsBtn", showPenaltyBacks);
+  on("#backsBtn", () => { placePenaltyBacks(); closeModal(); });
   on("#hintThis", () => showHint(id));
   on("#tiltBtn", () => $("#bigImg").classList.toggle("tilt"));
   on("#rotBtn", () => $("#bigImg").classList.toggle("rot90"));
-  on("#discardBtn", () => { commit(s => { s.inPlay = s.inPlay.filter(x => x !== id); s.discard.push(id); }, `a défaussé la carte ${label(id)}.`); closeModal(); });
+  on("#discardBtn", () => { commit(s => { s.inPlay = s.inPlay.filter(x => x !== id); s.discard.push(id); delete s.table[id]; }, `a défaussé la carte ${label(id)}.`); closeModal(); });
   on("#backBtn", () => { commit(s => { s.discard = s.discard.filter(x => x !== id); s.inPlay.push(id); }, `a remis la carte ${label(id)} en jeu.`); closeModal(); });
 }
 
@@ -551,16 +551,84 @@ function openPiano() {
   $("#pClear").onclick = () => { played.length = 0; drawStaff(); };
 }
 
-/* ---------------- dos des pénalités (énigme finale) ---------------- */
-function showPenaltyBacks() {
-  // ordre mélangé, identique pour tous les joueurs de la partie
-  let seed = [...(room || "X")].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
-  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const order = [0, 1, 2, 3, 4, 5, 6, 7].map(p => [p, rnd()]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
-  openModal(`<h2>Le dos des cartes Pénalité</h2>
-    <p class="muted">Toutes les cartes Pénalité du jeu, celles que vous avez prises et celles que vous auriez pu prendre, retournées. Touchez un morceau pour le faire pivoter.</p>
-    <div class="backs">${order.map(p => `<button class="back" data-b="${p}" aria-label="Dos de pénalité"><img src="assets/piece${p}.jpg" alt=""></button>`).join("")}</div>`);
-  $$("[data-b]").forEach(b => { let r = 0; b.onclick = () => { r = (r + 90) % 360; b.querySelector("img").style.transform = `rotate(${r}deg)`; }; });
+/* ---------------- zone de jeu : table partagée ----------------
+   Chaque carte en jeu a une place (s.table[id] = {x, y, r, f, z}) ; sans place enregistrée, elle est rangée
+   automatiquement dans la première case libre. Glisser = déplacer (pour tout le monde), ⟳ = pivoter,
+   ⇆ = retourner. Les dos des pénalités (énigme finale) sont des pièces "p:0"…"p:7". */
+const BW = 1000, CWD = 150, CHT = 258, SX = 164, SY = 272, PAD = 12;
+let lastDrag = 0, boardScale = 1;
+const isPiece = k => k.startsWith("p:");
+const sizeOf = k => isPiece(k) ? [150, 199] : LAND.has(k) ? [CHT, CWD] : [CWD, CHT];
+function boardLayout() {
+  const cols = Math.floor((BW - PAD) / SX), pos = {}, used = new Set();
+  const slotOf = (x, y) => Math.max(0, Math.round((y - PAD) / SY)) * cols + Math.max(0, Math.min(cols - 1, Math.round((x - PAD) / SX)));
+  const keys = S.inPlay.concat(Object.keys(S.table).filter(isPiece));
+  keys.forEach(k => { const p = S.table[k]; if (p) { pos[k] = p; used.add(slotOf(p.x, p.y)); if (LAND.has(k)) used.add(slotOf(p.x, p.y) + 1); } });
+  let n = 0;
+  S.inPlay.forEach(k => {
+    if (pos[k]) return;
+    const land = LAND.has(k);
+    while (used.has(n) || (land && (n % cols === cols - 1 || used.has(n + 1)))) n++;
+    pos[k] = { x: PAD + (n % cols) * SX, y: PAD + Math.floor(n / cols) * SY, r: 0, f: 0, z: 1 };
+    used.add(n); if (land) used.add(n + 1);
+  });
+  return { keys, pos };
+}
+function renderBoard(added) {
+  const wrap = $("#boardWrap"), b = $("#board"); if (!b) return;
+  const { keys, pos } = boardLayout();
+  let h = 300;
+  b.innerHTML = keys.map(k => {
+    const p = pos[k], [w, hh] = sizeOf(k), piece = isPiece(k);
+    h = Math.max(h, p.y + Math.max(w, hh) + PAD);
+    const src = piece ? `assets/piece${k.slice(2)}.jpg` : p.f ? "assets/dos.jpg" : imgOf(k);
+    return `<div class="tcard${piece ? " piece" : ""}${added.includes(k) ? " new" : ""}${selecting && selected.has(k) ? " selected" : ""}" ${piece ? `data-key="${k}"` : `data-id="${esc(k)}"`} data-k="${esc(k)}"
+      style="left:${p.x}px;top:${p.y}px;width:${w}px;height:${hh}px;z-index:${p.z || 1};transform:rotate(${p.r || 0}deg)" ${piece ? "" : `role="button" tabindex="0" aria-label="Carte ${esc(label(k))} : ${esc(C[k]?.title || "")}"`}>
+      <img src="${src}" alt="" draggable="false">${piece || p.f ? "" : `<span class="badge">${esc(label(k))}</span>`}
+      <span class="tools"><button data-rot="${esc(k)}" title="Pivoter" aria-label="Pivoter">⟳</button>${piece ? "" : `<button data-flip="${esc(k)}" title="Retourner" aria-label="Retourner">⇆</button>`}</span></div>`;
+  }).join("") || `<p class="empty" style="padding:20px">Aucune carte en jeu.</p>`;
+  const avail = wrap.clientWidth || BW;
+  boardScale = Math.min(1.2, Math.max(.62, avail / BW));
+  b.style.transform = `scale(${boardScale})`; b.style.height = h + "px";
+  $("#boardSizer").style.height = h * boardScale + "px";
+  b.style.width = BW + "px"; $("#boardSizer").style.width = BW * boardScale + "px";
+  $$(".tcard", b).forEach(el => {
+    el.onpointerdown = e => {
+      if (e.target.closest(".tools") || e.button > 0) return;
+      const k = el.dataset.k, p = pos[k], sx = e.clientX, sy = e.clientY; let moving = false;
+      try { el.setPointerCapture(e.pointerId); } catch {}
+      el.onpointermove = ev => {
+        const dx = (ev.clientX - sx) / boardScale, dy = (ev.clientY - sy) / boardScale;
+        if (!moving && Math.abs(dx) + Math.abs(dy) < 6) return;
+        moving = true; el.classList.add("dragging");
+        el.style.left = p.x + dx + "px"; el.style.top = p.y + dy + "px";
+      };
+      el.onpointerup = ev => {
+        el.onpointermove = el.onpointerup = null; el.classList.remove("dragging");
+        if (!moving) return;
+        lastDrag = Date.now();
+        const x = Math.round(Math.max(-40, Math.min(BW - 60, p.x + (ev.clientX - sx) / boardScale)));
+        const y = Math.round(Math.max(-40, p.y + (ev.clientY - sy) / boardScale));
+        const z = Math.max(1, ...Object.values(S.table).map(v => v.z || 1)) + 1;
+        commit(s => { s.table[k] = { x, y, r: p.r || 0, f: p.f || 0, z }; });
+      };
+    };
+  });
+  const upd = (k, fn) => { const p = boardLayout().pos[k]; commit(s => { s.table[k] = fn({ x: p.x, y: p.y, r: p.r || 0, f: p.f || 0, z: p.z || 1 }); }); };
+  $$("[data-rot]", b).forEach(x => x.onclick = e => { e.stopPropagation(); upd(x.dataset.rot, p => ({ ...p, r: (p.r + 90) % 360 })); });
+  $$("[data-flip]", b).forEach(x => x.onclick = e => { e.stopPropagation(); upd(x.dataset.flip, p => ({ ...p, f: p.f ? 0 : 1 })); });
+}
+window.addEventListener("resize", () => S && renderBoard([]));
+$("#tidyBtn").onclick = () => { if (!S) return; commit(s => { Object.keys(s.table).forEach(k => { if (!isPiece(k)) delete s.table[k]; }); }, "a rangé les cartes."); };
+function placePenaltyBacks() {
+  const { pos } = boardLayout();
+  const bottom = Math.max(PAD, ...Object.values(pos).map(p => p.y + CHT));
+  const order = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - .5);
+  commit(s => {
+    order.forEach((p, i) => { s.table["p:" + p] = { x: PAD + (i % 5) * 190, y: bottom + 30 + Math.floor(i / 5) * 230, r: [0, 90, 180, 270][Math.floor(Math.random() * 4)], f: 0, z: 50 + i }; });
+  }, "a retourné toutes les cartes Pénalité sur la table.");
+  toast("Les dos des 8 cartes Pénalité sont sur la table : déplacez-les et faites-les pivoter (⟳) pour les assembler.");
+  $$(".tab")[0].click();
 }
 
 /* ---------------- victoire ---------------- */
@@ -588,8 +656,8 @@ function showRules() {
   <li>Les <b>machines</b> (en vert) s'utilisent dans l'application : Palette, Cuisine, Piano.</li>
   <li>Les cartes devenues inutiles sont <b>défaussées automatiquement</b>.</li></ul>
   <h3>Pénalités</h3><ul><li>Une mauvaise combinaison ou une erreur dans une machine coûte <b>${G.penaltyMin} minutes</b>. Les cartes Pénalité sont conservées dans l'onglet Défausse… elles pourraient servir.</li></ul>
-  <h3>Jouer à plusieurs</h3><ul><li>Partagez le code ou le lien de la partie (bouton « Partie » en haut). Chacun voit les mêmes cartes et le même chrono.</li>
-  <li>Certaines énigmes sont visuelles : ouvrez les cartes, comparez-les, imaginez-les superposées ou assemblées.</li></ul>
+  <h3>Jouer à plusieurs</h3><ul><li>Partagez le code ou le lien de la partie (bouton « Partie » en haut). Chacun voit les mêmes cartes, à la même place, et le même chrono.</li>
+  <li>Les cartes en jeu sont sur une table partagée : glissez-les pour les déplacer, les rapprocher ou les superposer, ⟳ pour les pivoter, ⇆ pour les retourner. Touchez une carte pour l'agrandir.</li></ul>
   <h3>Indices</h3><ul><li>Bloqués ? Le bouton « Indice » donne un coup de pouce, puis la solution. Ils comptent dans le score final.</li></ul></div>`);
 }
 
