@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rid = (n = 6) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
-const LAND = new Set(["V", "72", "71"]);
+const LAND = new Set(["V", "72", "71", "64"]);
 const PEN_MS = G.penaltyMin * 60000, DUR_MS = G.durationMin * 60000;
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -194,6 +194,7 @@ function cond(id) { const h = G.hidden[id]; if (!h) return false; if (h.all) ret
 function comboOK(id, sel) { return G.combos.some(c => c.gives === id && c.needs.every(n => (sel ? sel.includes(n) : has(n)))); }
 function evaluate(id) {
   if (G.virtualPenalties[id] && comboOK(id)) return "vpen";
+  if (G.traps && G.traps[id] && G.traps[id].all.every(has) && !S.discard.includes("64")) return "trap";
   const c = C[id]; if (!c) return "no";
   if (has(id)) return "have";
   if (S.discard.includes(id) || S.penalties.includes(id)) return "gone";
@@ -212,6 +213,7 @@ function take(id) {
   const r = evaluate(id);
   if (r === "ok" || r === "pen") return grant(id);
   if (r === "vpen") return virtualPenalty(id);
+  if (r === "trap") return virtualPenalty(id, G.traps[id].text);
   if (r === "have") { toast(`La carte ${label(id)} est déjà en jeu.`); showCard(id); return; }
   if (r === "gone") { toast(`La carte ${label(id)} a déjà été utilisée (voir l'onglet Défausse).`); return; }
   toast(`Vous ne voyez la carte ${label(id)} nulle part pour l'instant.`, true);
@@ -231,11 +233,13 @@ function grant(id, how) {
   }, `a révélé la carte ${label(id)}${how ? " (" + how + ")" : ""} — ${c.title}.`);
   if (c.end) return; // l'écran de victoire est ouvert par render()
   if (c.then && !has(c.then)) return grant(c.then, "souvenir"); // enchaînement direct (ex. 80 → Y, énigme retirée en v1.4)
+  const auto = Object.entries(G.auto || {}).find(([k, v]) => !has(k) && !S.discard.includes(k) && v.all.every(has));
+  if (auto) return grant(auto[0], "coup de théâtre"); // carte donnée d'office (ex. 64 quand 43 et D sont en jeu)
   showCard(id, true);
 }
-function virtualPenalty(id) {
+function virtualPenalty(id, text) {
   commit(s => { s.penaltyMs += PEN_MS; }, `a tenté ${id} : pénalité de ${G.penaltyMin} minutes.`);
-  openModal(`<div class="pen-banner">PÉNALITÉ · −${G.penaltyMin} min</div><p style="margin-top:12px">${esc(G.virtualPenalties[id])}</p>`);
+  openModal(`<div class="pen-banner">PÉNALITÉ · −${G.penaltyMin} min</div><p style="margin-top:12px">${esc(text || G.virtualPenalties[id])}</p>`);
 }
 function penalty(msg) {
   commit(s => { s.penaltyMs += PEN_MS; }, `${msg} (pénalité de ${G.penaltyMin} min)`);
@@ -295,6 +299,7 @@ function showCard(id, fresh) {
         <p class="eyebrow">Carte ${esc(label(id))}${fresh && !pen ? " · nouvelle" : ""}</p>
         <h2>${esc(c.title)}</h2>
         ${pen ? `<p>${esc(c.text)}</p>` : ""}
+        ${c.story ? `<blockquote class="story">${esc(c.story)}</blockquote>` : ""}
         ${modTxt}${disc}
         ${c.unlock === "paint" ? `<div class="note">La machine <b>Palette</b> est disponible dans la barre d'actions.</div>` : ""}
         ${c.unlock === "cook" ? `<div class="note">La machine <b>Cuisine</b> est disponible dans la barre d'actions.</div>` : ""}
@@ -322,6 +327,7 @@ function showIntro() {
   openModal(`<div class="card-view"><div class="card-big"><img src="${imgOf("0")}" alt="Carte d'introduction"></div>
     <div class="card-side"><p class="eyebrow">Introduction</p><h2>Paris, 1886</h2>
     <p>Vous êtes un peintre talentueux qui doit encore faire ses preuves… et se payer de quoi vivre.</p>
+    <p>${esc(C["0"].story || "")}</p>
     <p class="muted small">Quand toute l'équipe est prête, lancez le chrono de ${G.durationMin} minutes. Il est partagé par tous les joueurs.</p>
     <div class="btn-row"><button class="btn btn-gold" id="startBtn">Lancer le chrono</button><button class="btn ghost" data-open="rules">Règles</button></div></div></div>`);
   $("#startBtn").onclick = () => { commit(s => { if (!s.startedAt) s.startedAt = Date.now(); }, "a lancé l'aventure. Bonne chance !"); closeModal(); toast("C'est parti : prenez la carte 33."); };
@@ -638,7 +644,7 @@ function showVictory() {
   let stars = 5; if (r < 0) stars -= 2; stars -= Math.min(2, Math.floor(hints / 4)); stars -= Math.min(1, Math.floor(S.penaltyMs / PEN_MS / 4)); stars = Math.max(1, stars);
   openModal(`<div class="victory"><p class="eyebrow">Fin de l'aventure</p><h2>Vous êtes un artiste accompli !</h2>
     <div class="stars">${"★".repeat(stars)}${"☆".repeat(5 - stars)}</div>
-    <img src="${imgOf("2")}" alt="Carte 2" style="max-height:40vh;border-radius:12px">
+    ${G.ending ? `<div class="ending"><p class="eyebrow">${esc(G.ending.title)}</p>${G.ending.text.map(t => `<p>${esc(t)}</p>`).join("")}<p class="epilogue">${esc(G.ending.epilogue)}</p></div>` : `<img src="${imgOf("2")}" alt="Carte 2" style="max-height:40vh;border-radius:12px">`}
     <div class="stats"><div><b>${fmt(elapsed())}</b><span class="muted small">temps de jeu</span></div><div><b>${fmt(r)}</b><span class="muted small">temps restant</span></div>
     <div><b>${Math.round(S.penaltyMs / PEN_MS)}</b><span class="muted small">pénalités</span></div><div><b>${hints}</b><span class="muted small">indices</span></div></div>
     <p>Merci d'avoir testé ce prototype ! Un avis, un bug, une énigme trop dure ?</p>

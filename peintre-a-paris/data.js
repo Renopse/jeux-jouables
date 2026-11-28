@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.4",
+  version: "v1.5",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -87,7 +87,7 @@ window.GAME = {
             hint: ["Il faut trouver la carte de Madame de Liseul.", "Ses initiales : prenez la carte ML."] },
     "ML": { title: "Madame de Liseul", color: "gray", shows: ["10"], discards: ["25"],
             hint: ["Elle vous invite à entrer.", "Prenez la carte 10."] },
-    "10": { title: "Le château", color: "gray", shows: ["90", "N", "C"], discards: ["ML"], chapter: 2,
+    "10": { title: "Le château", color: "gray", shows: ["90", "N", "C", "L"], discards: ["ML"], chapter: 2,
             hint: ["Madame de Liseul vous donne des exercices : lumière, couleurs, angles, composition.",
                    "Prenez 90, N et C."] },
     "90": { title: "Exercice : la lumière", color: "gray", shows: [],
@@ -132,10 +132,21 @@ window.GAME = {
             hint: ["Chaque mécène porte une moitié de nombre sur le bord de sa carte. Placez 43 et D côte à côte sur la table.",
                    "On lit 88 : prenez la carte 88. (Prendre 8 est une pénalité.)"] },
     "D":  { title: "L'ami vous soutient", color: "gray", shows: [], discards: ["42", "99", "72"], hint: null, sameAs: "43" },
-    "88": { title: "Le chef-d'œuvre", color: "gray", shows: [], discards: ["D", "43", "71", "V"], final: true,
+    "88": { title: "Le chef-d'œuvre", color: "gray", shows: [], discards: ["D", "43", "71", "V", "67"], final: true,
             hint: ["« L'artiste apprend de ses erreurs, celles qu'il a faites ou aurait pu faire. » Ouvrez la carte 88 et retournez TOUTES les cartes Pénalité (bouton « Retourner les cartes Pénalité ») : leurs dos arrivent sur la table, assemblez-les.",
                    "Assemblés, les dos forment l'opération 5 − 3. Prenez la carte 2."] },
     "2":  { title: "Fin", color: "gray", shows: [], end: true, hint: null },
+
+    /* ---- Le rival (v1.5, illustrations provisoires) ---- */
+    "L":  { title: "Edmond Lescure", color: "gray", shows: [],
+            hint: ["Votre rival vous donne rendez-vous chez Madame de Beaumont. Continuez les exercices de Madame de Liseul : vous en aurez besoin.",
+                   "Rien à faire avec cette carte pour l'instant : elle sera défaussée quand Lescure sera démasqué (carte 67)."] },
+    "64": { title: "L'original et la copie", color: "gray", shows: [],
+            hint: ["Comparez les deux toiles détail par détail. Qu'est-ce que Lescure n'a pas compris des leçons de Madame de Liseul ?",
+                   "3 différences : l'ombre ne forme plus l'oiseau, l'œil a disparu, la feuille est retournée. 64 + 3 = 67."] },
+    "67": { title: "Lescure démasqué", color: "gray", shows: [], discards: ["64", "L"],
+            hint: ["Vos deux mécènes vous soutiennent. Rapprochez leurs cartes.",
+                   "Placez 43 et D côte à côte sur la table : on lit 88. Prenez la carte 88."] },
 
     /* Pénalités */
     "8":  { title: "Pénalité", color: "pen", text: "Ce n'est pas vraiment la 8 que vous voyez, mais seulement un morceau." },
@@ -170,6 +181,18 @@ window.GAME = {
   ],
 
   /* Cartes « cachées » (lettres, déductions) : condition pour pouvoir les prendre */
+  /* Cartes données automatiquement quand la condition est remplie (v1.5) */
+  auto: {
+    "64": { all: ["43", "D"] }
+  },
+
+  /* Numéros pièges : pénalité si on les tape alors que la condition est remplie (v1.5) */
+  traps: {
+    "65": { all: ["64"], text: "Vous accusez Lescure d'une erreur qu'il n'a pas faite. Les invités murmurent… Il y a plus de détails que ça." },
+    "68": { all: ["64"], text: "Vous voyez des erreurs partout ! Madame de Beaumont fronce les sourcils : comptez mieux." },
+    "66": { all: ["64"], text: "Presque… mais Lescure a commis une erreur de plus que vous n'en voyez." }
+  },
+
   hidden: {
     "22": { all: ["Y"] },
     "ML": { all: ["25"] },
@@ -180,7 +203,8 @@ window.GAME = {
     "V":  { all: ["Z"] },
     "23": { all: ["Z"] },
     "28": { all: ["Z"] },
-    "88": { all: ["43", "D"] },
+    "88": { all: ["43", "D", "67"] },
+    "67": { all: ["64"] },
     "8":  { any: ["43", "D"] },
     "2":  { all: ["88"] }
   },
@@ -227,3 +251,29 @@ window.GAME = {
     delete c.sameAs;
   }
 })();
+
+/* Textes d'histoire (v1.5) : le rival Edmond Lescure, affichés sous la carte dans l'appli. */
+(function () {
+  const C = window.GAME.cards, T = {
+  "0": "Votre logeuse attend deux mois de loyer. Si l'exposition de Théophile vous échappe, il faudra rentrer au pays et ranger vos pinceaux.",
+  "22": "Théophile : « Lescure sort d'ici. Il m'a proposé un tableau… Il ne me reste qu'une place. Montrez-moi ce que vous savez faire. »",
+  "25": "Théophile : « C'est splendide ! Mais Lescure a ses entrées au Salon. Allez voir Madame de Liseul : avec son appui, la place est à vous. »",
+  "10": "En entrant, vous croisez un homme en redingote noire qui sort, furieux : Edmond Lescure (carte L). Madame de Liseul a refusé de le prendre comme élève.",
+  "Z": "Madame de Liseul : « Lescure vous a défié. Madame de Beaumont arbitrera, à sa réception de 23h05. N'oubliez rien de ce que je vous ai appris. »",
+  "V": "Madame de Beaumont : « Messieurs, voici mon concours. Le jardin de mon père, la musique de mon ami… et nous verrons bien qui est le véritable peintre. » Lescure sourit, sûr de lui.",
+  "43": "Madame de Beaumont est conquise. Dans un coin du salon, Lescure s'agite…",
+  "D": "L'ami mélomane applaudit. Lescure, lui, ne sait pas jouer une note…",
+  "64": "Lescure se lève et dévoile une toile : votre oiseau ! « C'est moi qui l'ai peint. C'est lui qui m'a copié ! »",
+  "67": "Madame de Beaumont : « Un copiste ! Sortez, monsieur. » Lescure quitte la réception sous les rires. Vos deux mécènes vous tendent la main.",
+  "88": "La nuit même, Lescure s'est vengé : votre toile du concours est en lambeaux. Théophile vous tend les morceaux : « Un artiste apprend de ses erreurs, celles qu'il a faites… ou aurait pu faire. »"
+};
+  for (const id in T) if (C[id]) C[id].story = T[id];
+})();
+window.GAME.ending = {
+  title: "15 mai 1886, galerie Théophile Demaitre, rue Laffitte",
+  text: ["Votre toile est accrochée au centre du mur. Recousue, elle porte encore les traces de ses blessures, et c'est ce que tout le monde regarde.",
+         "Madame de Liseul vous serre la main. Madame de Beaumont achète la toile avant même l'ouverture.",
+         "Au fond de la salle, Lescure s'en va sans un mot.",
+         "Théophile lève son verre : « Je vous l'avais dit. »"],
+  epilogue: "Deux ans plus tard, à Arles, vous peindrez le Rhône sous les étoiles. Vous signerez simplement : Vincent."
+};
