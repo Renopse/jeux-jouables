@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.7",
+  version: "v1.8",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -87,7 +87,7 @@ window.GAME = {
             hint: ["Il faut trouver la carte de Madame de Liseul.", "Ses initiales : prenez la carte ML."] },
     "ML": { title: "Madame de Liseul", color: "gray", shows: ["10"], discards: ["25"],
             hint: ["Elle vous invite à entrer.", "Prenez la carte 10."] },
-    "10": { title: "Le château", color: "gray", shows: ["90", "N", "C", "L"], discards: ["ML"], chapter: 2,
+    "10": { title: "Le château", color: "gray", shows: ["90", "N", "C"], discards: ["ML"], chapter: 2,
             hint: ["Madame de Liseul vous donne des exercices : lumière, couleurs, angles, composition.",
                    "Prenez 90, N et C."] },
     "90": { title: "Exercice : la lumière", color: "gray", shows: [],
@@ -128,25 +128,14 @@ window.GAME = {
     "42": { title: "Le piano", color: "green", shows: [], unlock: "piano", hint: null, sameAs: "72" },
     "37": { title: "Une petite boîte", color: "blue", shows: [], discards: ["73", "81"],
             hint: ["Offrez la boîte à Madame de Beaumont.", "6 + 37 = 43."] },
-    "43": { title: "Madame de Beaumont vous soutient", color: "gray", shows: ["64"], discards: ["6", "37"],
+    "43": { title: "Madame de Beaumont vous soutient", color: "gray", shows: [], discards: ["6", "37"],
             hint: ["Chaque mécène porte une moitié de nombre sur le bord de sa carte. Placez 43 et D côte à côte sur la table.",
                    "On lit 88 : prenez la carte 88. (Prendre 8 est une pénalité.)"] },
-    "D":  { title: "L'ami vous soutient", color: "gray", shows: ["64"], discards: ["42", "99", "72"], hint: null, sameAs: "43" },
-    "88": { title: "Le chef-d'œuvre", color: "gray", shows: [], discards: ["D", "43", "71", "V", "67"], final: true,
+    "D":  { title: "L'ami vous soutient", color: "gray", shows: [], discards: ["42", "99", "72"], hint: null, sameAs: "43" },
+    "88": { title: "Le chef-d'œuvre", color: "gray", shows: [], discards: ["D", "43", "71", "V"], final: true,
             hint: ["« L'artiste apprend de ses erreurs, celles qu'il a faites ou aurait pu faire. » Ouvrez la carte 88 et retournez TOUTES les cartes Pénalité (bouton « Retourner les cartes Pénalité ») : leurs dos arrivent sur la table, assemblez-les.",
                    "Assemblés, les dos forment l'opération 5 − 3. Prenez la carte 2."] },
     "2":  { title: "Fin", color: "gray", shows: [], end: true, hint: null },
-
-    /* ---- Le rival (v1.5, illustrations provisoires) ---- */
-    "L":  { title: "Edmond Lescure", color: "gray", shows: [],
-            hint: ["Votre rival vous donne rendez-vous chez Madame de Beaumont. Continuez les exercices de Madame de Liseul : vous en aurez besoin.",
-                   "Rien à faire avec cette carte pour l'instant : elle sera défaussée quand Lescure sera démasqué (carte 67)."] },
-    "64": { title: "L'original et la copie", color: "gray", shows: [],
-            hint: ["Comparez les deux toiles détail par détail. Qu'est-ce que Lescure n'a pas compris des leçons de Madame de Liseul ?",
-                   "3 différences : l'ombre ne forme plus l'oiseau, l'œil a disparu, la feuille est retournée. 64 + 3 = 67."] },
-    "67": { title: "Lescure démasqué", color: "gray", shows: [], discards: ["64", "L"],
-            hint: ["Vos deux mécènes vous soutiennent. Rapprochez leurs cartes.",
-                   "Placez 43 et D côte à côte sur la table : on lit 88. Prenez la carte 88."] },
 
     /* Pénalités */
     "8":  { title: "Pénalité", color: "pen", text: "Ce n'est pas vraiment la 8 que vous voyez, mais seulement un morceau." },
@@ -184,12 +173,7 @@ window.GAME = {
   /* Cartes données automatiquement quand la condition est remplie (v1.5) */
   auto: {},
 
-  /* Numéros pièges : pénalité si on les tape alors que la condition est remplie (v1.5) */
-  traps: {
-    "65": { all: ["64"], text: "Vous accusez Lescure d'une erreur qu'il n'a pas faite. Les invités murmurent… Il y a plus de détails que ça." },
-    "68": { all: ["64"], text: "Vous voyez des erreurs partout ! Madame de Beaumont fronce les sourcils : comptez mieux." },
-    "66": { all: ["64"], text: "Presque… mais Lescure a commis une erreur de plus que vous n'en voyez." }
-  },
+  traps: {},
 
   hidden: {
     "22": { all: ["Y"] },
@@ -201,8 +185,7 @@ window.GAME = {
     "V":  { all: ["Z"] },
     "23": { all: ["Z"] },
     "28": { all: ["Z"] },
-    "88": { all: ["43", "D", "67"] },
-    "67": { all: ["64"] },
+    "88": { all: ["43", "D"] },
     "8":  { any: ["43", "D"] },
     "2":  { all: ["88"] }
   },

@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rid = (n = 6) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
-const LAND = new Set(["V", "72", "71", "64"]);
+const LAND = new Set(["V", "72", "71"]);
 const PEN_MS = G.penaltyMin * 60000, DUR_MS = G.durationMin * 60000;
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -99,10 +99,10 @@ $("#versionTag").textContent = G.version;
 /* Raccourci de test (v1.6) : 5 clics rapides sur le numéro de version → aller directement à un acte. */
 const JUMPS = (() => {
   const a2 = ["33", "i", "30", "63", "80", "Y", "22", "17", "70", "87", "66", "4", "18", "77", "44", "54", "45", "46", "47", "5", "98", "7", "25", "ML", "10"];
-  const a3 = a2.concat(["90", "N", "C", "L", "89", "91", "G", "F", "M", "T", "Z", "V"]);
-  const defi = a3.concat(["6", "99", "42", "71", "72", "73", "81", "37", "43", "D", "64"]);
+  const a3 = a2.concat(["90", "N", "C", "89", "91", "G", "F", "M", "T", "Z", "V"]);
+  const fin = a3.concat(["6", "99", "42", "71", "72", "73", "81", "37", "43", "D", "88"]);
   return [["Acte I · le réveil", []], ["Acte II · le château de Madame de Liseul", a2], ["Acte III · la réception", a3],
-          ["Défi · l'original et la copie", defi], ["Énigme finale · carte 88", defi.concat(["67", "88"])]];
+          ["Énigme finale · carte 88", fin]];
 })();
 function jumpTo(n) {
   const [name, steps] = JUMPS[n];
@@ -224,7 +224,7 @@ function cond(id) { const h = G.hidden[id]; if (!h) return false; if (h.all) ret
 function comboOK(id, sel) { return G.combos.some(c => c.gives === id && c.needs.every(n => (sel ? sel.includes(n) : has(n)))); }
 function evaluate(id) {
   if (G.virtualPenalties[id] && comboOK(id)) return "vpen";
-  if (G.traps && G.traps[id] && G.traps[id].all.every(has) && !S.discard.includes("64")) return "trap";
+  if (G.traps && G.traps[id] && G.traps[id].all.every(has)) return "trap";
   const c = C[id]; if (!c) return "no";
   if (has(id)) return "have";
   if (S.discard.includes(id) || S.penalties.includes(id)) return "gone";
