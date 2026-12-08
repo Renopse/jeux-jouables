@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1f3fb4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Match Point</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Montserrat:wght@500;600;700;800&display=swap">
+<style>
+:root{--blue:#1f3fb4;--blue2:#16308f;--ball:#d9ee3c;--ink:#14204f;--paper:#fffdf6;--coral:#ff6b4a;--ok:#1fa36b;--line:#c9cfe6}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+html{background:#16308f}
+body{font-family:Montserrat,system-ui,sans-serif;color:#fff;background:linear-gradient(165deg,var(--blue),var(--blue2)) fixed;
+  -webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,textarea,select{font:inherit}
+.wrap{max-width:480px;margin:0 auto;padding:14px 16px 96px;min-height:100%}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;min-height:40px}
+.logo{font:900 italic 28px/1 'Barlow Condensed',sans-serif;letter-spacing:.5px;display:flex;align-items:center;gap:8px;text-transform:uppercase}
+.logo i{width:20px;height:20px;border-radius:50%;background:var(--ball);display:inline-block;flex:none}
+.logo span{color:var(--ball)}
+.iconbtn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px;cursor:pointer}
+h1{font:900 italic 64px/.86 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:28px 0 6px;text-align:center}
+h1 span{color:var(--ball);display:block}
+h2{font:900 italic 30px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:18px 0 10px}
+.sub{opacity:.85;font-size:14px;line-height:1.45;text-align:center;margin:0 0 22px}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:16px 18px;font-weight:800;font-size:17px;cursor:pointer;text-align:center;
+  background:var(--ball);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.25);margin:10px 0}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn.alt{background:#fff}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+.btn small{display:block;font-weight:600;font-size:12.5px;opacity:.75;margin-top:4px}
+.btn[disabled]{opacity:.45}
+.row2{display:flex;gap:10px}.row2>.btn{flex:1}
+.ball{width:120px;height:120px;border-radius:50%;background:var(--ball);margin:20px auto 0;position:relative;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.ball svg{position:absolute;inset:0;border-radius:50%}
+/* carte */
+.card{background:var(--blue);border-radius:18px;padding:14px 12px 12px;box-shadow:0 10px 28px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.18);position:relative}
+.card .head{display:flex;align-items:center;gap:12px;padding:2px 4px 12px}
+.num{flex:none;width:52px;height:52px;border-radius:50%;background:var(--ball);display:grid;place-items:center;color:var(--ink);
+  font:800 italic 28px/1 'Barlow Condensed',sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.kick{font-weight:700;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--ball)}
+.theme{font:900 italic 38px/.95 'Barlow Condensed',sans-serif;text-transform:uppercase;overflow-wrap:anywhere}
+.panel{background:var(--paper);border-radius:14px;padding:4px 10px;color:var(--ink)}
+.q{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1.5px dashed var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:inherit;cursor:pointer}
+.q:first-child{border-top:0}
+.q .let{flex:none;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 italic 20px/1 'Barlow Condensed',sans-serif}
+.q .tx{font-weight:600;font-size:15.5px;line-height:1.3}
+.q .tx b{color:var(--coral)}
+.q.sel{background:#eef2ff;border-radius:10px}
+.q.sel .let{background:var(--coral)}
+.q.dim{opacity:.35}
+.hint{font-size:13px;opacity:.85;text-align:center;margin:10px 0 0}
+/* bandeau consigne */
+.prompt{background:var(--paper);color:var(--ink);border-radius:16px;padding:14px 16px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.prompt .t{font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--blue)}
+.prompt .l{font-weight:800;font-size:21px;line-height:1.25;margin-top:4px}
+.prompt .l .lt{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--coral);color:#fff;font:800 italic 18px/1 'Barlow Condensed',sans-serif;margin-right:6px;vertical-align:2px}
+/* saisie */
+.inp{display:flex;align-items:center;gap:10px;margin:10px 0}
+.inp b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ball);color:var(--ink);display:grid;place-items:center;font:800 italic 20px/1 'Barlow Condensed',sans-serif}
+input[type=text],textarea{width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:600;color:var(--ink);background:#fff;outline:3px solid transparent}
+input[type=text]:focus,textarea:focus{outline-color:var(--ball)}
+textarea{min-height:110px;resize:vertical;font-size:16px}
+/* réponses */
+.words{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.w{display:flex;align-items:center;gap:12px;background:#fff;color:var(--ink);border:0;border-radius:14px;padding:14px;font-weight:800;font-size:19px;text-align:left;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.2);width:100%}
+.w .k{flex:none;width:34px;height:34px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font-size:18px;color:#fff}
+.w.found{background:#e3f7ec}
+.w.found .k{background:var(--ok);border-color:var(--ok)}
+.w .by{margin-left:auto;font-size:12px;font-weight:700;color:var(--ok);text-align:right}
+.w.hide .tx{filter:blur(7px)}
+.w.slot{cursor:default}
+.w.slot.unk .tx{color:#9aa3c7;letter-spacing:3px}
+.count{font:900 italic 46px/1 'Barlow Condensed',sans-serif;text-align:center;margin:16px 0 0}
+.count span{color:var(--ball)}
+.toggle{background:none;border:0;color:#fff;opacity:.85;font-weight:700;font-size:14px;text-decoration:underline;cursor:pointer;display:block;margin:12px auto 0}
+/* joueurs */
+.players{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.pl{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;font-weight:700}
+.pl .dot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
+.pl .dot.off{background:#9aa3c7}
+.pl .st{margin-left:auto;font-size:12.5px;font-weight:700;opacity:.9}
+.pl .sc{font:900 italic 26px/1 'Barlow Condensed',sans-serif;color:var(--ball);min-width:28px;text-align:right}
+.pl.me{outline:2px solid var(--ball)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{border:0;border-radius:999px;padding:12px 16px;background:var(--ball);color:var(--ink);font-weight:800;font-size:16px;cursor:pointer}
+.chip.ghost{background:#e6e9f5}
+.codebox{background:var(--paper);color:var(--ink);border-radius:16px;padding:16px;text-align:center}
+.codebox .code{font:900 italic 54px/1 'Barlow Condensed',sans-serif;letter-spacing:6px;color:var(--blue)}
+.codebox .lnk{font-size:12.5px;word-break:break-all;opacity:.8;margin:6px 0 10px}
+#qr{display:grid;place-items:center;margin:8px 0}
+#qr img,#qr svg{width:180px;height:180px}
+.err{background:#ffe1d9;color:#8a1c00;border-radius:12px;padding:12px;font-weight:600;font-size:14px;margin:10px 0}
+.note{font-size:13px;opacity:.85;line-height:1.45}
+/* modale */
+.sheet{position:fixed;inset:0;background:rgba(10,18,60,.6);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet .box{background:var(--paper);color:var(--ink);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h3{margin:0 0 10px;font:900 italic 28px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--blue)}
+.sheet .btn.ghost{background:#e6e9f5;color:var(--ink)}
+select{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px;font-weight:600;color:var(--ink);background:#fff;margin-bottom:10px}
+.com{border-top:1px solid var(--line);padding:10px 0;font-size:14px;line-height:1.4}
+.com .m{font-size:12px;opacity:.7;font-weight:700}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:10;border:0;border-radius:999px;background:#fff;color:var(--ink);font-weight:800;padding:13px 16px;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;font-size:15px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;z-index:30;max-width:90vw;text-align:center}
+.center{text-align:center}
+.mt{margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="toast" hidden></div>
+<script>
+'use strict';
+/* ============ données ============ */
+let CARDS = [];
+const L = 'ABCDE';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const qHtml = q => esc(q).replace(/^5 /, '<b>5</b>&nbsp;');
+const card = n => CARDS.find(c => c.n === n);
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('mp-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('mp-' + k, JSON.stringify(v)); } catch (e) {} },
+};
+const cleanName = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 18) || 'Joueur';
+const cleanWord = w => String(w || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40);
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
+const seam = '<svg viewBox="0 0 100 100"><defs><clipPath id="cb"><circle cx="50" cy="50" r="50"/></clipPath></defs><path clip-path="url(#cb)" d="M8 2C36 28 36 72 8 98M92 2C64 28 64 72 92 98" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>';
+
+/* écran allumé pendant la partie */
+let wake = null;
+async function keepAwake(on) {
+  try { if (on && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => wake = null); } if (!on && wake) { wake.release(); wake = null; } } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && view !== 'home') keepAwake(true); });
+
+/* ============ commentaires ============ */
+// chaque commentaire : { n, theme, line (0-4 ou -1 = thème entier), q, text, who, at }
+let COMMENTS = store.get('comments', []);
+function addComment(c) { COMMENTS.push(c); store.set('comments', COMMENTS); }
+function commentsText(list) {
+  const lines = list.map(c => '#' + c.n + ' ' + c.theme + ' · ' + (c.line >= 0 ? L[c.line] + ' « ' + c.q + ' »' : 'thème entier') + ' : ' + c.text + (c.who ? ' (' + c.who + ')' : ''));
+  return 'Commentaires Match Point (' + list.length + ') — à ajouter en colonne E\n' + lines.join('\n');
+}
+function allComments() { return NET.mode === 'host' && G ? mergeComments(COMMENTS, G.comments) : COMMENTS; }
+function mergeComments(a, b) { const seen = new Set(), out = []; for (const c of a.concat(b || [])) { const k = c.at + '|' + c.text; if (!seen.has(k)) { seen.add(k); out.push(c); } } return out.sort((x, y) => x.at - y.at); }
+let sheet = null; // modale ouverte
+function openComment(n, line) { sheet = { kind: 'comment', n, line: line == null ? -1 : line }; render(); setTimeout(() => { const t = document.getElementById('ctext'); t && t.focus(); }, 50); }
+function sendComment() {
+  const t = document.getElementById('ctext'), s = document.getElementById('cline');
+  const text = String(t.value || '').trim().slice(0, 500); if (!text) { toast('Écris ton commentaire.'); return; }
+  const c = card(sheet.n), line = Number(s.value);
+  const com = { n: c.n, theme: c.t, line, q: line >= 0 ? c.q[line] : '', text, who: myName() || '', at: Date.now() };
+  addComment(com);
+  if (NET.mode === 'guest') netSend('comment', com); else if (NET.mode === 'host' && G) { G.comments.push(com); changed(); }
+  sheet = null; toast('Commentaire enregistré, merci !'); render();
+}
+async function copyComments() {
+  const txt = commentsText(allComments());
+  try { await navigator.clipboard.writeText(txt); toast('Copié ! Colle-le dans ta conversation avec Claude.'); }
+  catch (e) { const ta = document.getElementById('cexport'); if (ta) { ta.hidden = false; ta.value = txt; ta.select(); } toast('Sélectionne le texte et copie-le.'); }
+}
+async function shareComments() {
+  const txt = commentsText(allComments());
+  if (navigator.share) { try { await navigator.share({ title: 'Commentaires Match Point', text: txt }); } catch (e) {} } else copyComments();
+}
+
+/* ============ mode un seul téléphone ============ */
+let S = store.get('solo', null);
+function soloSave() { store.set('solo', S); }
+function soloNew() {
+  const used = (S && S.used) || [];
+  let pool = CARDS.filter(c => !used.includes(c.n)); if (!pool.length) { pool = CARDS; used.length = 0; }
+  const c = rnd(pool); used.push(c.n);
+  S = { step: 'card', n: c.n, line: null, words: ['', '', '', '', ''], found: [0, 0, 0, 0, 0], hide: false, used };
+  soloSave();
+}
+
+/* ============ réseau ============ */
+const NET = { mode: 'off', code: null, peer: null, conns: {}, host: null, status: '', err: '' };
+let G = null;       // état de la partie (hôte = référence, invités = vue reçue)
+let ME = null;      // jeton du joueur sur cet appareil
+function myToken() {
+  if (ME) return ME;
+  try { ME = sessionStorage.getItem('mp-token'); if (!ME) { ME = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('mp-token', ME); } } catch (e) { ME = Math.random().toString(36).slice(2, 12); }
+  return ME;
+}
+function myName() { return store.get('name', ''); }
+const INVITE = ((location.hash.match(/j=([A-Za-z0-9]{5})/) || [])[1] || '').toUpperCase();
+const inviteLink = code => location.origin + location.pathname + '#j=' + code;
+function newCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+const PEER_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+const QR_URL = 'qrcode.js'; // qrcode-generator 1.4.4 (Kazuhiko Arase, licence MIT)
+function loadScript(src, glob) {
+  if (window[glob]) return Promise.resolve(window[glob]);
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = () => window[glob] ? res(window[glob]) : rej(new Error(glob)); s.onerror = () => rej(new Error(glob)); document.head.appendChild(s); });
+}
+/* test local sans réseau : ajouter #bctest à l'adresse (plusieurs onglets du même navigateur) */
+const TEST_BC = /bctest/.test(location.hash);
+function mkConnBC(bc, me, other) {
+  const h = { data: [], open: [], close: [] };
+  return { peer: other, open: true, _h: h, send(d) { bc.postMessage({ k: 'data', from: me, to: other, d }); }, on(ev, f) { (h[ev] = h[ev] || []).push(f); }, close() { bc.postMessage({ k: 'close', from: me, to: other }); } };
+}
+async function transportHost(code, onConn, onReady, onFail) {
+  if (TEST_BC) {
+    const bc = new BroadcastChannel('mp-' + code), conns = {};
+    bc.onmessage = e => { const m = e.data; if (m.to !== 'host') return;
+      if (m.k === 'hello') { const c = mkConnBC(bc, 'host', m.from); conns[m.from] = c; onConn(c); bc.postMessage({ k: 'welcome', from: 'host', to: m.from }); }
+      else if (m.k === 'data' && conns[m.from]) conns[m.from]._h.data.forEach(f => f(m.d));
+      else if (m.k === 'close' && conns[m.from]) { conns[m.from].open = false; conns[m.from]._h.close.forEach(f => f()); } };
+    setTimeout(onReady, 0); return { destroy() { bc.close(); } };
+  }
+  let Peer; try { Peer = await loadScript(PEER_URL, 'Peer'); } catch (e) { onFail('La connexion n’a pas pu se charger. Vérifie ta connexion internet.'); return null; }
+  const peer = new Peer('matchpoint-' + code.toLowerCase(), { debug: 0 });
+  peer.on('open', () => onReady());
+  peer.on('connection', c => onConn(c));
+  peer.on('error', e => onFail(e && e.type === 'unavailable-id' ? 'Ce code est déjà pris, recrée la partie.' : 'Connexion au serveur impossible (' + (e && e.type || 'erreur') + ').'));
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+  return peer;
+}
+async function transportJoin(code, onOpen, onData, onClose, onFail) {
+  if (TEST_BC) {
+    const id = 'g' + Math.random().toString(36).slice(2, 8), bc = new BroadcastChannel('mp-' + code);
+    const c = mkConnBC(bc, id, 'host');
+    bc.onmessage = e => { const m = e.data; if (m.to !== id) return; if (m.k === 'welcome') onOpen(c); else if (m.k === 'data') onData(m.d); else if (m.k === 'close') onClose(); };
+    bc.postMessage({ k: 'hello', from: id, to: 'host' });
+    return { destroy() { bc.close(); } };
+  }
+  let Peer; try { Peer = await loadScript(PEER_URL, 'Peer'); } catch (e) { onFail('La connexion n’a pas pu se charger. Vérifie ta connexion internet.'); return null; }
+  const peer = new Peer({ debug: 0 });
+  peer.on('error', e => onFail(e && e.type === 'peer-unavailable' ? 'Aucune partie avec ce code. Vérifie le lien auprès de l’hôte.' : 'Connexion impossible (' + (e && e.type || 'erreur') + ').'));
+  peer.on('open', () => {
+    const c = peer.connect('matchpoint-' + code.toLowerCase(), { reliable: true, serialization: 'json' });
+    c.on('open', () => onOpen(c)); c.on('data', onData); c.on('close', onClose); c.on('error', () => onClose());
+  });
+  return peer;
+}
+
+/* --- hôte --- */
+function newG() { return { phase: 'lobby', players: [], deck: shuffle(CARDS.map(c => c.n)), round: null, history: [], comments: [] }; }
+function drawFrom(g) { if (!g.deck.length) g.deck = shuffle(CARDS.map(c => c.n).filter(n => !g.players.some(p => p.card === n))); return g.deck.pop(); }
+function resetPlayer(g, p) { p.card = drawFrom(g); p.line = null; p.words = null; p.ready = false; p.done = false; }
+async function hostGame(name) {
+  store.set('name', cleanName(name));
+  NET.mode = 'host'; NET.code = newCode(); NET.conns = {}; NET.err = ''; NET.status = 'Ouverture de la partie…';
+  G = newG(); G.players.push({ tok: myToken(), name: cleanName(name), online: true, host: true });
+  store.set('host', { code: NET.code });
+  view = 'online'; render();
+  NET.peer = await transportHost(NET.code, onHostConn, () => { NET.status = 'ready'; render(); }, msg => { NET.err = msg; render(); });
+}
+function onHostConn(c) {
+  c.on('data', m => hostMsg(c, m));
+  c.on('close', () => { for (const k of Object.keys(NET.conns)) if (NET.conns[k] === c) { delete NET.conns[k]; const p = G.players.find(p => p.tok === k); if (p) p.online = false; } changed(); });
+}
+function hostMsg(c, m) {
+  if (!m || typeof m !== 'object' || !G) return;
+  if (m.t === 'hello') {
+    const tok = String(m.token || '').slice(0, 20); if (!tok) return;
+    let p = G.players.find(p => p.tok === tok);
+    if (!p) {
+      if (G.players.length >= 12) { c.send({ t: 'err', msg: 'La partie est complète (12 joueurs).' }); return; }
+      p = { tok, name: cleanName(m.name), online: true }; G.players.push(p);
+      if (G.phase === 'game') resetPlayer(G, p);
+    }
+    p.online = true; p.name = cleanName(m.name || p.name); NET.conns[tok] = c; c._tok = tok;
+    changed(); return;
+  }
+  if (m.t === 'act' && c._tok) { const err = act(c._tok, String(m.a), m.x || {}); if (err) c.send({ t: 'err', msg: err }); }
+}
+/* toutes les actions passent ici (hôte) */
+function act(tok, a, x) {
+  const p = G.players.find(p => p.tok === tok); if (!p) return 'Joueur inconnu.';
+  const isHost = !!p.host, R = G.round;
+  switch (a) {
+    case 'start':
+      if (!isHost) return 'Seul l’hôte peut lancer la partie.';
+      if (G.players.length < 2) return 'Il faut au moins 2 joueurs.';
+      G.phase = 'game'; G.round = null; G.history = []; G.deck = shuffle(CARDS.map(c => c.n));
+      G.players.forEach(q => resetPlayer(G, q)); break;
+    case 'redraw':
+      if (G.phase !== 'game' || p.ready) return 'Tu ne peux plus changer de carte.';
+      p.card = drawFrom(G); p.line = null; break;
+    case 'line':
+      if (p.ready) return 'Tu es déjà prêt.';
+      p.line = Math.max(0, Math.min(4, x.i | 0)); break;
+    case 'words': {
+      if (p.line == null) return 'Choisis d’abord une ligne.';
+      const w = (Array.isArray(x.words) ? x.words : []).slice(0, 5).map(cleanWord);
+      if (w.filter(Boolean).length < 5) return 'Écris tes 5 réponses.';
+      p.words = w; p.ready = true; break; }
+    case 'unready':
+      if (R && !R.over && R.ref === tok) return 'Ta manche est en cours.';
+      if (p.done) return 'Ta manche est déjà jouée.';
+      p.ready = false; break;
+    case 'take': {
+      if (R && !R.over) return 'Une manche est déjà en cours.';
+      if (!p.ready || p.done) return 'Tu n’as pas de carte à faire deviner.';
+      const wait = G.players.filter(q => q.online && !q.ready);
+      if (wait.length) return 'On attend encore : ' + wait.map(q => q.name).join(', ') + '.';
+      G.round = { ref: tok, found: [0, 0, 0, 0, 0], by: [null, null, null, null, null], over: false }; break; }
+    case 'mark': {
+      if (!R || R.over || R.ref !== tok) return 'Seul le joueur référent valide les réponses.';
+      const i = x.i | 0; if (i < 0 || i > 4) return null;
+      if (R.found[i]) { R.found[i] = 0; R.by[i] = null; }
+      else { R.found[i] = 1; R.by[i] = G.players.some(q => q.tok === x.by && q.tok !== tok) ? x.by : null; }
+      break; }
+    case 'endRound':
+      if (!R || R.over || (R.ref !== tok && !isHost)) return 'Seul le joueur référent termine sa manche.';
+      R.over = true; const rp = G.players.find(q => q.tok === R.ref); if (rp) rp.done = true;
+      G.history.push({ ref: R.ref, found: R.found.slice(), by: R.by.slice() }); break;
+    case 'next':
+      if (!R || !R.over) return null; G.round = null; break;
+    case 'newGame':
+      if (!isHost) return 'Seul l’hôte peut relancer.';
+      G.round = null; G.history = []; G.deck = shuffle(CARDS.map(c => c.n)); G.players.forEach(q => resetPlayer(G, q)); break;
+    case 'comment': {
+      const c = card(x.n | 0); if (!c) return null; const line = Math.max(-1, Math.min(4, x.line | 0));
+      G.comments.push({ n: c.n, theme: c.t, line, q: line >= 0 ? c.q[line] : '', text: String(x.text || '').slice(0, 500), who: p.name, at: Number(x.at) || Date.now() });
+      break; }
+    case 'kick':
+      if (!isHost) return null; G.players = G.players.filter(q => q.tok !== x.tok || q.host); break;
+    default: return 'Action inconnue.';
+  }
+  changed(); return null;
+}
+function scores(g) {
+  const s = {}; g.players.forEach(p => s[p.tok] = 0);
+  const rounds = g.history.concat(g.round && !g.round.over ? [g.round] : []);
+  for (const r of rounds) r.found.forEach((f, i) => { if (f) { if (s[r.ref] != null) s[r.ref]++; if (r.by[i] && s[r.by[i]] != null) s[r.by[i]]++; } });
+  return s;
+}
+/* ce que chaque joueur a le droit de voir */
+function viewFor(tok) {
+  const R = G.round;
+  return {
+    phase: G.phase, round: R, history: G.history, ncomments: G.comments.length,
+    players: G.players.map(p => {
+      const mine = p.tok === tok, isRef = R && R.ref === p.tok;
+      let words = null;
+      if (mine) words = p.words;
+      else if (isRef && p.words) words = R.over ? p.words : p.words.map((w, i) => R.found[i] ? w : null);
+      return { tok: p.tok, name: p.name, online: p.online, host: !!p.host, card: (mine || isRef || p.done) ? p.card : null, line: (mine || isRef) ? p.line : null, words, ready: !!p.ready, done: !!p.done };
+    }),
+  };
+}
+function changed() {
+  if (NET.mode !== 'host' || !G) return;
+  for (const k of Object.keys(NET.conns)) { try { NET.conns[k].send({ t: 'state', v: viewFor(k) }); } catch (e) {} }
+  render();
+}
+/* --- invité --- */
+let V = null; // vue reçue
+async function joinGame(name, code) {
+  store.set('name', cleanName(name));
+  NET.mode = 'guest'; NET.code = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); NET.err = ''; NET.status = 'Connexion…'; V = null;
+  view = 'online'; render();
+  NET.peer = await transportJoin(NET.code,
+    c => { NET.host = c; NET.status = 'ok'; c.send({ t: 'hello', name: cleanName(name), token: myToken() }); render(); },
+    m => { if (!m || typeof m !== 'object') return; if (m.t === 'state') { V = m.v; render(); } else if (m.t === 'err') toast(String(m.msg || 'Action refusée.')); },
+    () => { NET.status = 'lost'; render(); },
+    msg => { NET.err = msg; render(); });
+}
+function netSend(a, x) {
+  if (NET.mode === 'host') { const err = act(myToken(), a, x || {}); if (err) toast(err); return; }
+  if (!NET.host || !NET.host.open) { toast('Connexion perdue avec l’hôte.'); return; }
+  NET.host.send({ t: 'act', a, x: x || {} });
+}
+const curView = () => NET.mode === 'host' ? (G ? viewFor(myToken()) : null) : V;
+function leaveOnline() {
+  try { NET.peer && NET.peer.destroy && NET.peer.destroy(); } catch (e) {}
+  NET.mode = 'off'; NET.peer = null; NET.conns = {}; NET.host = null; G = null; V = null;
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  view = 'home'; render();
+}
+
+/* ============ rendu ============ */
+let view = INVITE ? 'join' : 'home';
+let draft = null; // réponses en cours de saisie (en ligne)
+function topBar(back, extra) {
+  return `<div class="top">${back ? `<button class="iconbtn" data-a="${back}">‹ Retour</button>` : '<span></span>'}
+  <div class="logo"><i></i>MATCH<span>POINT</span></div>${extra || '<span style="width:70px"></span>'}</div>`;
+}
+function cardHtml(c, sel, clickable) {
+  return `<div class="card"><div class="head"><div class="num">${c.n}</div><div><div class="kick">Thème</div><div class="theme">${esc(c.t)}</div></div></div>
+  <div class="panel">${c.q.map((q, i) => `<button class="q ${sel === i ? 'sel' : ''} ${sel != null && sel !== i ? 'dim' : ''}" ${clickable ? `data-a="pick" data-i="${i}"` : 'disabled'}><span class="let">${L[i]}</span><span class="tx">${qHtml(q)}</span></button>`).join('')}</div></div>`;
+}
+function promptHtml(c, i, who) {
+  return `<div class="prompt"><div class="t">${who ? esc(who) + ' · ' : ''}Thème ${esc(c.t)} · carte ${c.n}</div><div class="l"><span class="lt">${L[i]}</span>${qHtml(c.q[i])}</div></div>`;
+}
+function wordsInputs(vals) {
+  return [0, 1, 2, 3, 4].map(i => `<label class="inp"><b>${i + 1}</b><input type="text" id="w${i}" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="${i < 4 ? 'next' : 'done'}" value="${esc(vals[i] || '')}" placeholder="Réponse ${i + 1}"></label>`).join('');
+}
+function fab(n, line) { return `<button class="fab" data-a="comment" data-n="${n}" data-l="${line == null ? -1 : line}">💬 Commenter</button>`; }
+
+function render() {
+  const app = document.getElementById('app');
+  let h = '';
+  if (view === 'home') h = homeView();
+  else if (view === 'solo') h = soloView();
+  else if (view === 'online') h = onlineView();
+  else if (view === 'join') h = joinView();
+  else if (view === 'comments') h = commentsView();
+  if (sheet) h += sheetView();
+  // conserve la saisie en cours (les mises à jour réseau redessinent l’écran)
+  const focus = document.activeElement && document.activeElement.id;
+  const keep = {}; ['ctext', 'cline', 'code', 'name'].forEach(id => { const el = document.getElementById(id); if (el) keep[id] = el.value; });
+  app.innerHTML = h;
+  for (const id in keep) { const el = document.getElementById(id); if (el) el.value = keep[id]; }
+  if (focus) { const el = document.getElementById(focus); if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) { el.focus(); const v = el.value; el.setSelectionRange(v.length, v.length); } }
+  if (view === 'online' && NET.mode === 'host' && NET.status === 'ready') drawQR();
+  keepAwake(view === 'solo' || view === 'online');
+}
+function homeView() {
+  const nc = COMMENTS.length;
+  return `<h1>Match<span>Point</span></h1><div class="ball">${seam}</div>
+  <p class="sub mt">Trouve les réponses des autres… et fais trouver les tiennes !</p>
+  <button class="btn" data-a="soloStart">📱 Un seul téléphone<small>Tire une carte, écris tes 5 réponses, valide-les une par une</small></button>
+  <button class="btn alt" data-a="onlineMenu">🌐 Jouer en ligne<small>Chacun sur son téléphone, via un lien. Sans compte, sans installation</small></button>
+  <button class="btn ghost" data-a="comments">💬 Mes commentaires${nc ? ' (' + nc + ')' : ''}</button>`;
+}
+function soloView() {
+  if (!S) soloNew();
+  const c = card(S.n);
+  if (S.step === 'card') return topBar('home') + cardHtml(c, S.line, true) +
+    `<p class="hint">Choisis la ligne qui t’inspire le plus.</p>
+    <div class="row2 mt"><button class="btn ghost" data-a="soloRedraw">🔄 Autre carte</button><button class="btn" data-a="soloToWrite" ${S.line == null ? 'disabled' : ''}>Écrire mes 5 →</button></div>` + fab(c.n, S.line);
+  if (S.step === 'write') return topBar('soloBackCard') + promptHtml(c, S.line) +
+    `<p class="note mt">Écris 5 réponses que les autres trouveront facilement. Ne les montre à personne !</p>${wordsInputs(S.words)}
+    <button class="btn mt" data-a="soloPlay">C’est parti ! →</button>` + fab(c.n, S.line);
+  const n = S.found.filter(Boolean).length;
+  return topBar('soloBackWrite') + promptHtml(c, S.line) +
+    `<div class="count"><span>${n}</span> / 5 trouvée${n > 1 ? 's' : ''}</div>
+    <div class="words">${S.words.map((w, i) => `<button class="w ${S.found[i] ? 'found' : ''} ${S.hide && !S.found[i] ? 'hide' : ''}" data-a="soloMark" data-i="${i}"><span class="k">${S.found[i] ? '✓' : ''}</span><span class="tx">${esc(w)}</span></button>`).join('')}</div>
+    <button class="toggle" data-a="soloHide">${S.hide ? '👁 Afficher mes réponses' : '🙈 Cacher mes réponses'}</button>
+    <p class="hint">Touche une réponse quand quelqu’un la trouve.</p>
+    <button class="btn mt" data-a="soloNext">Manche suivante (nouvelle carte)</button>` + fab(c.n, S.line);
+}
+function joinView() {
+  return topBar('home') + `<h2>Rejoindre la partie</h2>
+  <div class="codebox"><div class="note">Code de la partie</div><div class="code">${esc(INVITE || '')}</div></div>
+  <label class="note" for="name" style="display:block;margin:16px 0 6px">Ton prénom</label>
+  <input type="text" id="name" maxlength="18" value="${esc(myName())}" placeholder="Prénom" autocomplete="given-name">
+  <button class="btn mt" data-a="doJoin">Rejoindre →</button>
+  ${NET.err ? `<div class="err">${esc(NET.err)}</div>` : ''}`;
+}
+function onlineMenuView() {
+  return topBar('home') + `<h2>Jouer en ligne</h2>
+  <p class="note">Une personne crée la partie et partage le lien. Les autres l’ouvrent sur leur téléphone : pas de compte, pas d’appli.</p>
+  <label class="note" for="name" style="display:block;margin:16px 0 6px">Ton prénom</label>
+  <input type="text" id="name" maxlength="18" value="${esc(myName())}" placeholder="Prénom" autocomplete="given-name">
+  <button class="btn mt" data-a="doHost">Créer une partie</button>
+  <p class="note center mt">Tu as reçu un code ?</p>
+  <div class="row2"><input type="text" id="code" maxlength="5" placeholder="CODE" style="text-transform:uppercase;text-align:center;letter-spacing:4px"><button class="btn alt" style="margin:0;flex:0 0 40%" data-a="doJoinCode">Rejoindre</button></div>
+  ${NET.err ? `<div class="err">${esc(NET.err)}</div>` : ''}`;
+}
+function playersHtml(v, sc, opts) {
+  const me = myToken();
+  return `<div class="players">${v.players.map(p => {
+    let st = '';
+    if (v.phase === 'lobby') st = p.host ? 'hôte' : '';
+    else if (v.round && v.round.ref === p.tok && !v.round.over) st = '🎾 référent';
+    else if (p.done) st = 'a joué';
+    else st = p.ready ? 'prêt' : 'prépare…';
+    return `<div class="pl ${p.tok === me ? 'me' : ''}"><span class="dot ${p.online ? '' : 'off'}"></span><span>${esc(p.name)}${p.tok === me ? ' (toi)' : ''}</span><span class="st">${st}</span>${sc ? `<span class="sc">${sc[p.tok] || 0}</span>` : ''}${opts && opts.kick && !p.host && !p.online ? `<button class="iconbtn" style="padding:4px 9px" data-a="kick" data-t="${esc(p.tok)}">✕</button>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+function onlineView() {
+  if (NET.mode === 'off') return onlineMenuView();
+  const quit = `<button class="iconbtn" data-a="leave">Quitter</button>`;
+  if (NET.err) return topBar(null, quit) + `<div class="err">${esc(NET.err)}</div><button class="btn" data-a="leave">Retour à l’accueil</button>`;
+  const v = curView();
+  if (NET.mode === 'guest' && (!v || NET.status !== 'ok')) {
+    const lost = NET.status === 'lost';
+    return topBar(null, quit) + `<h2>${lost ? 'Connexion perdue' : 'Connexion…'}</h2><p class="note">${lost ? 'L’hôte a quitté la partie ou la connexion a coupé.' : 'On rejoint la partie ' + esc(NET.code) + '.'}</p>
+    ${lost ? `<button class="btn" data-a="rejoin">Se reconnecter</button>` : ''}`;
+  }
+  if (!v) return topBar(null, quit) + '<h2>Ouverture…</h2>';
+  const me = v.players.find(p => p.tok === myToken()) || {};
+  const isHost = NET.mode === 'host';
+  const sc = v.phase === 'game' ? scoresFromView(v) : null;
+  const nc = isHost ? (G.comments.length) : 0;
+  const extra = `<button class="iconbtn" data-a="comments">💬${isHost && nc ? ' ' + nc : ''}</button>`;
+  // salle d'attente
+  if (v.phase === 'lobby') {
+    let h = topBar(null, quit);
+    if (isHost) {
+      const link = inviteLink(NET.code);
+      h += NET.status !== 'ready' ? `<h2>Ouverture…</h2>` : `<div class="codebox"><div class="note">Fais scanner ou envoie le lien</div><div id="qr"></div><div class="code">${esc(NET.code)}</div><div class="lnk">${esc(link)}</div>
+        <div class="row2"><button class="btn" style="margin:0" data-a="shareLink">Partager le lien</button><button class="btn ghost" style="margin:0;background:#e6e9f5;color:var(--ink)" data-a="copyLink">Copier</button></div></div>`;
+      h += `<h2>Joueurs (${v.players.length})</h2>` + playersHtml(v, null, { kick: true }) +
+        `<button class="btn mt" data-a="start" ${v.players.length < 2 ? 'disabled' : ''}>Distribuer les cartes →</button>` +
+        (v.players.length < 2 ? '<p class="hint">Il faut au moins 2 joueurs.</p>' : '');
+    } else h += `<h2>Partie ${esc(NET.code)}</h2><p class="note">Tu es dans la salle d’attente. L’hôte va distribuer les cartes.</p>` + playersHtml(v);
+    return h;
+  }
+  const R = v.round;
+  // manche en cours ou terminée
+  if (R) {
+    const ref = v.players.find(p => p.tok === R.ref) || {}, c = card(ref.card), iAmRef = R.ref === myToken();
+    const n = R.found.filter(Boolean).length;
+    const nameOf = t => (v.players.find(p => p.tok === t) || {}).name || '';
+    let h = topBar(null, extra) + promptHtml(c, ref.line, iAmRef ? 'Tu lis ta carte' : 'Carte de ' + ref.name);
+    h += `<div class="count"><span>${n}</span> / 5 trouvée${n > 1 ? 's' : ''}</div><div class="words">`;
+    if (iAmRef) h += me.words.map((w, i) => `<button class="w ${R.found[i] ? 'found' : ''}" ${R.over ? 'disabled' : `data-a="mark" data-i="${i}"`}><span class="k">${R.found[i] ? '✓' : ''}</span><span class="tx">${esc(w)}</span>${R.by[i] ? `<span class="by">${esc(nameOf(R.by[i]))}</span>` : ''}</button>`).join('');
+    else h += (ref.words || [null, null, null, null, null]).map((w, i) => `<div class="w slot ${w ? (R.found[i] ? 'found' : '') : 'unk'}"><span class="k">${R.found[i] ? '✓' : ''}</span><span class="tx">${w ? esc(w) : '? ? ?'}</span>${R.by[i] ? `<span class="by">${esc(nameOf(R.by[i]))}</span>` : ''}</div>`).join('');
+    h += `</div>`;
+    if (!R.over) h += iAmRef ? `<p class="hint">Touche une réponse quand quelqu’un la trouve.</p><button class="btn ghost mt" data-a="endRound">Terminer ma manche</button>`
+      : `<p class="hint">À toi de deviner à voix haute, chacun son tour !</p>` + (isHost ? `<button class="btn ghost mt" data-a="endRound">Terminer la manche (hôte)</button>` : '');
+    else h += `<p class="hint">Manche terminée : voici toutes les réponses.</p><button class="btn mt" data-a="next">Continuer →</button>`;
+    h += `<h2>Scores</h2>` + playersHtml(v, sc);
+    return h + fab(c.n, ref.line);
+  }
+  // préparation de ma carte
+  if (!me.ready) {
+    const c = card(me.card); if (!c) return topBar(null, quit) + '<h2>Distribution…</h2>';
+    if (draft == null || draft.card !== me.card) draft = { card: me.card, words: ['', '', '', '', ''] };
+    let h = topBar(null, extra) + `<p class="note">Choisis une ligne de ta carte, puis écris 5 réponses faciles à trouver pour les autres.</p>` + cardHtml(c, me.line, true);
+    if (me.line == null) h += `<button class="btn ghost mt" data-a="redraw">🔄 Autre carte</button>`;
+    else h += `<h2>Tes 5 réponses</h2>${wordsInputs(draft.words)}<button class="btn mt" data-a="ready">Je suis prêt ✓</button><button class="btn ghost" data-a="redraw">🔄 Autre carte</button>`;
+    return h + fab(c.n, me.line);
+  }
+  // tous ont joué : fin
+  const allDone = v.players.filter(p => p.online || p.done).every(p => p.done);
+  if (allDone) {
+    const best = Math.max(...v.players.map(p => sc[p.tok] || 0));
+    const win = v.players.filter(p => (sc[p.tok] || 0) === best).map(p => p.name);
+    return topBar(null, extra) + `<h1>Match<span>Point !</span></h1><p class="sub mt">${win.length > 1 ? 'Égalité entre ' + esc(win.join(' et ')) : esc(win[0]) + ' remporte le match'} avec ${best} point${best > 1 ? 's' : ''}.</p>` +
+      playersHtml(v, sc) + (isHost ? `<button class="btn mt" data-a="newGame">Nouvelle partie</button>` : '<p class="hint">L’hôte peut relancer une partie.</p>') + `<button class="btn ghost" data-a="leave">Quitter</button>`;
+  }
+  // entre deux manches
+  const waiting = v.players.filter(p => p.online && !p.ready);
+  let h = topBar(null, extra);
+  if (waiting.length) h += `<h2>Presque prêts…</h2><p class="note">On attend : ${esc(waiting.map(p => p.name).join(', '))}.</p>`;
+  else h += `<h2>Qui lit sa carte ?</h2><p class="note">Le joueur qui le souhaite lit son thème et sa ligne à voix haute : il devient le référent.</p>`;
+  if (!me.done) h += `<button class="btn mt" data-a="take" ${waiting.length ? 'disabled' : ''}>🎾 Je lis ma carte</button><button class="btn ghost" data-a="unready">Modifier mes réponses</button>`;
+  else h += `<p class="hint">Tu as déjà fait deviner ta carte.</p>`;
+  h += `<h2>Scores</h2>` + playersHtml(v, sc, { kick: isHost });
+  return h;
+}
+function scoresFromView(v) {
+  const s = {}; v.players.forEach(p => s[p.tok] = 0);
+  const rounds = v.history.concat(v.round && !v.round.over ? [v.round] : []);
+  for (const r of rounds) r.found.forEach((f, i) => { if (f) { if (s[r.ref] != null) s[r.ref]++; if (r.by[i] && s[r.by[i]] != null) s[r.by[i]]++; } });
+  return s;
+}
+function commentsView() {
+  const list = allComments();
+  const back = NET.mode !== 'off' ? 'backOnline' : 'home';
+  return topBar(back) + `<h2>Commentaires (${list.length})</h2>
+  <p class="note">${NET.mode === 'host' ? 'Tu es l’hôte : tu reçois aussi les commentaires des autres joueurs. ' : ''}Envoie-les à Claude (copier ou partager) : ils seront ajoutés en colonne E du tableur.</p>
+  <div class="row2"><button class="btn" data-a="copyCom" ${list.length ? '' : 'disabled'}>Copier</button><button class="btn alt" data-a="shareCom" ${list.length ? '' : 'disabled'}>Partager</button></div>
+  <textarea id="cexport" hidden readonly></textarea>
+  <div style="background:var(--paper);color:var(--ink);border-radius:16px;padding:6px 14px;margin-top:10px">${list.length ? list.slice().reverse().map(c => `<div class="com"><div class="m">#${c.n} ${esc(c.theme)} · ${c.line >= 0 ? L[c.line] : 'thème entier'}${c.who ? ' · ' + esc(c.who) : ''}</div>${esc(c.text)}</div>`).join('') : '<p class="note" style="padding:8px 0">Aucun commentaire pour l’instant. Pendant une partie, touche « 💬 Commenter » sur une carte.</p>'}</div>
+  ${COMMENTS.length ? `<button class="btn ghost mt" data-a="clearCom">Effacer mes commentaires (après envoi)</button>` : ''}`;
+}
+function sheetView() {
+  if (sheet.kind === 'comment') {
+    const c = card(sheet.n);
+    return `<div class="sheet" data-a="closeSheet"><div class="box" data-stop="1"><h3>Commenter la carte ${c.n}</h3>
+      <p class="note" style="margin:0 0 10px">${esc(c.t)}</p>
+      <select id="cline"><option value="-1">Le thème en entier</option>${c.q.map((q, i) => `<option value="${i}" ${sheet.line === i ? 'selected' : ''}>${L[i]} · ${esc(q)}</option>`).join('')}</select>
+      <textarea id="ctext" maxlength="500" placeholder="Trop facile, mal formulé, idée de réponse…"></textarea>
+      <button class="btn" data-a="sendComment">Enregistrer</button><button class="btn ghost" data-a="closeSheet">Annuler</button></div></div>`;
+  }
+  if (sheet.kind === 'who') {
+    const v = curView(), R = v.round;
+    const others = v.players.filter(p => p.tok !== R.ref);
+    return `<div class="sheet" data-a="closeSheet"><div class="box" data-stop="1"><h3>Qui l’a trouvée ?</h3>
+      <div class="chips">${others.map(p => `<button class="chip" data-a="markBy" data-t="${esc(p.tok)}">${esc(p.name)}</button>`).join('')}<button class="chip ghost" data-a="markBy" data-t="">Sans attribuer</button></div>
+      <button class="btn ghost" data-a="closeSheet">Annuler</button></div></div>`;
+  }
+  return '';
+}
+async function drawQR() {
+  const el = document.getElementById('qr'); if (!el || el.dataset.done) return; el.dataset.done = 1;
+  try { const qrcode = await loadScript(QR_URL, 'qrcode'); const q = qrcode(0, 'M'); q.addData(inviteLink(NET.code)); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { el.remove(); }
+}
+
+/* ============ actions ============ */
+function readWords() { return [0, 1, 2, 3, 4].map(i => { const el = document.getElementById('w' + i); return el ? el.value : ''; }); }
+const A = {
+  home() { view = 'home'; render(); },
+  soloStart() { if (!S || S.step === 'play' && S.found.every(Boolean)) soloNew(); view = 'solo'; render(); },
+  soloRedraw() { soloNew(); render(); },
+  pick(el) {
+    const i = Number(el.dataset.i);
+    if (view === 'solo') { S.line = i; soloSave(); render(); }
+    else if (view === 'online') { if (draft) draft.words = readWords(); netSend('line', { i }); }
+  },
+  soloToWrite() { if (S.line == null) return; S.step = 'write'; soloSave(); render(); setTimeout(() => { const e = document.getElementById('w0'); e && !e.value && e.focus(); }, 50); },
+  soloBackCard() { S.words = readWords(); S.step = 'card'; soloSave(); render(); },
+  soloBackWrite() { S.step = 'write'; soloSave(); render(); },
+  soloPlay() {
+    const w = readWords().map(cleanWord); S.words = w;
+    if (w.filter(Boolean).length < 5) { soloSave(); toast('Écris tes 5 réponses.'); return; }
+    S.step = 'play'; S.found = [0, 0, 0, 0, 0]; soloSave(); render();
+  },
+  soloMark(el) { const i = Number(el.dataset.i); S.found[i] = S.found[i] ? 0 : 1; soloSave(); render(); if (S.found.every(Boolean)) toast('Match point ! Les 5 réponses sont trouvées 🎾'); },
+  soloHide() { S.hide = !S.hide; soloSave(); render(); },
+  soloNext() { soloNew(); render(); },
+  onlineMenu() { NET.err = ''; view = 'online'; render(); },
+  doHost() { const n = document.getElementById('name').value; if (!n.trim()) { toast('Écris ton prénom.'); return; } hostGame(n); },
+  doJoinCode() { const n = document.getElementById('name').value, c = document.getElementById('code').value.trim(); if (!n.trim()) { toast('Écris ton prénom.'); return; } if (c.length !== 5) { toast('Le code fait 5 caractères.'); return; } joinGame(n, c); },
+  doJoin() { const n = document.getElementById('name').value; if (!n.trim()) { toast('Écris ton prénom.'); return; } joinGame(n, INVITE); },
+  rejoin() { joinGame(myName(), NET.code); },
+  leave() { if (NET.mode === 'host' && !confirm('Quitter ? La partie s’arrêtera pour tout le monde.')) return; leaveOnline(); },
+  async shareLink() { const l = inviteLink(NET.code); if (navigator.share) { try { await navigator.share({ title: 'Match Point', text: 'Rejoins ma partie de Match Point !', url: l }); } catch (e) {} } else A.copyLink(); },
+  async copyLink() { try { await navigator.clipboard.writeText(inviteLink(NET.code)); toast('Lien copié !'); } catch (e) { toast(inviteLink(NET.code)); } },
+  start() { netSend('start'); },
+  redraw() { draft = null; netSend('redraw'); },
+  ready() { const w = readWords().map(cleanWord); draft.words = w; if (w.filter(Boolean).length < 5) { toast('Écris tes 5 réponses.'); return; } netSend('words', { words: w }); },
+  unready() { const v = curView(), me = v.players.find(p => p.tok === myToken()); draft = { card: me.card, words: (me.words || []).slice() }; netSend('unready'); },
+  take() { netSend('take'); },
+  mark(el) {
+    const i = Number(el.dataset.i), v = curView();
+    if (v.round.found[i]) { netSend('mark', { i }); return; }
+    const others = v.players.filter(p => p.tok !== v.round.ref);
+    if (others.length === 1) { netSend('mark', { i, by: others[0].tok }); return; }
+    sheet = { kind: 'who', i }; render();
+  },
+  markBy(el) { const i = sheet.i; sheet = null; netSend('mark', { i, by: el.dataset.t || null }); render(); },
+  endRound() { netSend('endRound'); },
+  next() { netSend('next'); },
+  newGame() { draft = null; netSend('newGame'); },
+  kick(el) { netSend('kick', { tok: el.dataset.t }); },
+  comment(el) { if (draft) draft.words = readWords(); if (view === 'solo' && S.step === 'write') S.words = readWords(); openComment(Number(el.dataset.n), Number(el.dataset.l)); },
+  sendComment() { sendComment(); },
+  closeSheet() { sheet = null; render(); },
+  comments() { if (draft) draft.words = readWords(); view = 'comments'; render(); },
+  backOnline() { view = 'online'; render(); },
+  copyCom() { copyComments(); },
+  shareCom() { shareComments(); },
+  clearCom() { if (!confirm('Effacer tes commentaires de ce téléphone ? Pense à les envoyer avant.')) return; COMMENTS = []; store.set('comments', COMMENTS); if (NET.mode === 'host' && G) G.comments = []; render(); },
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a],[data-stop]'); if (!el) return;
+  if (el.dataset.stop && !e.target.closest('[data-a]')) return;
+  const t = e.target.closest('[data-a]'); if (!t || t.disabled) return;
+  if (t.classList.contains('sheet') && e.target !== t) return;
+  const f = A[t.dataset.a]; if (f) { e.preventDefault(); f(t); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.id) return;
+  const m = e.target.id.match(/^w(\d)$/);
+  if (m) { e.preventDefault(); const nx = document.getElementById('w' + (Number(m[1]) + 1)); if (nx) nx.focus(); else e.target.blur(); }
+  if (e.target.id === 'name') { e.preventDefault(); (A[view === 'join' ? 'doJoin' : 'doHost'])(); }
+});
+document.addEventListener('input', e => { if (/^w\d$/.test(e.target.id)) { if (view === 'solo' && S) { S.words = readWords(); soloSave(); } else if (draft) draft.words = readWords(); } });
+window.addEventListener('beforeunload', e => { if (NET.mode === 'host' && G && G.players.length > 1) { e.preventDefault(); e.returnValue = ''; } });
+
+fetch('cartes.json').then(r => r.json()).then(d => { CARDS = d; if (S && !card(S.n)) S = null; render(); })
+  .catch(() => { document.getElementById('app').innerHTML = '<div class="err">Impossible de charger les cartes. Recharge la page.</div>'; });
+</script>
+</body>
+</html>
