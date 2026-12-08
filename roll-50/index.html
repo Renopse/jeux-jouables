@@ -1108,7 +1108,7 @@ function fixUi() { const t = ctx(); if (!t || !t.rolled) { ui.sel = []; return; 
 const actions = {
   start() { newGame(Number(document.querySelector('input[name=nb]:checked')?.value || 2)); },
   resume() { const s = loadSaved(); if (s) { gen++; NET.mode = 'solo'; NET.myPid = 0; G = s; undoStack = []; resetUi(); changed(); } },
-  restart() { VIEW = null; gen++; if (NET.peer && NET.peer.destroy) try { NET.peer.destroy(); } catch (e) {} NET.mode = 'solo'; NET.myPid = 0; NET.peer = null; NET.host = null; NET.conns = {}; G = null; if (NET.mode !== 'guest') clearSaved(); render(); },
+  restart() { VIEW = null; lastNeedInit = false; lastNeedKey = null; gen++; if (NET.peer && NET.peer.destroy) try { NET.peer.destroy(); } catch (e) {} NET.mode = 'solo'; NET.myPid = 0; NET.peer = null; NET.host = null; NET.conns = {}; G = null; if (NET.mode !== 'guest') clearSaved(); render(); },
   host() { const n = (document.getElementById('nm') || {}).value || ''; setName(n); hostGame(n || 'Hôte'); },
   join() { const n = (document.getElementById('nm') || {}).value || '', c = (document.getElementById('code') || {}).value || ''; if (c.replace(/[^A-Za-z0-9]/g, '').length < 5) { toast('Entre le code à 5 caractères donné par l’hôte.', 'warn'); return; } setName(n); joinGame(n || 'Invité', c); },
   bots(ds) { NET.bots = Number(ds.n); broadcastLobby(); render(); },
@@ -1224,6 +1224,42 @@ function playRoll(nDice, dur) {
   } catch (e) {}
 }
 
+/* ---------- carillon « à toi » ---------- */
+function playChime(kind) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const now = actx.currentTime + 0.02, out = actx.createGain(); out.gain.value = 0.32; out.connect(actx.destination);
+    const bell = (t, f, len, g) => {
+      [1, 2.76, 5.4].forEach((m, k) => {
+        const o = actx.createOscillator(), v = actx.createGain();
+        o.type = 'sine'; o.frequency.value = f * m;
+        v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g / (k * 2.5 + 1), t + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, t + len / (k + 1));
+        o.connect(v); v.connect(out); o.start(t); o.stop(t + len + 0.05);
+      });
+    };
+    if (kind === 'turn') { bell(now, 784, 0.9, 0.5); bell(now + 0.16, 1175, 1.1, 0.45); }
+    else bell(now, 988, 0.5, 0.22);
+  } catch (e) {}
+}
+let lastNeedKey = null, lastNeedInit = false;
+function needKey() {
+  if (!G || G.over) return '';
+  const t = ctx();
+  if (isActive() && G.main.phase === 'start') return 'turn:' + G.round + ':' + G.seat;
+  if (t && t.passive && t.phase === 'rolled') return 'pass:' + G.round + ':' + G.seat;
+  return '';
+}
+function checkNeed() {
+  const k = needKey();
+  if (lastNeedInit && k && k !== lastNeedKey) playChime(k.startsWith('turn') ? 'turn' : 'pass');
+  lastNeedKey = k; lastNeedInit = !!G;
+  const base = STANDALONE ? 'Roll 50 en ligne' : 'Roll 50';
+  document.title = k && document.hidden ? '● À toi ! · ' + base : base;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = STANDALONE ? 'Roll 50 en ligne' : 'Roll 50'; });
+
 /* ---------- animation du lancer ---------- */
 function animateRoll(only) {
   const reduce = reduceMotion();
@@ -1301,6 +1337,7 @@ function render() {
   const bp = bonusPd(), key = bp ? G.pending.length + ':' + bp.z + ':' + bp.v + ':' + bp.why : null;
   if (key && key !== lastBonusKey) { toast('Action bonus : ' + E.ZONE_NAME[bp.z] + ' avec ' + bp.v, 'bolt'); setTimeout(() => scrollToEl(document.getElementById('zone-' + bp.z)), 60); }
   lastBonusKey = key;
+  checkNeed();
 }
 let VIEW = null;
 function viewed() { return VIEW != null && G.players[VIEW] && VIEW !== NET.myPid ? G.players[VIEW] : me(); }
