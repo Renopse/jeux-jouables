@@ -308,6 +308,15 @@ details summary::-webkit-details-marker{display:none}
 .formrow{display:flex;flex-direction:column;gap:4px;max-width:320px}
 .formrow label{font-family:var(--label);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
 .formrow input{font:inherit;font-size:16px;padding:9px 11px;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink);min-height:44px}
+
+.vtabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.vtab{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--hair);background:var(--paper);border-radius:999px;padding:4px 12px 4px 4px;min-height:40px;font-weight:600}
+.vtab .avatar{width:28px;height:28px;font-size:13px}
+.vtab small{font-weight:500;color:var(--muted)}
+.vtab.on{border-color:var(--ink);background:var(--ink);color:#fff}.vtab.on small{color:#ddd}
+.vtab:hover:not(.on){border-color:var(--ink)}
+.shead .who .ro{font-family:var(--label);font-size:12px;letter-spacing:1px;color:var(--ember);border:1px solid var(--ember);border-radius:999px;padding:1px 8px;margin-left:6px}
+#zones{scroll-margin-top:12px}
 </style>
 <div class="wrap" id="app"></div>
 <div id="overlay" class="overlay" hidden></div>
@@ -1099,7 +1108,7 @@ function fixUi() { const t = ctx(); if (!t || !t.rolled) { ui.sel = []; return; 
 const actions = {
   start() { newGame(Number(document.querySelector('input[name=nb]:checked')?.value || 2)); },
   resume() { const s = loadSaved(); if (s) { gen++; NET.mode = 'solo'; NET.myPid = 0; G = s; undoStack = []; resetUi(); changed(); } },
-  restart() { gen++; if (NET.peer && NET.peer.destroy) try { NET.peer.destroy(); } catch (e) {} NET.mode = 'solo'; NET.myPid = 0; NET.peer = null; NET.host = null; NET.conns = {}; G = null; if (NET.mode !== 'guest') clearSaved(); render(); },
+  restart() { VIEW = null; gen++; if (NET.peer && NET.peer.destroy) try { NET.peer.destroy(); } catch (e) {} NET.mode = 'solo'; NET.myPid = 0; NET.peer = null; NET.host = null; NET.conns = {}; G = null; if (NET.mode !== 'guest') clearSaved(); render(); },
   host() { const n = (document.getElementById('nm') || {}).value || ''; setName(n); hostGame(n || 'Hôte'); },
   join() { const n = (document.getElementById('nm') || {}).value || '', c = (document.getElementById('code') || {}).value || ''; if (c.replace(/[^A-Za-z0-9]/g, '').length < 5) { toast('Entre le code à 5 caractères donné par l’hôte.', 'warn'); return; } setName(n); joinGame(n || 'Invité', c); },
   bots(ds) { NET.bots = Number(ds.n); broadcastLobby(); render(); },
@@ -1126,7 +1135,9 @@ const actions = {
     if (send('apply', { z: ds.z, sel: ui.sel.slice(), arg })) { if (!bonus) ui.sel = NET.mode === 'guest' ? [] : restSel(); render(); }
   },
   godice() { const el = document.getElementById('mes-des'); scrollToEl(el); if (el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 900); } },
-  gobonus() { const bp = bonusPd(); if (bp) scrollToEl(document.getElementById('zone-' + bp.z)); },
+  gobonus() { const bp = bonusPd(); VIEW = null; renderZonesOnly(); if (bp) scrollToEl(document.getElementById('zone-' + bp.z)); },
+  viewtop(ds) { VIEW = Number(ds.p); renderZonesOnly(); scrollToEl(document.getElementById('zones')); },
+  view(ds) { const p = Number(ds.p); VIEW = p === NET.myPid ? null : p; renderZonesOnly(); },
   renounce() { send('renounce'); render(); },
   sound() { soundOn = !soundOn; try { localStorage.setItem('forge50-sound', soundOn ? '1' : '0'); } catch (e) {} if (soundOn) playRoll(1, 0.35); render(); },
   cell(ds) {
@@ -1291,7 +1302,16 @@ function render() {
   if (key && key !== lastBonusKey) { toast('Action bonus : ' + E.ZONE_NAME[bp.z] + ' avec ' + bp.v, 'bolt'); setTimeout(() => scrollToEl(document.getElementById('zone-' + bp.z)), 60); }
   lastBonusKey = key;
 }
-function renderZonesOnly() { if (G) document.getElementById('zones').innerHTML = renderBoard(me()); }
+let VIEW = null;
+function viewed() { return VIEW != null && G.players[VIEW] && VIEW !== NET.myPid ? G.players[VIEW] : me(); }
+function viewTabs() {
+  const vp = viewed(), need = !!(bonusPd() || (ctx() && (ctx().phase === 'rolled' || ctx().phase === 'start' || ctx().phase === 'after')));
+  const tabs = G.players.map(q => { const on = q.id === vp.id, mine = q.id === NET.myPid, playing = E.waitingFor(G).includes(q.id) && !G.over;
+    return `<button class="vtab ${on ? 'on' : ''} ${mine ? 'mine' : ''}" data-a="view" data-p="${q.id}" aria-pressed="${on}"><span class="avatar" style="--av:${mine ? 'var(--ink)' : (AV[q.name] || 'var(--patina)')}">${esc(q.name[0] || '?')}</span>${mine ? 'Mon plateau' : esc(q.name)}${G.seat === q.id && !G.over ? ' <small>· au tour</small>' : playing ? ' <small>· joue…</small>' : ''}</button>`; }).join('');
+  const back = vp.id !== NET.myPid && need ? `<button class="btn small sun" data-a="view" data-p="${NET.myPid}">${icon('down')} À toi de jouer : revenir à mon plateau</button>` : '';
+  return `<div class="vtabs" role="group" aria-label="Plateau affiché">${tabs}${back}</div>`;
+}
+function renderZonesOnly() { if (G) document.getElementById('zones').innerHTML = viewTabs() + renderBoard(viewed()); }
 function renderSetup() {
   const saved = loadSaved(), nm = esc(myName());
   if (NET.mode === 'host') {
@@ -1330,7 +1350,7 @@ function renderSetup() {
       ${STANDALONE ? `<div class="formrow"><label for="nm">Ton nom</label><input id="nm" maxlength="18" value="${nm}" placeholder="Ex. : Akiro" autocomplete="nickname"></div>
       <div class="row"><button class="btn primary" data-a="host">${icon('flag')} Créer une partie</button></div>
       <div class="formrow"><label for="code">Code de la partie</label><input id="code" maxlength="5" placeholder="5 caractères" autocomplete="off" style="text-transform:uppercase" value="${esc(INVITE)}"></div>
-      <div class="row"><button class="btn" data-a="join">${icon('play')} Rejoindre</button></div>` : `<p class="warnbox" style="border-color:var(--steel);color:var(--steel);background:#EEF3F7">Le jeu en ligne marche sur la page « Roll 50 en ligne » : chaque joueur l’ouvre dans son navigateur, sans compte Claude. Ici, dans Claude, seule la partie contre des bots est disponible.</p>`}
+      <div class="row"><button class="btn" data-a="join">${icon('play')} Rejoindre</button></div>` : `<p class="warnbox" style="border-color:var(--steel);color:var(--steel);background:#EEF3F7">Le jeu en ligne marche sur la page <a href="https://renopse.github.io/jeux-jouables/roll-50/" target="_blank" rel="noopener">Roll 50 en ligne</a> : chaque joueur l’ouvre dans son navigateur, sans compte Claude. Ici, dans Claude, seule la partie contre des bots est disponible.</p>`}
     </section></div>`;
 }
 function renderPrompt(p) {
@@ -1396,7 +1416,7 @@ function renderTable() {
     const online = !q.human || NET.mode === 'solo' || (NET.mode === 'host' ? !!NET.conns[q.token] : (NET.lobby.find(l => l.name === q.name) || { online: true }).online);
     const waiting = E.waitingFor(G).includes(q.id);
     return `<div class="opp ${G.seat === q.id && !G.over ? 'active' : ''}">
-    <div class="nm"><span class="avatar" style="--av:${AV[q.name] || 'var(--patina)'}">${esc(q.name[0] || '?')}</span><div><b>${esc(q.name)}</b><div class="sub">${q.human ? (online ? 'joueur' : 'déconnecté') : STYLE_TXT[q.style]}${waiting && !G.over ? ' · joue…' : ''}</div></div>
+    <div class="nm"><span class="avatar" style="--av:${AV[q.name] || 'var(--patina)'}">${esc(q.name[0] || '?')}</span><div><b>${esc(q.name)}</b> <button class="btn small ghost" data-a="viewtop" data-p="${q.id}">${icon('grid')} Voir son plateau</button><div class="sub">${q.human ? (online ? 'joueur' : 'déconnecté') : STYLE_TXT[q.style]}${waiting && !G.over ? ' · joue…' : ''}</div></div>
       ${NET.mode === 'host' && q.human && !online ? `<button class="btn small" style="margin-left:auto" data-a="replace" data-p="${q.id}">Remplacer par un bot</button>` : ''}</div>
     <div class="stats"><div>Dés<b>${q.dice.length}</b></div><div>Escalier<b>${q.esc.steps}</b></div><div>Pyramide<b>${q.pyr.filter(x => x != null).length}/15</b></div><div>Dernier<b>${q.lastTotal || '–'}</b></div></div>
     <div class="mini" title="Plus haute face de chaque dé">${q.dice.map(d => `<span>${Math.max(...d.faces.map(f => f.v))}</span>`).join('')}</div>
@@ -1480,9 +1500,10 @@ function wheelSvg(p, dest) {
   return `<svg class="wheel" viewBox="0 0 200 200" role="img" aria-label="Roue de ${N} cases, pion sur la case ${p.wheel.pos}">${svg}</svg>`;
 }
 function renderBoard(p) {
-  const C = E.CFG, t = ctx() || { phase: 'idle', usedZones: [] };
-  const bp = canAct() ? bonusPd() : null;
-  const active = !!bp || (t.phase === 'rolled' && !G.over && !myPend());
+  const mine = p.id === NET.myPid, idle = { phase: 'idle', usedZones: [] };
+  const C = E.CFG, t = mine ? (ctx() || idle) : idle;
+  const bp = mine && canAct() ? bonusPd() : null;
+  const active = mine && (!!bp || (t.phase === 'rolled' && !G.over && !myPend()));
   const S = bp ? bp.v : (active ? selSum() : 0), sel = !!bp || (active && ui.sel.length > 0);
   const avail = z => bp ? z === bp.z : active && !t.usedZones.includes(z);
   const cls = (z, extra) => [extra || '', bp && bp.z === z ? 'bonus' : '', !bp && sel && avail(z) ? 'live' : ''].join(' ');
@@ -1539,7 +1560,7 @@ function renderBoard(p) {
     <div class="pyr">${rows}</div>${canP ? `<div class="status">${anyP ? 'Clique une case en pointillés.' : `<span class="warn">Aucune case n’accepte ${S}.</span>`}</div>` : hint('pyr')}`, cls('pyr', 'grow'));
   // Sanctuaire
   const size = sel ? E.sizeFor(S) : 0, canS = sel && avail('sanct');
-  const pv = ui.cells.length ? ui.cells : null, pvErr = pv ? E.sanctOk(p, { cells: pv }, S) : 'x', pvOk = !pvErr;
+  const pv = mine && ui.cells.length ? ui.cells : null, pvErr = pv ? E.sanctOk(p, { cells: pv }, S) : 'x', pvOk = !pvErr;
   let grid = '';
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 5; c++) { const k = r * 5 + c, reg = E.REGIONS[r][c];
@@ -1562,7 +1583,7 @@ function renderBoard(p) {
     const boxes = k === 'ZERO' ? `<span class="box">${z0 >= 1 ? '✓' : ''}</span><span class="box">${z0 >= 2 ? '✓' : ''}</span>` : `<span class="box">${done ? '✓' : ''}</span>`;
     return `<div class="hfr ${done ? 'done' : ''}"><span class="boxes">${boxes}</span><div><b>${esc(f.n)}</b><span class="t">${esc(f.t)}</span></div><span class="rew"><span class="mg">${'<i></i>'.repeat(f.s)}</span>${f.s} case${f.s > 1 ? 's' : ''}</span></div>`; }).join('');
   const band = `<section class="plate band" style="--c:var(--ink)"><div class="ph">${icon('trophy')}<h3>Hauts faits</h3><small>chacun peut réussir chaque haut fait une fois : il remplit aussitôt ce nombre de cases au Sanctuaire</small></div><div class="pb"><div class="hf">${feats}</div></div></section>`;
-  const head = `<div class="shead"><div class="who">Forgeron <b>${esc(p.name)}</b></div>
+  const head = `<div class="shead"><div class="who">Forgeron <b>${esc(p.name)}</b>${mine ? '' : '<span class="ro">plateau en lecture seule</span>'}</div>
     <div class="steps"><span><b>1</b>Poser ses bonus</span><span><b>2</b>Lancer tous ses dés</span><span><b>3</b>Jouer leur somme</span><span><b>4</b>Chaque adversaire joue un de tes dés</span>
     <span class="key">Un 0 adverse : <strong>+1</strong></span><span class="key">${SPK} action bonus gratuite</span></div></div>`;
   return `<div class="sheet ${bp ? 'bonusmode' : ''}">${head}<div class="bcols"><div class="bc">${roue}${escalier}${fonderie}</div><div class="bc">${pouvoirs}${pyramide}</div><div class="bc bc3">${sanct}</div></div>${band}</div>`;
