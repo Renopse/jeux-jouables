@@ -65,7 +65,7 @@ input,select,textarea{font:16px Barlow,sans-serif;padding:9px 10px;border-radius
 .res{border-top:1px solid var(--line);padding:8px 0}.rh i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.red{color:var(--acc2)}
 .grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px}@media(max-width:760px){.grid2{grid-template-columns:1fr}}
 .log{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;font-size:14px}.log li{padding:4px 0;border-bottom:1px solid var(--line)}.log li i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}.log .round{font-weight:600;color:var(--acc)}.log .win{font-weight:800}
-.lob{padding-left:18px}.win h1{color:var(--acc)}
+.lob{padding-left:18px}.resc{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;border-radius:10px;padding:4px}.resc.on{background:light-dark(#fff3d6,#3a2f10)}.resc small{font-size:13px;color:var(--mut)}.win h1{color:var(--acc)}
 #sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}.scrim{position:absolute;inset:0;background:#0008}
 .sh{position:relative;background:var(--card);border-radius:16px 16px 0 0;padding:20px;max-width:720px;width:100%;max-height:88vh;overflow:auto}@media(min-width:720px){#sheet{align-items:center}.sh{border-radius:16px}}
 .x{position:absolute;right:10px;top:8px;background:none;border:0;font-size:30px;color:var(--ink);cursor:pointer;width:44px;height:44px}
@@ -77,10 +77,10 @@ input,select,textarea{font:16px Barlow,sans-serif;padding:9px 10px;border-radius
 <script>/* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.0';
+const VERSION = 'v1.1';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
-/* Faces des 4 dés d'avalanche (hypothèse : le 1er dé n'a pas de 1) */
-const DICE = [[2, 3, 4, 5, 6, 6], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6]];
+/* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
+const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
 const GOLD = { 2: [2, 1], 3: [2, 1, 0], 4: [2, 1, 1, 0] };
 const SK = ['re', 'ex', 'sh', 'ha', 'rl', 'sp', 'as'];
 const SKN = { re: 'Recrues', ex: 'Expérience', sh: 'Sherpas', ha: 'Harnais', rl: 'Relais', sp: 'Sponsors', as: 'Assistance', po: 'Polyvalence', w: 'Blanc' };
@@ -110,9 +110,9 @@ const HEROES = {
     B: 'Chaque connexion Sherpa/Grimpeur donne aussi +1 relais.', Bc: 'Avoir 3 Sherpas et 3 Grimpeurs dans la cordée',
     tiles: [HT(0, 'ex', 'ex', 'ex'), HT(3, 'ex', 'ex', 'ex'), HT(5, 'sp', 'ex', 'ex'), HT(7, 'ex', 'ex', 'ex'), HT(9, 'ex', 'ex', 'ex'), HT(11, PO, PO, PO), HT(12, PO, PO, PO), HT(13, PO, PO, PO)] },
   junko: { name: 'Junko', title: 'La prévoyante',
-    base: 'Une fois par tour, après le lancer, choisissez la valeur d’un dé. Gagnez 1 or par Sherpa perdu ce tour.',
+    base: 'Une fois par tour, choisissez un dé d’avalanche : l’alpiniste qu’il emporte de votre cordée est secouru et rejoint votre main, comme une recrue. Gagnez 1 or par Sherpa perdu ce tour.',
     A: 'Quand vous secourez un Sherpa : avancez de 2 sur la piste de harnais.', Ac: 'Secourir un Sherpa de votre cordée',
-    B: 'Une fois par tour, secourez un alpiniste emporté de n’importe quelle cordée et recrutez-le.', Bc: 'Avoir 3 Sherpas dans la cordée',
+    B: 'Votre secours peut viser l’alpiniste emporté de n’importe quelle cordée : vous le recrutez.', Bc: 'Avoir 3 Sherpas dans la cordée',
     tiles: [HT(2, 'sp'), HT(4, 'sp'), HT(5, 'sp'), HT(7, 'sp', 'sp'), HT(9, 'sp'), HT(11, PO), HT(13, PO), HT(15, PO)] },
   lynn: { name: 'Lynn', title: 'La constructrice',
     base: 'Une connexion blanc-blanc compte comme une connexion Relais.',
@@ -360,25 +360,32 @@ function resolveB(G) {
   /* avalanche : lancer */
   const top = Math.max(...G.players.map(p => p.pos));
   G.dice = ZONES.map((z, k) => top >= z ? DICE[k][ri(G, 6)] : null);
-  G.dice0 = G.dice.slice();
   const junko = G.players.find(p => p.hero === 'junko');
-  if (junko && G.dice.some(d => d != null)) {
-    if (junko.human) { G.phase = 'junko'; G.wait = { [junko.id]: { kind: 'junko' } }; return; }
-    botJunko(G, junko);
+  if (junko) {
+    const opts = junkoOptions(G, junko);
+    if (opts.length) {
+      if (junko.human) { G.phase = 'junko'; G.wait = { [junko.id]: { kind: 'junko', opts } }; return; }
+      const pick = opts.slice().sort((x, y) => (TILES[y.t][1] === 'S' && junko.power === 'A' ? 3 : 0) + TILES[y.t][0] - (TILES[x.t][1] === 'S' && junko.power === 'A' ? 3 : 0) - TILES[x.t][0])[0];
+      G.R.rescue = pick;
+    }
   }
   resolveC(G);
 }
-/* Junko : change la valeur d'un dé (z = indice de zone, v = valeur), ou passe */
-function junkoDie(G, pid, z, v) {
-  const p = G.players[pid];
-  if (G.phase !== 'junko' || p.hero !== 'junko') return 'Ce n’est pas le moment.';
-  if (z != null) { if (G.dice[z] == null) return 'Ce dé n’est pas lancé.'; if (!DICE[z].includes(v)) return 'Valeur absente de ce dé.'; setJunko(G, p, z, v); }
-  G.wait = null; resolveC(G); return null;
+/* Junko : alpinistes secourables (le sien, ou de n'importe quelle cordée avec le pouvoir B) */
+function junkoOptions(G, p) {
+  const out = [];
+  for (const q of G.players) {
+    if (q !== p && p.power !== 'B') continue;
+    G.dice.forEach((d, z) => { if (d == null || q.pos < ZONES[z]) return; const c = q.cord[d - 1]; if (!c || isHero(c.t)) return;
+      if (!out.some(o => o.pid === q.id && o.t === c.t)) out.push({ pid: q.id, t: c.t, z, i: d - 1 }); });
+  }
+  return out;
 }
-function setJunko(G, p, z, v) {
-  const before = G.dice[z]; G.dice[z] = v; G.R.junko = { z, from: before, to: v };
-  /* secours : le dé d'origine aurait emporté un Sherpa de Junko */
-  if (p.pos >= ZONES[z]) { const c = p.cord[before - 1]; if (c && tile(G, c.t).k === 'S' && !lossesOf(G, p).includes(before - 1)) G.R.junkoSaved = true; }
+function junkoRescue(G, pid, k) {
+  const p = G.players[pid], w = G.wait && G.wait[pid];
+  if (G.phase !== 'junko' || p.hero !== 'junko' || !w) return 'Ce n’est pas le moment.';
+  if (k != null) { const o = w.opts[k]; if (!o) return 'Choix invalide.'; G.R.rescue = o; }
+  G.wait = null; resolveC(G); return null;
 }
 function lossesOf(G, p) {
   const idx = new Set();
@@ -387,27 +394,26 @@ function lossesOf(G, p) {
 }
 function resolveC(G) {
   const R = G.R;
-  let sherpasLost = 0; const lostPool = [];
+  for (const p of G.players) R.P[p.id].lost = lossesOf(G, p).map(i => p.cord[i].t);
+  const junko = G.players.find(p => p.hero === 'junko');
+  const o = junko && R.rescue;
+  if (o && R.P[o.pid].lost.includes(o.t)) {
+    const owner = G.players[o.pid];
+    R.P[o.pid].lost = R.P[o.pid].lost.filter(t => t !== o.t);
+    owner.cord = owner.cord.filter(c => c.t !== o.t); owner.hand = owner.hand.filter(t => t !== o.t);
+    (junko._drawn = junko._drawn || []).push(o.t);
+    const isS = TILES[o.t][1] === 'S';
+    if (isS && o.pid === junko.id) junko.rescuedSherpa = true;
+    R.P[junko.id].extra.push('Junko secourt ' + (isS ? 'un Sherpa' : 'un Grimpeur') + (o.pid === junko.id ? '' : ' de ' + owner.name));
+    if (isS && junko.power === 'A') { const u = harness(G, junko, 2); R.P[junko.id].extra.push('Junko A : +2 harnais' + (u ? ' (emplacement débloqué)' : '')); }
+  }
+  let sherpasLost = 0;
   for (const p of G.players) {
-    const rp = R.P[p.id]; const li = lossesOf(G, p);
-    rp.lost = li.map(i => p.cord[i].t);
-    const nS = rp.lost.filter(t => TILES[t][1] === 'S').length; sherpasLost += nS;
+    const rp = R.P[p.id], nS = rp.lost.filter(t => TILES[t][1] === 'S').length; sherpasLost += nS;
     p.lastLost = rp.lost.length;
     if (p.hero === 'tashi' && p.power === 'A' && nS) { relais(G, p, nS); rp.extra.push('Tashi A : +' + nS + ' relais'); }
-    rp.lost.forEach(t => lostPool.push({ pid: p.id, t }));
   }
-  const junko = G.players.find(p => p.hero === 'junko');
-  if (junko) {
-    if (G.R.junkoSaved) { junko.rescuedSherpa = true; if (junko.power === 'A') { const u = harness(G, junko, 2); R.P[junko.id].extra.push('Junko A : +2 harnais' + (u ? ' (emplacement débloqué)' : '')); } }
-    if (sherpasLost) { junko.gold += sherpasLost; R.P[junko.id].extra.push('Junko : +' + sherpasLost + ' or (Sherpas perdus)'); }
-    if (junko.power === 'B' && lostPool.length) {
-      const pick = lostPool.slice().sort((a, b) => TILES[b.t][0] - TILES[a.t][0])[0];
-      R.junkoB = pick; R.P[pick.pid].lost = R.P[pick.pid].lost.filter(t => t !== pick.t);
-      junko.hand.push(pick.t); if (pick.pid === junko.id) junko.cord = junko.cord.filter(c => c.t !== pick.t);
-      R.P[junko.id].extra.push('Junko B : secourt un ' + (TILES[pick.t][1] === 'S' ? 'Sherpa' : 'Grimpeur') + ' de ' + G.players[pick.pid].name);
-      if (TILES[pick.t][1] === 'S' && junko.power === 'A') harness(G, junko, 2);
-    }
-  }
+  if (junko && sherpasLost) { junko.gold += sherpasLost; R.P[junko.id].extra.push('Junko : +' + sherpasLost + ' or (Sherpas perdus)'); }
   /* défausse : alpinistes hors cordée et emportés */
   for (const p of G.players) {
     const rp = R.P[p.id];
@@ -419,7 +425,7 @@ function resolveC(G) {
   }
   /* sherpas piochés pendant la manche (activation ou achat) : reviennent en main */
   for (const p of G.players) { for (const t of (p._drawn || [])) p.hand.push(t); p._drawn = []; }
-  R.dice = G.dice.slice(); R.dice0 = G.dice0.slice();
+  R.dice = G.dice.slice();
   /* journal */
   for (const p of G.players) {
     const rp = R.P[p.id];
@@ -528,13 +534,6 @@ function botTurn(G, p) {
   setReady(G, p.id, true);
 }
 function botAssist(G, p, opts, n) { return opts.slice().sort((a, b) => skillValue(G, p, b) - skillValue(G, p, a)).slice(0, n); }
-function botJunko(G, p) {
-  /* choisit le dé qui protège le mieux sa cordée (ou rien) */
-  const base = lossesOf(G, p).reduce((s, i) => s + tval(G, p, p.cord[i].t), 0);
-  let best = null;
-  G.dice.forEach((d, z) => { if (d == null) return; for (const v of new Set(DICE[z])) { const keep = G.dice[z]; G.dice[z] = v; const s = lossesOf(G, p).reduce((s, i) => s + tval(G, p, p.cord[i].t), 0); G.dice[z] = keep; if (best == null || s < best.s) best = { s, z, v }; } });
-  if (best && best.s < base) setJunko(G, p, best.z, best.v);
-}
 function runBots(G) {
   let n = 0;
   for (const p of G.players) if (!p.human && G.phase === 'plan' && !p.ready) { botTurn(G, p); n++; }
@@ -542,7 +541,7 @@ function runBots(G) {
 }
 
 /* sherpas piochés en cours de manche : déjà ajoutés à la main (rien à faire) */
-return { VERSION, SUMMIT, ZONES, DICE, GOLD, SK, SKN, TILES, HEROES, HERO_IDS, newState, tile, sides, links, climbSum, slotsOf, neighbors, setCord, buy, buyCost, payAlex, setReady, choosePower, chooseAssist, junkoDie, assistOptions, botPlan, botTurn, runBots, evalCord, lossesOf, isHero };
+return { VERSION, SUMMIT, ZONES, DICE, GOLD, SK, SKN, TILES, HEROES, HERO_IDS, newState, tile, sides, links, climbSum, slotsOf, neighbors, setCord, buy, buyCost, payAlex, setReady, choosePower, chooseAssist, junkoRescue, junkoOptions, assistOptions, botPlan, botTurn, runBots, evalCord, lossesOf, isHero };
 })();
 if (typeof module !== 'undefined') module.exports = ENGINE;
 </script>
@@ -581,7 +580,7 @@ const INTENTS = {
   ready: (pid, x) => E.setReady(G, pid, !!x.v),
   power: (pid, x) => E.choosePower(G, pid, x.w),
   assist: (pid, x) => E.chooseAssist(G, pid, x.cols),
-  junko: (pid, x) => E.junkoDie(G, pid, x.z, x.v),
+  junko: (pid, x) => E.junkoRescue(G, pid, x.k == null ? null : x.k | 0),
 };
 function runIntent(pid, a, x) {
   if (!G || G.over) return 'La partie est terminée.';
@@ -674,7 +673,7 @@ function replaceByBot(pid) {
   if (NET.mode !== 'host' || !G) return; const p = G.players[pid]; if (!p || !p.human || pid === NET.myPid) return;
   p.human = false; delete p.token; p.ready = false;
   G.log.unshift({ r: G.round, pid: null, text: p.name + ' est remplacé par un bot.', cls: '' });
-  if (G.wait && G.wait[pid]) { if (G.phase === 'assist') E.chooseAssist(G, pid, G.wait[pid].opts.slice(0, G.wait[pid].n)); else if (G.phase === 'junko') E.junkoDie(G, pid, null); }
+  if (G.wait && G.wait[pid]) { if (G.phase === 'assist') E.chooseAssist(G, pid, G.wait[pid].opts.slice(0, G.wait[pid].n)); else if (G.phase === 'junko') E.junkoRescue(G, pid, null); }
   changed();
 }
 async function joinGame(name, code, hero) {
@@ -819,7 +818,7 @@ function renderPlayers() {
 }
 function lastPanel(open) {
   const R = G.last; if (!R) return '';
-  const dice = R.dice.map((d, k) => d == null ? '' : `<span class="die" style="background:${ZC[k]}">${E.ZONES[k]}+ : ${d}${R.dice0 && R.dice0[k] !== d ? ` <small>(au lieu de ${R.dice0[k]})</small>` : ''}</span>`).join('');
+  const dice = R.dice.map((d, k) => d == null ? '' : `<span class="die" style="background:${ZC[k]}">${E.ZONES[k]}+ : ${d}</span>`).join('');
   return `<details class="panel last" ${open ? 'open' : ''}><summary><h2>Résultat de la manche ${R.round}</h2></summary>
     <div class="dice">${dice || '<span class="sub">Personne n’a atteint une zone d’avalanche.</span>'}</div>
     ${G.players.map((p, i) => { const rp = R.P[p.id]; return `<div class="res"><div class="rh"><i style="background:${PC[i]}"></i><b>${esc(p.name)}</b> · ${rp.rank}<sup>e</sup> à ${rp.pos} (camp ${rp.camp} + ${rp.sum})${rp.gold ? ` · +${rp.gold} or` : ''}</div>
@@ -860,11 +859,11 @@ function renderMain() {
       <div class="chips">${w.opts.map(c => `<button class="chip${cur.includes(c) ? ' on' : ''}" style="--c:${COL[c]}" data-a="asel" data-c="${c}">${E.SKN[c]}</button>`).join('')}</div>
       <button class="btn" data-a="assistgo" ${cur.length === w.n ? '' : 'disabled'}>Valider</button></section>${boardHtml(p)}`;
     }
-    const sel = ui.junko || null;
-    return `<section class="panel act"><h2>Junko : choisir la valeur d’un dé</h2><p>Dés lancés : ${G.dice.map((d, k) => d == null ? '' : `<span class="die" style="background:${ZC[k]}">${E.ZONES[k]}+ : ${d}</span>`).join(' ')}</p>
-      <p class="sub">Le dé indique la position (depuis la gauche) de l’alpiniste emporté dans chaque cordée qui a atteint la zone.</p>
-      ${G.dice.map((d, k) => d == null ? '' : `<div class="row"><b>Dé ${E.ZONES[k]}+</b>${[...new Set(E.DICE[k])].map(v => `<button class="chip${sel && sel.z === k && sel.v === v ? ' on' : ''}" style="--c:${ZC[k]}" data-a="jsel" data-z="${k}" data-v="${v}">${v}</button>`).join('')}</div>`).join('')}
-      <div class="row"><button class="btn" data-a="junkogo" ${sel ? '' : 'disabled'}>Changer ce dé</button><button class="ghost" data-a="junkopass">Ne rien changer</button></div></section>${boardHtml(p)}`;
+    const sel = ui.junko;
+    return `<section class="panel act"><h2>Junko : secourir un alpiniste</h2><p>Dés : ${G.dice.map((d, k) => d == null ? '' : `<span class="die" style="background:${ZC[k]}">${E.ZONES[k]}+ : ${d}</span>`).join(' ')}</p>
+      <p class="sub">Choisis un alpiniste emporté : il rejoint ta main comme une recrue.${p.power === 'B' ? ' Pouvoir B : n’importe quelle cordée.' : ''}</p>
+      <div class="hand">${w.opts.map((o, k) => `<div class="resc${sel === k ? ' on' : ''}" data-a="jsel" data-k="${k}" tabindex="0" role="button">${handTile(o.t, 80, '', sel === k)}<small>${esc(G.players[o.pid].name)} · position ${o.i + 1} (dé ${E.ZONES[o.z]}+)</small></div>`).join('')}</div>
+      <div class="row"><button class="btn" data-a="junkogo" ${sel != null ? '' : 'disabled'}>Secourir</button><button class="ghost" data-a="junkopass">Ne secourir personne</button></div></section>${boardHtml(p)}`;
   }
   /* préparation */
   const L = E.links(G, p), act = L.filter(l => l.col).map(l => l.col), sum = E.climbSum(G, p), pos = Math.min(E.SUMMIT, p.camp + sum);
@@ -945,17 +944,15 @@ function RULES_HTML() {
   <li><b>Activez</b> chaque couleur réunie entre deux alpinistes voisins. Le blanc ne compte pas. Un côté Polyvalent vaut n’importe quelle couleur.</li>
   <li><b>Grimpez</b> depuis votre camp de base de la somme des valeurs de la cordée.</li>
   <li><b>Récompense</b> selon le rang : 2 j. 2-1 · 3 j. 2-1-0 · 4 j. 2-1-1-0 or. Égalité : tous prennent le meilleur rang.</li>
-  <li><b>Avalanches</b> : un dé par zone atteinte (10, 16, 26, 36). Le dé désigne la position de l’alpiniste emporté (1 = le plus à gauche). Le héros n’est jamais emporté.</li>
+  <li><b>Avalanches</b> : un dé par zone atteinte (10, 16, 26, 36). Le dé désigne la position de l’alpiniste emporté (1 = le plus à gauche). Le héros n’est jamais emporté. Dés : zone 10 2-3-4-2-3-4 · zone 16 2-3-4-5-6-7 · zone 26 1-2-3-1-2-3 · zone 36 1 à 6.</li>
   <li><b>Redescendez</b> au camp avec les survivants. Si quelqu’un est au sommet, la partie s’arrête : le camp le plus haut gagne, puis le plus d’or.</li></ol>
   <h3>Compétences</h3><ul class="sk">${[['re', 'Tournez votre jeton Recrue le plus à gauche qui n’est pas encore sur Sherpa.'], ['ex', 'Tournez le jeton Expérience : toutes les 2 activations, le héros passe au niveau suivant.'], ['sh', 'Piochez un Sherpa (pour la manche suivante).'], ['ha', 'Avancez sur la piste de harnais ; en arrivant sur l’emplacement bloqué suivant, il s’ouvre et le pion revient au début.'], ['rl', 'Avancez votre camp de base de 1.'], ['sp', 'Gagnez 1 or.'], ['as', 'Copiez une couleur activée ce tour par un de vos voisins.']].map(([c, t]) => `<li><span class="chip on" style="--c:${COL[c]}">${E.SKN[c]}</span> ${t}</li>`).join('')}</ul>
   <p>À tout moment de la préparation : <b>2 or = 1 activation</b> de la compétence de votre choix.</p>
   <h3>Héros</h3>${E.HERO_IDS.map(h => `<div class="hr"><b>${H[h].name}</b>, ${H[h].title}. ${esc(H[h].base)}<br><small>A (${esc(H[h].Ac)}) : ${esc(H[h].A)} — B (${esc(H[h].Bc)}) : ${esc(H[h].B)}</small></div>`).join('')}
   <h3>Choix provisoires de cette version</h3><ul class="sub">
-  <li>Dés d’avalanche : 1er dé (zone 10) 2-3-4-5-6-6, les trois autres 1 à 6.</li>
   <li>Recrues 4 et 5 : face vide au départ, elles s’ouvrent (Grimpeur puis Sherpa) une fois les trois premières sur Sherpa.</li>
   <li>Ordre des couleurs sur les tuiles héros : celui du fichier des plateaux, côtés manquants en blanc.</li>
   <li>Harnais : il faut atteindre le numéro de l’emplacement bloqué suivant (Kim : un de plus).</li>
-  <li>Junko : le dé est choisi après le lancer ; « secourir » = changer un dé qui aurait emporté l’alpiniste.</li>
   <li>Une connexion Polyvalent-Polyvalent active la couleur de votre choix.</li></ul>`;
 }
 
@@ -989,8 +986,8 @@ const actions = {
   power(d) { send('power', { w: d.w }); },
   asel(d) { const w = G.wait[NET.myPid]; ui.assist = ui.assist.includes(d.c) ? ui.assist.filter(x => x !== d.c) : ui.assist.concat(d.c).slice(-w.n); render(); },
   assistgo() { send('assist', { cols: ui.assist.slice() }); ui.assist = []; },
-  jsel(d) { ui.junko = { z: +d.z, v: +d.v }; render(); },
-  junkogo() { send('junko', ui.junko); ui.junko = null; }, junkopass() { send('junko', { z: null }); ui.junko = null; },
+  jsel(d) { ui.junko = +d.k; render(); },
+  junkogo() { send('junko', { k: ui.junko }); ui.junko = null; }, junkopass() { send('junko', { k: null }); ui.junko = null; },
   async sendclaude() { const ta = $('#instr'), st = $('#instr-status'); const t = ta.value.trim(); if (!t) { st.textContent = 'Écris d’abord ta consigne.'; return; } st.textContent = await toClaude(t); if (/Envoyé/.test(st.textContent)) ta.value = ''; },
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; const f = actions[el.dataset.a]; if (f) { e.preventDefault(); f(el.dataset); } });
