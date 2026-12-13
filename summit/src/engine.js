@@ -1,0 +1,470 @@
+/* SUMMIT — moteur (pur, sans DOM, état JSON) */
+const ENGINE = (() => {
+'use strict';
+const VERSION = 'v1.1';
+const SUMMIT = 45, ZONES = [10, 16, 26, 36];
+/* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
+const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
+const GOLD = { 2: [2, 1], 3: [2, 1, 0], 4: [2, 1, 1, 0] };
+const SK = ['re', 'ex', 'sh', 'ha', 'rl', 'sp', 'as'];
+const SKN = { re: 'Recrues', ex: 'Expérience', sh: 'Sherpas', ha: 'Harnais', rl: 'Relais', sp: 'Sponsors', as: 'Assistance', po: 'Polyvalence', w: 'Blanc' };
+const TILES = __TILES__; /* [valeur, 'G'|'S', côté1, côté2, côté3] dans le sens horaire */
+const W = 'w', PO = 'po';
+const pad = e => { e = e.slice(0, 3); while (e.length < 3) e.push(W); return e; };
+const HT = (v, ...e) => ({ v, e: pad(e) });
+const HEROES = {
+  alex: { name: 'Alex', title: 'Le copieur',
+    base: 'Un voisin peut vous payer 1 or pour avoir un emplacement de cordée en plus ce tour.',
+    A: 'Quand vous achetez une compétence : +1 relais.', Ac: 'Relais niveau 5',
+    B: 'Acheter une compétence ne coûte qu’1 or.', Bc: 'Ne faire aucune connexion pendant un tour',
+    tiles: [HT(1, 'ex', 'as'), HT(3, 'ex', 'as', 'as'), HT(4, 'ex', 'as', 'as'), HT(5, 'ex', 'as', 'as'), HT(7, 'ex', 'as', 'as'), HT(9, PO, 'as', 'as'), HT(10, PO, 'as', 'as'), HT(11, PO, 'as', 'as')] },
+  sami: { name: 'Sami', title: 'Le connecteur',
+    base: 'Mise en place : un Polyvalent à chaque bout de votre cordée.',
+    A: 'Chaque connexion avec un Polyvalent : +1 relais.', Ac: 'Relais niveau 5',
+    B: '6 connexions de couleurs différentes : +4 relais.', Bc: '6 emplacements de cordée débloqués',
+    tiles: [HT(1, PO, PO, 'ex'), HT(2, PO, 'ex', 'sp'), HT(3, PO, 'sp', 'ex'), HT(4, PO, 'ex', 'sp'), HT(5, PO, PO, PO), HT(6, PO, PO, PO), HT(7, PO, PO, PO), HT(8, PO, PO, PO)] },
+  kim: { name: 'Kim', title: 'La logisticienne',
+    base: 'Mise en place : 5 emplacements de cordée. Il faut 1 harnais de plus pour débloquer le suivant.',
+    A: 'Si vous avez 2 connexions identiques : +2 relais.', Ac: 'Dépasser 20 sur la montagne',
+    B: 'Si vous avez 2 Sherpas connectés : +2 relais.', Bc: 'Avoir 3 Sherpas dans sa cordée',
+    tiles: [HT(2, 'as', 'ha'), HT(3, 'as', 'ha'), HT(4, 'as', 'ha', 'ha'), HT(5, 'as', 'ha', 'ha'), HT(6, 'as', 'ha', 'sh'), HT(7, 'sh', PO, 'ha'), HT(8, 'sh', 'ha', PO), HT(9, 'sh', PO, 'ha')] },
+  tashi: { name: 'Tashi', title: 'Le pari',
+    base: 'Mise en place : votre première recrue est sur Sherpa plutôt que Grimpeur.',
+    A: 'Pour chaque Sherpa perdu en avalanche : +1 relais.', Ac: 'Perdre 2 alpinistes dans une avalanche',
+    B: 'Chaque connexion Sherpa/Grimpeur donne aussi +1 relais.', Bc: 'Avoir 3 Sherpas et 3 Grimpeurs dans la cordée',
+    tiles: [HT(0, 'ex', 'ex', 'ex'), HT(3, 'ex', 'ex', 'ex'), HT(5, 'sp', 'ex', 'ex'), HT(7, 'ex', 'ex', 'ex'), HT(9, 'ex', 'ex', 'ex'), HT(11, PO, PO, PO), HT(12, PO, PO, PO), HT(13, PO, PO, PO)] },
+  junko: { name: 'Junko', title: 'La prévoyante',
+    base: 'Une fois par tour, choisissez un dé d’avalanche : l’alpiniste qu’il emporte de votre cordée est secouru et rejoint votre main, comme une recrue. Gagnez 1 or par Sherpa perdu ce tour.',
+    A: 'Quand vous secourez un Sherpa : avancez de 2 sur la piste de harnais.', Ac: 'Secourir un Sherpa de votre cordée',
+    B: 'Votre secours peut viser l’alpiniste emporté de n’importe quelle cordée : vous le recrutez.', Bc: 'Avoir 3 Sherpas dans la cordée',
+    tiles: [HT(2, 'sp'), HT(4, 'sp'), HT(5, 'sp'), HT(7, 'sp', 'sp'), HT(9, 'sp'), HT(11, PO), HT(13, PO), HT(15, PO)] },
+  lynn: { name: 'Lynn', title: 'La constructrice',
+    base: 'Une connexion blanc-blanc compte comme une connexion Relais.',
+    A: 'Une connexion blanc-blanc compte comme la connexion de votre choix.', Ac: 'Camp de base au niveau 6',
+    B: 'Votre camp de base progresse de 2 et non de 1.', Bc: 'Dépasser 22 sur la montagne',
+    tiles: [HT(1, 'ex', 'rl'), HT(2, 'ex', 'rl'), HT(2, 'ex', 'rl'), HT(4, 'ex', 'rl'), HT(7, 'ex', 'rl'), HT(9), HT(11, 'rl'), HT(12, 'rl')] },
+};
+const HERO_IDS = Object.keys(HEROES);
+
+/* ---------- hasard reproductible ---------- */
+function rnd(G) { let t = (G.rng = (G.rng + 0x6D2B79F5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const ri = (G, n) => Math.floor(rnd(G) * n);
+function shuffle(G, a) { for (let i = a.length - 1; i > 0; i--) { const j = ri(G, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------- tuiles ---------- */
+const isHero = id => typeof id === 'string';
+function tile(G, id) {
+  if (isHero(id)) { const [, h] = id.split(':'); const p = G.players.find(x => x.hero === h); const t = HEROES[h].tiles[p ? p.lvl : 0]; return { v: t.v, k: 'H', e: t.e, hero: h }; }
+  const t = TILES[id]; return { v: t[0], k: t[1], e: [t[2], t[3], t[4]] };
+}
+const tval = (G, p, id) => { const t = tile(G, id); return t.v; };
+/* Position i : pair = triangle pointe en haut, impair = pointe en bas.
+   r = rotation (0..2). Renvoie [côté gauche, côté droit, côté libre]. */
+function sides(e, i, r) {
+  if (i % 2 === 0) return [e[r % 3], e[(r + 1) % 3], e[(r + 2) % 3]];
+  return [e[(r + 2) % 3], e[(r + 1) % 3], e[r % 3]];
+}
+
+/* ---------- état ---------- */
+function newPlayer(G, i, spec) {
+  const hero = spec.hero;
+  const p = { id: i, name: spec.name, human: !!spec.human, style: spec.style || null, hero, lvl: 0, gold: 0, camp: 0, pos: 0,
+    hand: [], cord: [], choice: {}, ready: false, expN: 0, harn: 1, slots: hero === 'kim' ? 5 : 4,
+    tokens: [{ f: ['A', 'A', 'S'], i: 0 }, { f: ['A', 'A', 'A', 'S'], i: 0 }, { f: ['A', 'A', 'A', 'S'], i: 0 }, { f: ['-', 'A', 'S'], i: 0 }, { f: ['-', 'A', 'S'], i: 0 }],
+    power: null, can: { A: false, B: false }, extraSlot: 0, paidAlex: false, lastLost: 0, rescuedSherpa: false, buys: 0 };
+  if (hero === 'tashi') p.tokens[0] = { f: ['S'], i: 0 };
+  if (spec.token) p.token = spec.token;
+  return p;
+}
+function newState(specs, seed) {
+  const G = { v: VERSION, rng: seed >>> 0 || 1, round: 0, phase: 'plan', log: [], last: null, over: false, winners: null,
+    pile: { G: [], S: [] }, disc: { G: [], S: [] }, wait: null, dice: null };
+  TILES.forEach((t, id) => G.pile[t[1]].push(id));
+  shuffle(G, G.pile.G); shuffle(G, G.pile.S);
+  const free = shuffle(G, HERO_IDS.slice());
+  G.players = specs.map((s, i) => newPlayer(G, i, Object.assign({}, s, { hero: s.hero && HEROES[s.hero] ? s.hero : null })));
+  G.players.forEach(p => { if (!p.hero || G.players.some(q => q !== p && q.hero === p.hero)) p.hero = free.find(h => !G.players.some(q => q.hero === h)); });
+  G.players.forEach(p => { if (p.hero === 'kim') p.slots = 5; if (p.hero === 'tashi') p.tokens[0] = { f: ['S'], i: 0 }; });
+  G.players.forEach(p => { p.hand.push('H:' + p.hero); p.hand.push(draw(G, 'G'), draw(G, 'G')); });
+  startRound(G);
+  return G;
+}
+function draw(G, k) {
+  if (!G.pile[k].length) { G.pile[k] = shuffle(G, G.disc[k]); G.disc[k] = []; }
+  return G.pile[k].length ? G.pile[k].pop() : null;
+}
+function discard(G, id) { if (id == null || isHero(id)) return; G.disc[TILES[id][1]].push(id); }
+function log(G, text, pid, cls) { G.log.unshift({ r: G.round, pid: pid == null ? null : pid, text, cls: cls || '' }); if (G.log.length > 250) G.log.length = 250; }
+const slotsOf = p => Math.min(8, p.slots + p.extraSlot);
+const neighbors = (G, p) => { const n = G.players.length; const a = G.players[(p.id + n - 1) % n], b = G.players[(p.id + 1) % n]; return a === b ? [a] : [a, b]; };
+
+function startRound(G) {
+  G.round++; G.phase = 'plan'; G.wait = null; G.dice = null;
+  for (const p of G.players) {
+    let n = 0;
+    for (const t of p.tokens) { const f = t.f[t.i]; if (f === 'A' || f === 'S') { const id = draw(G, f === 'A' ? 'G' : 'S'); if (id != null) { p.hand.push(id); n++; } } }
+    p.ready = false; p.extraSlot = 0; p.paidAlex = false; p.choice = {}; p.buys = 0;
+    /* garde la cordée précédente (survivants) comme point de départ */
+    p.cord = p.cord.filter(c => p.hand.includes(c.t)).slice(0, slotsOf(p));
+  }
+  log(G, 'Manche ' + G.round + ' : chacun pioche et forme sa cordée.', null, 'round');
+}
+
+/* ---------- connexions d'une cordée ---------- */
+/* Renvoie la liste des connexions : {a, b (indices), l, r (couleurs), col (couleur activée ou null), need (choix requis)} */
+function links(G, p, cord, choice) {
+  cord = cord || p.cord; choice = choice || p.choice || {};
+  const out = [];
+  const S = cord.map((c, i) => sides(tile(G, c.t).e, i, c.r));
+  const pairs = [];
+  if (p.hero === 'sami' && cord.length) pairs.push([-1, 0, PO, S[0][0]]);
+  for (let i = 0; i + 1 < cord.length; i++) pairs.push([i, i + 1, S[i][1], S[i + 1][0]]);
+  if (p.hero === 'sami' && cord.length) pairs.push([cord.length - 1, cord.length, S[cord.length - 1][1], PO]);
+  for (const [a, b, l, r] of pairs) {
+    let col = null, need = false, kind = '';
+    if (l === W && r === W) {
+      if (p.hero === 'lynn') { if (p.power === 'A') { need = true; kind = 'ww'; } else col = 'rl'; }
+    } else if (l === PO && r === PO) { need = true; kind = 'pp'; }
+    else if (l === PO && r !== W) col = r;
+    else if (r === PO && l !== W) col = l;
+    else if (l === r && l !== W) col = l;
+    const key = a + '-' + b;
+    if (need) col = SK.includes(choice[key]) ? choice[key] : null;
+    out.push({ a, b, l, r, col, need, kind, key, poly: l === PO || r === PO });
+  }
+  return out;
+}
+const climbSum = (G, p, cord) => (cord || p.cord).reduce((s, c) => s + tval(G, p, c.t), 0);
+
+/* ---------- coups pendant la préparation ---------- */
+function validCord(G, p, cord) {
+  if (!Array.isArray(cord)) return 'Cordée invalide.';
+  if (cord.length > slotsOf(p)) return 'Pas assez d’emplacements de cordée.';
+  const seen = new Set();
+  for (const c of cord) {
+    if (!c || !p.hand.some(h => h === c.t)) return 'Cet alpiniste n’est pas dans ta main.';
+    const k = String(c.t); if (seen.has(k)) return 'Alpiniste en double.'; seen.add(k);
+    if (![0, 1, 2].includes(c.r)) return 'Rotation invalide.';
+  }
+  return null;
+}
+function setCord(G, pid, cord, choice) {
+  const p = G.players[pid]; if (G.phase !== 'plan') return 'Ce n’est plus le moment.';
+  if (p.ready) return 'Tu as déjà validé : annule ta validation pour modifier.';
+  cord = (cord || []).map(c => ({ t: typeof c.t === 'string' ? c.t : c.t | 0, r: c.r | 0 }));
+  const e = validCord(G, p, cord); if (e) return e;
+  p.cord = cord; p.choice = {};
+  for (const k in (choice || {})) if (SK.includes(choice[k])) p.choice[String(k).slice(0, 8)] = choice[k];
+  return null;
+}
+const buyCost = p => p.hero === 'alex' && p.power === 'B' ? 1 : 2;
+function buy(G, pid, col) {
+  const p = G.players[pid];
+  if (G.phase !== 'plan') return 'On achète pendant la préparation de la cordée.';
+  if (p.ready) return 'Annule ta validation pour acheter.';
+  if (!SK.includes(col) || col === 'as') return 'Compétence impossible à acheter.';
+  const c = buyCost(p); if (p.gold < c) return 'Pas assez d’or (' + c + ' nécessaires).';
+  p.gold -= c; p.buys++;
+  const fx = applySkill(G, p, col, true);
+  log(G, p.name + ' achète ' + SKN[col] + ' (' + c + ' or)' + (fx ? ' : ' + fx : '') + '.', pid, 'buy');
+  if (p.hero === 'alex' && p.power === 'A') { relais(G, p, 1); log(G, 'Pouvoir d’Alex : +1 relais.', pid); }
+  checkPowers(G, p);
+  return null;
+}
+function payAlex(G, pid) {
+  const p = G.players[pid]; if (G.phase !== 'plan' || p.ready) return 'Ce n’est pas le moment.';
+  const alex = neighbors(G, p).find(q => q.hero === 'alex' && q !== p);
+  if (!alex) return 'Alex n’est pas ton voisin.';
+  if (p.paidAlex) return 'Déjà fait ce tour.';
+  if (p.gold < 1) return 'Il te faut 1 or.';
+  if (slotsOf(p) >= 8) return 'Ta cordée est déjà au maximum.';
+  p.gold--; alex.gold++; p.extraSlot++; p.paidAlex = true;
+  log(G, p.name + ' paie 1 or à ' + alex.name + ' : un emplacement de cordée en plus ce tour.', pid, 'buy');
+  return null;
+}
+function setReady(G, pid, v) {
+  const p = G.players[pid]; if (G.phase !== 'plan') return 'Ce n’est pas le moment.';
+  if (v) { const e = validCord(G, p, p.cord); if (e) return e; if (!p.cord.length) return 'Place au moins un alpiniste dans ta cordée.';
+    const l = links(G, p); if (l.some(x => x.need && !x.col)) return 'Choisis la couleur de chaque connexion polyvalente.'; }
+  p.ready = !!v;
+  if (G.players.every(q => q.ready)) resolveA(G);
+  return null;
+}
+function choosePower(G, pid, w) {
+  const p = G.players[pid]; if (p.power) return 'Pouvoir déjà choisi.';
+  if (!['A', 'B'].includes(w) || !p.can[w]) return 'Condition pas encore remplie.';
+  p.power = w; log(G, p.name + ' débloque le pouvoir ' + w + ' : ' + HEROES[p.hero][w], pid, 'power');
+  return null;
+}
+
+/* ---------- effets ---------- */
+function relais(G, p, n) { const step = p.hero === 'lynn' && p.power === 'B' ? 2 : 1; p.camp = Math.min(SUMMIT - 1, p.camp + n * step); }
+function harness(G, p, n) {
+  let unl = 0;
+  for (let k = 0; k < n; k++) {
+    if (p.slots >= 8) break;
+    p.harn++;
+    const need = (p.slots + 1) + (p.hero === 'kim' ? 1 : 0);
+    if (p.harn >= need) { p.slots++; p.harn = 1; unl++; }
+  }
+  return unl;
+}
+function applySkill(G, p, col, now) {
+  switch (col) {
+    case 're': { const t = p.tokens.find(t => t.i < t.f.length - 1); if (t) { t.i++; return 'recrue ' + (p.tokens.indexOf(t) + 1) + ' → ' + ({ A: 'Grimpeur', S: 'Sherpa' }[t.f[t.i]]); } return 'recrues déjà au maximum'; }
+    case 'ex': { p.expN++; if (p.expN % 2 === 0 && p.lvl < 7) { p.lvl++; return 'héros niveau ' + (p.lvl + 1); } return 'expérience ' + p.expN; }
+    case 'sh': { const id = draw(G, 'S'); if (id != null) { if (G.phase === 'plan') p.hand.push(id); else (p._drawn = p._drawn || []).push(id); return 'pioche un Sherpa'; } return 'plus de Sherpa'; }
+    case 'ha': { const u = harness(G, p, 1); return u ? 'un emplacement de cordée en plus' : 'harnais ' + p.harn; }
+    case 'rl': { relais(G, p, 1); return 'camp au ' + p.camp; }
+    case 'sp': { p.gold++; return '+1 or'; }
+  }
+  return '';
+}
+
+/* ---------- résolution ---------- */
+function resolveA(G) {
+  G.phase = 'reveal';
+  const R = { round: G.round, P: {} };
+  for (const p of G.players) {
+    const L = links(G, p);
+    const act = L.filter(l => l.col).map(l => l.col);
+    R.P[p.id] = { cord: p.cord.map(c => ({ t: c.t, r: c.r, v: tval(G, p, c.t), k: tile(G, c.t).k })), links: L.map(l => ({ a: l.a, b: l.b, l: l.l, r: l.r, col: l.col, poly: l.poly })),
+      act, copies: [], fx: [], gold: 0, lost: [], extra: [] };
+  }
+  G.R = R;
+  /* Assistance : chaque Assistance copie une couleur activée par un voisin */
+  G.wait = {};
+  for (const p of G.players) {
+    const nAs = R.P[p.id].act.filter(c => c === 'as').length; if (!nAs) continue;
+    const opts = assistOptions(G, p);
+    const n = Math.min(nAs, opts.length);
+    if (!n) { R.P[p.id].fx.push('Assistance sans rien à copier'); continue; }
+    if (p.human && opts.length > n) G.wait[p.id] = { kind: 'assist', n, opts };
+    else R.P[p.id].copies = p.human ? opts.slice(0, n) : botAssist(G, p, opts, n);
+  }
+  if (Object.keys(G.wait).length) { G.phase = 'assist'; return; }
+  resolveB(G);
+}
+function assistOptions(G, p) {
+  const s = new Set();
+  for (const q of neighbors(G, p)) if (q !== p) for (const c of G.R.P[q.id].act) if (c !== 'as') s.add(c);
+  return SK.filter(c => s.has(c));
+}
+function chooseAssist(G, pid, cols) {
+  const w = G.wait && G.wait[pid]; if (G.phase !== 'assist' || !w) return 'Rien à choisir.';
+  cols = Array.isArray(cols) ? [...new Set(cols)] : [];
+  if (cols.length !== w.n || cols.some(c => !w.opts.includes(c))) return 'Choisis ' + w.n + ' couleur' + (w.n > 1 ? 's différentes' : '') + '.';
+  G.R.P[pid].copies = cols; delete G.wait[pid];
+  if (!Object.keys(G.wait).length) resolveB(G);
+  return null;
+}
+function resolveB(G) {
+  const R = G.R; G.wait = null;
+  for (const p of G.players) {
+    const rp = R.P[p.id];
+    const all = rp.act.filter(c => c !== 'as').concat(rp.copies);
+    const order = ['re', 'ex', 'sh', 'ha', 'rl', 'sp'];
+    for (const c of order) for (const x of all.filter(y => y === c)) { const fx = applySkill(G, p, c); rp.fx.push(SKN[c] + (rp.copies.includes(c) && !rp.act.includes(c) ? ' (copiée)' : '') + ' : ' + fx); }
+    /* bonus de pouvoir */
+    const L = links(G, p); const cols = L.filter(l => l.col).map(l => l.col);
+    if (p.power === 'A' && p.hero === 'sami') { const n = L.filter(l => l.col && l.poly).length; if (n) { relais(G, p, n); rp.extra.push('Sami A : +' + n + ' relais'); } }
+    if (p.power === 'B' && p.hero === 'sami' && new Set(cols).size >= 6) { relais(G, p, 4); rp.extra.push('Sami B : +4 relais'); }
+    if (p.power === 'A' && p.hero === 'kim') { const c = {}; cols.forEach(x => c[x] = (c[x] || 0) + 1); if (Object.values(c).some(n => n >= 2)) { relais(G, p, 2); rp.extra.push('Kim A : +2 relais'); } }
+    if (p.power === 'B' && p.hero === 'kim') { if (L.some(l => l.col && l.a >= 0 && l.b < p.cord.length && tile(G, p.cord[l.a].t).k === 'S' && tile(G, p.cord[l.b].t).k === 'S')) { relais(G, p, 2); rp.extra.push('Kim B : +2 relais'); } }
+    if (p.power === 'B' && p.hero === 'tashi') { const n = L.filter(l => l.col && l.a >= 0 && l.b < p.cord.length && [tile(G, p.cord[l.a].t).k, tile(G, p.cord[l.b].t).k].sort().join('') === 'GS').length; if (n) { relais(G, p, n); rp.extra.push('Tashi B : +' + n + ' relais'); } }
+    if (p.hero === 'alex' && !cols.length) p.flagNoConn = true;
+    rp.conns = cols.length;
+  }
+  /* ascension */
+  for (const p of G.players) { const rp = R.P[p.id]; rp.camp = p.camp; rp.sum = climbSum(G, p); p.pos = Math.min(SUMMIT, p.camp + rp.sum); rp.pos = p.pos; if (p.pos > (p.best || 0)) p.best = p.pos; }
+  /* or selon le rang */
+  const order = G.players.slice().sort((a, b) => b.pos - a.pos), tab = GOLD[G.players.length] || GOLD[4];
+  let rank = 0;
+  for (let i = 0; i < order.length; i++) { if (i > 0 && order[i].pos < order[i - 1].pos) rank = i; const g = tab[rank] || 0; order[i].gold += g; R.P[order[i].id].gold = g; R.P[order[i].id].rank = rank + 1; }
+  /* avalanche : lancer */
+  const top = Math.max(...G.players.map(p => p.pos));
+  G.dice = ZONES.map((z, k) => top >= z ? DICE[k][ri(G, 6)] : null);
+  const junko = G.players.find(p => p.hero === 'junko');
+  if (junko) {
+    const opts = junkoOptions(G, junko);
+    if (opts.length) {
+      if (junko.human) { G.phase = 'junko'; G.wait = { [junko.id]: { kind: 'junko', opts } }; return; }
+      const pick = opts.slice().sort((x, y) => (TILES[y.t][1] === 'S' && junko.power === 'A' ? 3 : 0) + TILES[y.t][0] - (TILES[x.t][1] === 'S' && junko.power === 'A' ? 3 : 0) - TILES[x.t][0])[0];
+      G.R.rescue = pick;
+    }
+  }
+  resolveC(G);
+}
+/* Junko : alpinistes secourables (le sien, ou de n'importe quelle cordée avec le pouvoir B) */
+function junkoOptions(G, p) {
+  const out = [];
+  for (const q of G.players) {
+    if (q !== p && p.power !== 'B') continue;
+    G.dice.forEach((d, z) => { if (d == null || q.pos < ZONES[z]) return; const c = q.cord[d - 1]; if (!c || isHero(c.t)) return;
+      if (!out.some(o => o.pid === q.id && o.t === c.t)) out.push({ pid: q.id, t: c.t, z, i: d - 1 }); });
+  }
+  return out;
+}
+function junkoRescue(G, pid, k) {
+  const p = G.players[pid], w = G.wait && G.wait[pid];
+  if (G.phase !== 'junko' || p.hero !== 'junko' || !w) return 'Ce n’est pas le moment.';
+  if (k != null) { const o = w.opts[k]; if (!o) return 'Choix invalide.'; G.R.rescue = o; }
+  G.wait = null; resolveC(G); return null;
+}
+function lossesOf(G, p) {
+  const idx = new Set();
+  G.dice.forEach((d, k) => { if (d != null && p.pos >= ZONES[k]) { const i = d - 1; if (i < p.cord.length && !isHero(p.cord[i].t)) idx.add(i); } });
+  return [...idx].sort((a, b) => a - b);
+}
+function resolveC(G) {
+  const R = G.R;
+  for (const p of G.players) R.P[p.id].lost = lossesOf(G, p).map(i => p.cord[i].t);
+  const junko = G.players.find(p => p.hero === 'junko');
+  const o = junko && R.rescue;
+  if (o && R.P[o.pid].lost.includes(o.t)) {
+    const owner = G.players[o.pid];
+    R.P[o.pid].lost = R.P[o.pid].lost.filter(t => t !== o.t);
+    owner.cord = owner.cord.filter(c => c.t !== o.t); owner.hand = owner.hand.filter(t => t !== o.t);
+    (junko._drawn = junko._drawn || []).push(o.t);
+    const isS = TILES[o.t][1] === 'S';
+    if (isS && o.pid === junko.id) junko.rescuedSherpa = true;
+    R.P[junko.id].extra.push('Junko secourt ' + (isS ? 'un Sherpa' : 'un Grimpeur') + (o.pid === junko.id ? '' : ' de ' + owner.name));
+    if (isS && junko.power === 'A') { const u = harness(G, junko, 2); R.P[junko.id].extra.push('Junko A : +2 harnais' + (u ? ' (emplacement débloqué)' : '')); }
+  }
+  let sherpasLost = 0;
+  for (const p of G.players) {
+    const rp = R.P[p.id], nS = rp.lost.filter(t => TILES[t][1] === 'S').length; sherpasLost += nS;
+    p.lastLost = rp.lost.length;
+    if (p.hero === 'tashi' && p.power === 'A' && nS) { relais(G, p, nS); rp.extra.push('Tashi A : +' + nS + ' relais'); }
+  }
+  if (junko && sherpasLost) { junko.gold += sherpasLost; R.P[junko.id].extra.push('Junko : +' + sherpasLost + ' or (Sherpas perdus)'); }
+  /* défausse : alpinistes hors cordée et emportés */
+  for (const p of G.players) {
+    const rp = R.P[p.id];
+    const keep = p.cord.map(c => c.t).filter(t => !rp.lost.includes(t));
+    for (const t of p.hand) if (!keep.includes(t) && !isHero(t)) discard(G, t);
+    p.hand = keep.slice(); if (!p.hand.includes('H:' + p.hero)) p.hand.unshift('H:' + p.hero);
+    p.cord = p.cord.filter(c => keep.includes(c.t) || isHero(c.t));
+    rp.slots = p.slots;
+  }
+  /* sherpas piochés pendant la manche (activation ou achat) : reviennent en main */
+  for (const p of G.players) { for (const t of (p._drawn || [])) p.hand.push(t); p._drawn = []; }
+  R.dice = G.dice.slice();
+  /* journal */
+  for (const p of G.players) {
+    const rp = R.P[p.id];
+    log(G, p.name + ' grimpe à ' + rp.pos + ' (camp ' + rp.camp + ' + ' + rp.sum + '), ' + rp.conns + ' connexion' + (rp.conns > 1 ? 's' : '') + (rp.gold ? ', +' + rp.gold + ' or' : '') + (rp.lost.length ? ', perd ' + rp.lost.length + ' alpiniste' + (rp.lost.length > 1 ? 's' : '') : '') + '.', p.id);
+  }
+  const zs = G.dice.map((d, k) => d == null ? null : 'zone ' + ZONES[k] + ' → ' + d).filter(Boolean);
+  if (zs.length) log(G, 'Avalanches : ' + zs.join(', ') + '.', null, 'aval');
+  for (const p of G.players) checkPowers(G, p, R.P[p.id]);
+  G.last = R; G.R = null;
+  /* fin de partie */
+  const top = G.players.filter(p => p.pos >= SUMMIT);
+  if (top.length) {
+    top.sort((a, b) => b.camp - a.camp || b.gold - a.gold);
+    const w = top.filter(p => p.camp === top[0].camp && p.gold === top[0].gold);
+    G.over = true; G.phase = 'over'; G.winners = w.map(p => p.id);
+    log(G, (w.length > 1 ? 'Victoire partagée : ' + w.map(p => p.name).join(' et ') : w[0].name + ' atteint le sommet et gagne') + ' !', null, 'win');
+    return;
+  }
+  startRound(G);
+}
+function checkPowers(G, p, rp) {
+  if (p.power) return;
+  const cord = rp ? rp.cord : p.cord.map(c => ({ k: tile(G, c.t).k }));
+  const nS = cord.filter(c => c.k === 'S').length, nG = cord.filter(c => c.k === 'G').length;
+  const C = {
+    alex: [p.camp >= 5, !!p.flagNoConn],
+    sami: [p.camp >= 5, p.slots >= 6],
+    kim: [(p.best || 0) > 20, nS >= 3],
+    tashi: [rp ? rp.lost.length >= 2 : false, nS >= 3 && nG >= 3],
+    junko: [!!p.rescuedSherpa, nS >= 3],
+    lynn: [p.camp >= 6, (p.best || 0) > 22],
+  }[p.hero];
+  const was = p.can.A || p.can.B;
+  if (C[0]) p.can.A = true; if (C[1]) p.can.B = true;
+  if (!was && (p.can.A || p.can.B)) log(G, p.name + ' peut débloquer un pouvoir (' + [p.can.A && 'A', p.can.B && 'B'].filter(Boolean).join(' ou ') + ').', p.id, 'power');
+  if (!p.human && (p.can.A || p.can.B)) choosePower(G, p.id, p.can.A && p.can.B ? (ri(G, 2) ? 'A' : 'B') : p.can.A ? 'A' : 'B');
+}
+
+/* ---------- bots ---------- */
+function skillValue(G, p, c) {
+  const left = SUMMIT - p.camp;
+  switch (c) {
+    case 'rl': return 1.25 + (p.hero === 'lynn' && p.power === 'B' ? 1.2 : 0);
+    case 'ha': return p.slots >= 8 ? 0 : 1.1 + (p.slots < 6 ? 0.6 : 0) - G.round * 0.04;
+    case 're': return p.tokens.some(t => t.i < t.f.length - 1) ? Math.max(0.2, 1.5 - G.round * 0.12) : 0;
+    case 'ex': return p.lvl < 7 ? Math.max(0.3, 1.3 - G.round * 0.06) : 0;
+    case 'sh': return 1.1 - G.round * 0.03;
+    case 'sp': return 0.75;
+    case 'as': return 0.8;
+  }
+  return 0;
+}
+function evalCord(G, p, cord, choice) {
+  const L = links(G, p, cord, choice || {});
+  let s = climbSum(G, p, cord) * 0.55;
+  for (const l of L) if (l.col) s += skillValue(G, p, l.col);
+  return s;
+}
+/* Recherche en faisceau : gauche → droite, chaque tuile avec ses 3 rotations */
+function botPlan(G, p) {
+  const hand = p.hand.slice(), max = Math.min(slotsOf(p), hand.length);
+  const ppChoice = cand => { /* choix des connexions polyvalentes : meilleure couleur */
+    const L = links(G, p, cand, {}); const ch = {};
+    const best = SK.filter(c => c !== 'as').sort((a, b) => skillValue(G, p, b) - skillValue(G, p, a))[0];
+    for (const l of L) if (l.need) ch[l.key] = best;
+    return ch;
+  };
+  let beam = [{ cord: [], sc: 0 }], bestAll = null;
+  for (let d = 0; d < max; d++) {
+    const next = [];
+    for (const b of beam) {
+      for (const t of hand) {
+        if (b.cord.some(c => c.t === t)) continue;
+        for (let r = 0; r < 3; r++) {
+          const cord = b.cord.concat({ t, r });
+          const ch = ppChoice(cord);
+          next.push({ cord, ch, sc: evalCord(G, p, cord, ch) + rnd(G) * 0.05 });
+        }
+      }
+    }
+    next.sort((a, b) => b.sc - a.sc);
+    beam = []; const seen = new Set();
+    for (const n of next) { const k = n.cord.map(c => c.t + '/' + c.r).join(','); if (seen.has(k)) continue; seen.add(k); beam.push(n); if (beam.length >= 40) break; }
+    if (!beam.length) break;
+    if (!bestAll || beam[0].sc > bestAll.sc) bestAll = beam[0];
+  }
+  return bestAll || { cord: [], ch: {} };
+}
+function botBuy(G, p) {
+  let guard = 0;
+  while (guard++ < 10) {
+    const c = buyCost(p); if (p.gold < c) break;
+    let col = 'rl';
+    if (p.slots < 8) { const need = (p.slots + 1) + (p.hero === 'kim' ? 1 : 0); if (need - p.harn <= 1 || (p.slots < 6 && G.round < 6)) col = 'ha'; }
+    if (p.gold < c + 1 && rnd(G) < 0.3 && G.round < 4) break; /* garde parfois un peu d'or */
+    buy(G, p.id, col);
+  }
+}
+function botTurn(G, p) {
+  if (G.phase !== 'plan' || p.ready) return;
+  const alex = neighbors(G, p).find(q => q.hero === 'alex' && q !== p);
+  if (alex && p.gold >= 1 && !p.paidAlex && p.hand.length > slotsOf(p) && slotsOf(p) < 8 && rnd(G) < 0.5) payAlex(G, p.id);
+  botBuy(G, p);
+  const b = botPlan(G, p);
+  p.cord = b.cord; p.choice = b.ch || {};
+  setReady(G, p.id, true);
+}
+function botAssist(G, p, opts, n) { return opts.slice().sort((a, b) => skillValue(G, p, b) - skillValue(G, p, a)).slice(0, n); }
+function runBots(G) {
+  let n = 0;
+  for (const p of G.players) if (!p.human && G.phase === 'plan' && !p.ready) { botTurn(G, p); n++; }
+  return n;
+}
+
+/* sherpas piochés en cours de manche : déjà ajoutés à la main (rien à faire) */
+return { VERSION, SUMMIT, ZONES, DICE, GOLD, SK, SKN, TILES, HEROES, HERO_IDS, newState, tile, sides, links, climbSum, slotsOf, neighbors, setCord, buy, buyCost, payAlex, setReady, choosePower, chooseAssist, junkoRescue, junkoOptions, assistOptions, botPlan, botTurn, runBots, evalCord, lossesOf, isHero };
+})();
+if (typeof module !== 'undefined') module.exports = ENGINE;

@@ -1,0 +1,33 @@
+# Summit — version jouable en ligne
+
+Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
+
+## Où c'est
+- Page publique (jeu en ligne + solo) : https://renopse.github.io/jeux-jouables/summit/ — c'est `summit/index.html`, publié par GitHub Pages depuis `main`.
+- Artefact Claude (solo + « Consignes pour Claude ») : slug `6a4ddeba-9dad-4467-b422-e6af114d2160`, déclare la capacité `comments`. Le jeu en ligne n'y marche pas (WebRTC interdit dans l'artefact).
+- Version actuelle : **v1.1** (constante `VERSION` dans `src/engine.js`).
+
+## Sources (`summit/src/`)
+- `engine.js` : règles pures, état JSON, bots (recherche en faisceau). `__TILES__` remplacé au build par `tiles_compact.json`.
+- `app.js` : interface (SVG des tuiles triangulaires et de la montagne), réseau PeerJS (hôte autoritaire, comme Roll 50), formulaire d'avis, panneau « Envoyer à Claude ».
+- `shell.html` : HTML + CSS.
+- `build.py` : produit `summit/index.html` (STANDALONE=true) et `src/artifact.html` (false). Toujours rebuild après une modif.
+- `tests/sim.js` : `node tests/sim.js 300 4` (parties entre bots + conservation des tuiles). `tests/ui*.py` : Playwright (ui2 = hôte + invité via `#bctest`, servir `summit/` en HTTP).
+- `pnp/extract_tiles.py` : extraction des tuiles depuis le PPTX « Tuiles Summit v2 - A4 6cm » (couleur lue sur les trapèzes, fond uni = blanc).
+
+## Sources de vérité (Google Drive, compte akiro.r)
+- Règles : « Regles Summit 2026 - corrections suivies.docx » (dossier PNP) et « Summit — Aide de jeu (nouvelle version).docx ».
+- Tuiles alpinistes : « Tuiles Summit v2 - A4 6cm - non MAJ EN.pptx » → 129 tuiles (83 Grimpeurs, 46 Sherpas).
+- Plateaux joueurs / tuiles héros : « Plateaux indiv - Tuiles Héros - Recrues - Expérience v2.pptx » (13,8 Mo, trop gros pour le connecteur : seul le texte a été lu).
+- Montagne : sommet 45, zones d'avalanche 10 / 16 / 26 / 36.
+- Retours : formulaire partagé « Retours – Jeux jouables » (champ jeu = « Summit »).
+
+## Décisions validées par Renaud
+- Dés : zone 10 = 2-3-4-2-3-4 ; zone 16 = 2-3-4-5-6-7 ; zone 26 = 1-2-3-1-2-3 ; zone 36 = 1 à 6.
+- Recrues 4 et 5 : face vide au départ, s'ouvrent (Grimpeur puis Sherpa) quand les 3 premières sont sur Sherpa.
+- Junko « secourir » = récupérer dans sa main un alpiniste emporté, comme une recrue ; ne modifie aucun dé. Sans pouvoir : sa propre cordée, une fois par manche (interprétation de Claude) ; pouvoir B : n'importe quelle cordée.
+
+## Encore provisoire
+- Ordre des couleurs sur les tuiles héros et piste de harnais (il faut atteindre le n° de l'emplacement bloqué suivant ; Kim +1) : en attente d'un PDF des plateaux joueurs que Renaud doit fournir.
+- Polyvalent-Polyvalent = couleur au choix.
+- Bots : Alex gagne très rarement (≈2 % à 4 joueurs), probablement un défaut des bots.
