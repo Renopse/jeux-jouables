@@ -1,7 +1,7 @@
 /* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.7';
+const VERSION = 'v1.8';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -167,7 +167,6 @@ const buyCost = p => p.hero === 'alex' && p.power === 'B' ? 1 : 2;
 function buy(G, pid, col) {
   const p = G.players[pid];
   if (G.phase !== 'plan') return 'On achète pendant la préparation de la cordée.';
-  if (p.ready) return 'Annule ta validation pour acheter.';
   if (!SK.includes(col) || col === 'as') return 'Compétence impossible à acheter.';
   const c = buyCost(p); if (p.gold < c) return 'Pas assez d’or (' + c + ' nécessaires).';
   p.gold -= c; p.buys++;
@@ -205,12 +204,15 @@ function choosePower(G, pid, w) {
 
 /* ---------- effets ---------- */
 function relais(G, p, n) { const step = p.hero === 'lynn' && p.power === 'B' ? 2 : 1; p.camp = Math.min(SUMMIT - 1, p.camp + n * step); }
+/* case de la piste de harnais qui débloque l'emplacement suivant (le pion part de la case 1).
+   v1.8 : une case de moins qu'avant (retour de Pierrick : « le premier harnais coûte 1 de trop ») ; Kim : +1 */
+const harnNeed = p => p.slots + (p.hero === 'kim' ? 1 : 0);
 function harness(G, p, n) {
   let unl = 0;
   for (let k = 0; k < n; k++) {
     if (p.slots >= 8) break;
     p.harn++;
-    const need = (p.slots + 1) + (p.hero === 'kim' ? 1 : 0);
+    const need = harnNeed(p);
     if (p.harn >= need) { p.slots++; p.harn = 1; unl++; }
   }
   return unl;
@@ -410,10 +412,24 @@ function skillValue(G, p, c) {
   }
   return 0;
 }
+/* probabilité qu'un dé d'avalanche touche l'emplacement i, pour une position atteinte pos */
+function hitProb(pos, i) {
+  let miss = 1;
+  ZONES.forEach((z, k) => { if (pos >= z) miss *= 1 - DICE[k].filter(d => d === i + 1).length / 6; });
+  return 1 - miss;
+}
+const BOTW = { climb: 0.3, finish: 40, loss: 0.7, late: 0, buy2: 1, rlAt: 18 }; /* réglé en simulation contre l'ancien bot (v1.8) */
 function evalCord(G, p, cord, choice) {
   const L = links(G, p, cord, choice || {});
-  let s = climbSum(G, p, cord) * 0.55;
+  const sum = climbSum(G, p, cord);
+  if (p.style === 'old') { let s = sum * 0.55; for (const l of L) if (l.col) s += skillValue(G, p, l.col); return s; }
+  /* v2 (appris des parties de Renaud) : finir le plus tôt possible, monter fort en fin de partie,
+     et ne pas exposer ses alpinistes aux avalanches (le héros, lui, n'est jamais emporté) */
+  const pos = p.camp + sum, prog = Math.min(1, p.camp / 30);
+  let s = sum * (BOTW.climb + BOTW.late * prog);
+  if (pos >= SUMMIT) s += BOTW.finish + pos * 0.01;
   for (const l of L) if (l.col) s += skillValue(G, p, l.col);
+  cord.forEach((c, i) => { if (c && !isHero(c.t)) s -= hitProb(pos, i) * BOTW.loss; });
   return s;
 }
 /* Recherche en faisceau : gauche → droite, chaque tuile avec ses 3 rotations */
@@ -451,8 +467,9 @@ function botBuy(G, p) {
   while (guard++ < 10) {
     const c = buyCost(p); if (p.gold < c) break;
     let col = 'rl';
-    if (p.slots < 8) { const need = (p.slots + 1) + (p.hero === 'kim' ? 1 : 0); if (need - p.harn <= 1 || (p.slots < 6 && G.round < 6)) col = 'ha'; }
-    if (p.gold < c + 1 && rnd(G) < 0.3 && G.round < 4) break; /* garde parfois un peu d'or */
+    if (p.slots < 8) { const need = harnNeed(p); if (need - p.harn <= 1 || (p.slots < 6 && G.round < 6)) col = 'ha'; }
+    if (p.style === 'old' || !BOTW.buy2) { if (p.gold < c + 1 && rnd(G) < 0.3 && G.round < 4) break; } /* garde parfois un peu d'or */
+    else if (p.camp >= BOTW.rlAt) col = 'rl'; /* v2 : en fin de course, tout l'or va au camp de base (comme les gagnants) */
     buy(G, p.id, col);
   }
 }
@@ -473,6 +490,6 @@ function runBots(G) {
 }
 
 /* sherpas piochés en cours de manche : déjà ajoutés à la main (rien à faire) */
-return { VERSION, SUMMIT, ZONES, DICE, GOLD, SK, SKN, TILES, HEROES, HERO_IDS, newState, tile, sides, links, climbSum, slotsOf, neighbors, setCord, buy, buyCost, payAlex, setReady, choosePower, chooseAssist, junkoRescue, junkoOptions, assistOptions, botPlan, botTurn, runBots, evalCord, lossesOf, isHero };
+return { VERSION, SUMMIT, ZONES, DICE, GOLD, SK, SKN, TILES, HEROES, HERO_IDS, newState, tile, sides, links, climbSum, slotsOf, neighbors, setCord, buy, buyCost, payAlex, setReady, choosePower, chooseAssist, junkoRescue, junkoOptions, assistOptions, botPlan, botTurn, runBots, evalCord, BOTW, harnNeed, lossesOf, isHero };
 })();
 if (typeof module !== 'undefined') module.exports = ENGINE;

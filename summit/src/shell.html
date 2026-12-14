@@ -145,7 +145,12 @@ body.dropout .dghost{opacity:.5;filter:grayscale(.6) drop-shadow(0 8px 14px #000
 .rf.A{background:light-dark(#dfe8ee,#2c3d4a)}.rf.S{background:#c8102e;color:#fff}.rf.n{color:var(--mut)}.rf.cur{opacity:1;outline:2px solid var(--ink,#15212b);outline-offset:1px}
 .rtoks.mini .rf{width:15px;height:17px;font-size:10px}.rtoks.mini{gap:3px}.dstat .rsum{font-size:12px}.dstat .rsum b{font-size:14px}
 /* harnais : carré vert autour de l'emplacement atteint */
-.harn .here{outline:3px solid #20a464;outline-offset:2px;background:#20a464}
+.htrack{display:flex;gap:3px;margin-top:6px;flex-wrap:wrap}.htrack span{width:24px;height:24px;display:grid;place-items:center;border-radius:5px;font-size:12px;font-weight:600;border:1px solid var(--line);color:var(--mut)}
+.htrack .done{background:#8d979d;color:#fff;border-color:#8d979d}.htrack .here{outline:3px solid #20a464;outline-offset:1px;color:#20a464;font-weight:800}.htrack .goal{border-style:dashed}
+.dstat .htrack span{width:19px;height:19px;font-size:10px}
+.lnk{color:var(--acc);text-decoration:underline;cursor:pointer;font-size:12px;margin-left:4px}
+.htl{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-top:10px}.htt{text-align:center;padding:4px;border-radius:10px;border:1px solid var(--line)}.htt.cur{border:3px solid #20a464}.htt.past{opacity:.45}.htt small{display:block}
+.stats table{width:100%;border-collapse:collapse;font-size:15px}.stats th,.stats td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.stats th{font-size:12px;color:var(--mut);font-weight:600}.stats tr.won td:first-child{color:#20a464}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#15212b;color:#fff;padding:10px 18px;border-radius:10px;z-index:30;max-width:92vw}
 </style>
 <div id="app"></div>

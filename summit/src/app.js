@@ -87,6 +87,23 @@ async function sendGame() {
   const body = new FormData(); body.set(GAMES.e.jeu, 'Summit'); body.set(GAMES.e.version, E.VERSION); body.set(GAMES.e.partie, JSON.stringify(gameRecord()));
   try { await fetch(GAMES.action, { method: 'POST', mode: 'no-cors', body }); } catch (e) { G.sentGame = false; save(); }
 }
+/* ---------- statistiques par personnage (sur cet appareil) ---------- */
+const STATS_KEY = 'summit-stats';
+function loadStats() { try { return JSON.parse(localStorage.getItem(STATS_KEY)) || { done: [], h: {} }; } catch (e) { return { done: [], h: {} }; } }
+function myRank(p) { const key = q => [q.pos, q.camp, q.gold]; const better = q => { const a = key(q), b = key(p); for (let k = 0; k < 3; k++) if (a[k] !== b[k]) return a[k] > b[k]; return false; }; return G.winners.includes(p.id) ? 1 : 1 + G.players.filter(q => q !== p && better(q)).length; }
+function recordStats() {
+  const p = me(); if (!G || !G.over || !p || !G.gid) return;
+  const st = loadStats(); if (st.done.includes(G.gid)) return;
+  const h = st.h[p.hero] = st.h[p.hero] || { n: 0, w: 0, best: 9, pos: 0 };
+  const rk = myRank(p); h.n++; if (rk === 1) h.w++; h.best = Math.min(h.best, rk); h.pos = Math.max(h.pos, p.pos);
+  st.done = st.done.concat(G.gid).slice(-60);
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (e) {}
+}
+function statsHtml() {
+  const st = loadStats(); if (!Object.keys(st.h).length) return '';
+  return `<section class="panel stats"><h2>Tes statistiques par personnage</h2><table><thead><tr><th>Personnage</th><th>Parties</th><th>Victoires</th><th>Meilleure place</th><th>Plus haut</th></tr></thead><tbody>${E.HERO_IDS.map(k => { const h = st.h[k];
+    return `<tr class="${h && h.w ? 'won' : ''}"><td><b>${E.HEROES[k].name}</b></td>${h ? `<td>${h.n}</td><td>${h.w ? `🏆 ${h.w}` : '0'}</td><td>${h.best === 1 ? '1<sup>re</sup>' : h.best + '<sup>e</sup>'}</td><td>case ${h.pos}</td>` : '<td colspan="4" class="sub">pas encore joué</td>'}</tr>`; }).join('')}</tbody></table><p class="sub">Comptées sur cet appareil, en solo et en ligne, à partir de la v1.8.</p></section>`;
+}
 function changed() { recordRound(); save(); scheduleBots(); broadcast(); render(); if (G && G.over) sendGame(); }
 function scheduleBots() {
   if (!G || G.over || NET.mode === 'guest' || botTimer || SEQ.busy) return;
@@ -102,7 +119,7 @@ function newSolo(nBots, hero, name) {
   gen++; NET.mode = 'solo'; NET.myPid = 0;
   const specs = [{ name: cleanName(name || 'Toi'), human: true, hero }];
   for (let i = 0; i < nBots; i++) specs.push({ name: BOTN[i], human: false });
-  G = E.newState(specs, (Math.random() * 2 ** 32) >>> 0);
+  G = E.newState(specs, (Math.random() * 2 ** 32) >>> 0); G.gid = Math.random().toString(36).slice(2, 10);
   ui = { sel: null, sheet: null, revealSeen: 0, assist: [] }; for (const k in UNDO) delete UNDO[k]; SEQ.played = 0; changed(); dealAnim();
 }
 
@@ -162,7 +179,7 @@ function hostStart() {
   const humans = NET.lobby.map(l => ({ name: l.name, human: true, token: l.token, hero: l.hero }));
   const bots = BOTN.slice(0, Math.max(0, Math.min(NET.bots, 4 - humans.length))).map(n => ({ name: n, human: false }));
   if (humans.length + bots.length < 2) { toast('Il faut au moins deux joueurs : ajoute un bot ou attends tes co-auteurs.'); return; }
-  gen++; G = E.newState(humans.concat(bots), (Math.random() * 2 ** 32) >>> 0);
+  gen++; G = E.newState(humans.concat(bots), (Math.random() * 2 ** 32) >>> 0); G.gid = Math.random().toString(36).slice(2, 10);
   G.players.forEach((p, i) => { if (humans[i]) p.token = humans[i].token; });
   ui.revealSeen = 0; for (const k in UNDO) delete UNDO[k]; SEQ.played = 0; changed(); dealAnim();
 }
@@ -201,7 +218,7 @@ function band(a, b, c, col, k, txt, fs) {
 /* tuile id à la position i (parité) avec rotation r, dans une bande commençant à x0 */
 function tileSvg(id, i, r, s, x0, opts) {
   opts = opts || {};
-  const t = E.tile(G, id), [L, R, F] = E.sides(t.e, i, r), P = triPts(i, s, x0);
+  const t = opts.hl != null ? (ht => ({ v: ht.v, k: 'H', e: ht.e, hero: id.slice(2) }))(E.HEROES[id.slice(2)].tiles[opts.hl]) : E.tile(G, id), [L, R, F] = E.sides(t.e, i, r), P = triPts(i, s, x0);
   /* côtés : up : gauche=P0-P1, droit=P1-P2, libre=P2-P0 ; down : gauche=P0-P1, droit=P1-P2, libre=P2-P0 */
   const g = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3];
   const k = 0.3, fs = Math.max(9, s * 0.11), txt = s >= 92;
@@ -280,7 +297,7 @@ function shell() {
   <header class="top"><div class="logo"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M2 30 15 6l6 10 5-6 12 20z" fill="currentColor"/><path d="m15 6-4 8 4-2 2 3z" fill="#fff"/></svg><b>SUMMIT</b></div>
   <div class="tb" id="tb"></div></header>
   <section id="mnt" class="mwrap"></section>
-  <main class="wrap"><div id="players"></div><div id="main"></div>
+  <main class="wrap"><div id="main"></div><div id="players"></div>
   <div class="grid2"><div id="logbox"></div><div id="side"></div></div></main>
   <aside id="dock" hidden></aside><aside id="drawer" hidden></aside>
   <div id="sheet" hidden></div><div id="toast" class="toast" hidden role="status"></div>`;
@@ -292,17 +309,17 @@ function renderDock() {
   if (!G || !p) { dock.hidden = true; dr.hidden = true; ui.drawer = null; return; }
   const h = E.HEROES[p.hero], open = ui.drawer === p.id;
   const pw = w => `<div class="dpw ${p.power === w ? 'on' : p.power ? 'off' : p.can[w] ? 'can' : ''}" title="Condition : ${esc(h[w + 'c'])}"><b>${w}</b>${esc(h[w])}</div>`;
-  const need = (p.slots + 1) + (p.hero === 'kim' ? 1 : 0);
+  const need = E.harnNeed(p);
   dock.hidden = false;
   /* .dstat : tous les statuts, affichés en permanence quand l'écran est assez large (sinon dans le plateau ouvert) */
   dock.innerHTML = `<button class="dk${open ? ' open' : ''}" data-a="drawer" data-i="${p.id}" aria-expanded="${open}" style="--pc:${PC[p.id]}" title="${open ? 'Fermer' : 'Ouvrir'} le plateau détaillé">
     <span class="dh"><b>${esc(h.name)}</b><span class="dgold">${p.gold}<small> or</small></span></span>
     <span class="dpws">${pw('A')}${pw('B')}</span>
     <span class="dstat">
-      <span class="drow"><small>Héros</small><span>niveau <b>${p.lvl + 1}</b>/8 · valeur ${h.tiles[p.lvl].v}</span></span>
+      <span class="drow"><small>Héros</small><span>niveau <b>${p.lvl + 1}</b>/8 · valeur ${h.tiles[p.lvl].v} <span class="lnk" data-a="herotiles" role="button" tabindex="0">prochaines tuiles ▸</span></span></span>
       <span class="drow"><small>Expérience</small><span class="pips">${[0, 1].map(k => `<i class="${k < p.expN % 2 ? 'on' : ''}"></i>`).join('')}<em>${p.expN % 2}/2 vers le niveau ${Math.min(8, p.lvl + 2)}</em></span></span>
       <span class="drow"><small>Recrues</small><span class="toks">${tokensHtml(p, true)}</span></span>
-      <span class="drow"><small>Harnais</small><span class="harn mini">${harnHtml(p)}</span><em>${p.slots < 8 ? `piste ${p.harn}/${need} → emplacement ${p.slots + 1}` : 'cordée au maximum'}</em></span>
+      <span class="drow"><small>Harnais</small><span class="harn mini">${harnHtml(p)}</span>${harnTrack(p)}<em>${p.slots < 8 ? `piste ${p.harn}/${need} → emplacement ${p.slots + 1}` : 'cordée au maximum'}</em></span>
       <span class="drow"><small>Camp de base</small><span>case <b>${p.camp}</b> · position ${p.pos}</span></span>
     </span>
     <span class="dmore">${open ? '◂ Fermer le plateau' : 'Plateau détaillé ▸'}</span></button>
@@ -342,7 +359,7 @@ function renderLobby() {
       <div class="opt"><h3>Solo contre des bots</h3><label>Nombre de bots<select id="lbots"><option>1</option><option selected>2</option><option>3</option></select></label><button class="btn" data-a="solo">Jouer</button>${saved ? `<button class="ghost" data-a="resume">Reprendre la partie (manche ${saved.round})</button>` : ''}</div>
       <div class="opt"><h3>Créer une partie en ligne</h3><p class="sub">Tes co-auteurs rejoignent avec un code. Les places vides peuvent être des bots.</p>${STANDALONE ? '<button class="btn" data-a="host">Créer</button>' : `<p class="sub">Le jeu en ligne marche depuis la page publique : <a href="${ONLINE_URL}" target="_blank" rel="noopener">${ONLINE_URL.replace('https://', '')}</a></p>`}</div>
       <div class="opt"><h3>Rejoindre</h3>${STANDALONE ? `<label>Code<input id="lcode" maxlength="5" value="${esc(INVITE)}" placeholder="ABCDE"></label><button class="btn" data-a="join">Rejoindre</button>` : `<p class="sub">Depuis la page publique, avec le code de l’hôte.</p>`}</div>
-    </div></section>`;
+    </div></section>${statsHtml()}`;
 }
 function renderPlayers() {
   return `<div class="plist">${G.players.map((p, i) => {
@@ -369,29 +386,38 @@ function tokensHtml(p, mini) {
   const toks = p.tokens.map((t, i) => `<span class="rtok${i === nx ? ' nx' : ''}" title="Recrue ${i + 1} : ${FACEN[t.f[t.i]]}${i === nx ? ' (la prochaine activation Recrues la tourne : ' + FACEN[t.f[t.i + 1]] + ')' : ''}">${t.f.map((f, k) => `<i class="rf ${f === '-' ? 'n' : f}${k === t.i ? ' cur' : ''}">${FACE[f]}</i>`).join('')}</span>`).join('');
   return `<span class="rsum"><b>${nA}</b> Grimpeur${nA > 1 ? 's' : ''} + <b class="rS">${nS}</b> Sherpa${nS > 1 ? 's' : ''} piochés à chaque manche</span><span class="rtoks${mini ? ' mini' : ''}">${toks}</span>`;
 }
+/* piste de harnais en cours : carré vert = position du pion, dernière case = emplacement débloqué */
+function harnTrack(p) {
+  if (p.slots >= 8) return '';
+  const need = E.harnNeed(p); let o = '';
+  for (let k = 1; k <= need; k++) o += `<span class="${k < p.harn ? 'done' : ''}${k === p.harn ? ' here' : ''}${k === need ? ' goal' : ''}" title="${k === p.harn ? 'Ton pion est ici' : k === need ? 'Débloque l’emplacement ' + (p.slots + 1) : 'Case ' + k}">${k === need ? '🔓' : k}</span>`;
+  return `<span class="htrack">${o}</span>`;
+}
 function harnHtml(p) {
-  return [1, 2, 3, 4, 5, 6, 7, 8].map(k => `<span class="${k <= p.slots ? 'open' : 'lock'}${k === p.slots ? ' here' : ''}${k === p.slots + 1 ? ' next' : ''}" title="${k === p.slots ? 'Tu es ici : ' + k + ' emplacements de cordée' : k === p.slots + 1 ? 'Prochain emplacement' : 'Emplacement ' + k}">${k}</span>`).join('');
+  return [1, 2, 3, 4, 5, 6, 7, 8].map(k => `<span class="${k <= p.slots ? 'open' : 'lock'}${k === p.slots + 1 ? ' next' : ''}" title="${k === p.slots ? 'Tu es ici : ' + k + ' emplacements de cordée' : k === p.slots + 1 ? 'Prochain emplacement' : 'Emplacement ' + k}">${k}</span>`).join('');
 }
 function boardHtml(p) {
   const h = E.HEROES[p.hero], ht = h.tiles[p.lvl];
-  const need = (p.slots + 1) + (p.hero === 'kim' ? 1 : 0);
+  const need = E.harnNeed(p);
   const mine = p === me();
   const pw = w => `<div class="pw ${p.power === w ? 'on' : p.power ? 'off' : p.can[w] ? 'can' : ''}"><b>${w}</b> <span>${esc(h[w])}</span><small>Condition : ${esc(h[w + 'c'])}</small>${mine && !p.power && p.can[w] ? `<button class="btn sm" data-a="power" data-w="${w}">Choisir ${w}</button>` : ''}</div>`;
   return `<section class="panel board"><div class="bh"><div><h2>${mine ? '' : esc(p.name) + ' · '}${h.name} <span class="sub">${h.title}</span></h2><p class="sub">${esc(h.base)}</p></div><div class="gold">${p.gold}<small>or</small></div></div>
     <div class="pws">${pw('A')}${pw('B')}</div>
     <div class="tracks">
       <div><h3>Recrues</h3><div class="toks">${tokensHtml(p)}</div></div>
-      <div><h3>Héros</h3><p>Niveau ${p.lvl + 1}/8 · valeur ${ht.v} · expérience ${p.expN % 2}/2</p></div>
-      <div><h3>Harnais</h3><div class="harn">${harnHtml(p)}</div><p class="sub">${p.slots < 8 ? `Piste : ${p.harn}/${need} pour ouvrir l’emplacement ${p.slots + 1}` : 'Cordée au maximum'}</p></div>
+      <div><h3>Héros</h3><p>Niveau ${p.lvl + 1}/8 · valeur ${ht.v} · expérience ${p.expN % 2}/2</p><button class="ghost sm" data-a="herotiles" data-i="${p.id}">Voir les tuiles du héros</button></div>
+      <div><h3>Harnais</h3><div class="harn">${harnHtml(p)}</div>${harnTrack(p)}<p class="sub">${p.slots < 8 ? `Piste : ${p.harn}/${need} pour ouvrir l’emplacement ${p.slots + 1}` : 'Cordée au maximum'}</p></div>
       <div><h3>Camp de base</h3><p>Case ${p.camp}</p></div>
     </div></section>`;
 }
 function renderMain() {
   const p = me(); if (!p) return '<section class="panel"><p>Tu es spectateur de cette partie.</p></section>';
   if (G.over) {
+    recordStats(); const hs = loadStats().h[p.hero];
     const w = G.winners.map(i => G.players[i].name).join(' et ');
     return `<section class="panel win"><h1>${esc(w)} ${G.winners.length > 1 ? 'partagent la victoire' : 'atteint le sommet'} !</h1>
       <p>Classement final : ${G.players.slice().sort((a, b) => b.pos - a.pos || b.camp - a.camp || b.gold - a.gold).map(q => `${esc(q.name)} (${q.pos}, camp ${q.camp}, ${q.gold} or)`).join(' · ')}</p>
+      ${hs ? `<p class="sub">Avec ${E.HEROES[p.hero].name} : ${hs.n} partie${hs.n > 1 ? 's' : ''}, ${hs.w} victoire${hs.w > 1 ? 's' : ''}${myRank(p) === 1 && hs.w === 1 ? ', ta première avec ce personnage !' : '.'}</p>` : ''}
       <div class="row">${NET.mode !== 'guest' ? '<button class="btn" data-a="again">Nouvelle partie</button>' : ''}<button class="ghost" data-a="feedback">Donner un avis</button></div></section>${lastPanel(true)}${boardHtml(p)}`;
   }
   if (G.phase === 'assist' || G.phase === 'junko') {
@@ -420,12 +446,12 @@ function renderMain() {
   return `${lastPanel(G.last && ui.lastOpen && ui.lastOpen[G.last.round] != null ? ui.lastOpen[G.last.round] : ui.revealSeen !== (G.last && G.last.round))}
   <section class="panel act${lock ? ' locked' : ''}"><div class="bh"><h2>Ta cordée <span class="sub">${p.cord.filter(Boolean).length}/${slots} alpinistes</span></h2><div class="climb"><b>${pos}</b><small>camp ${p.camp} + ${sum}</small></div></div>
     <div class="scroll cordbox" id="cordbox">${cordSvg(p, p.cord, size, { slots, sel: ui.sel, tileAttr: i => `data-a="csel" data-i="${i}" ${lock ? '' : `data-dt="c:${i}"`} tabindex="0"`, slotAttr: i => `data-a="noop" data-slot="${i}"`, linkAttr: l => `data-a="pp" data-k="${l.key}" tabindex="0"` })}</div>
-    <div class="row tools">${ui.sel != null && p.cord[ui.sel] ? `<button class="ghost sm" data-a="rot" data-d="-1" title="Touche A">⟲ Pivoter <kbd>A</kbd></button><button class="ghost sm" data-a="rot" data-d="1" title="Touche E">⟳ Pivoter <kbd>E</kbd></button><button class="ghost sm" data-a="rm">Retirer</button>` : `<span class="sub">Glisse une tuile de ta main sur l’emplacement de ton choix (ou touche-la pour la poser au premier emplacement libre de sa forme). Les tuiles de la main tournent de 60° (boutons ⟲ ⟳, ou <kbd>A</kbd> / <kbd>E</kbd> en la survolant ou en la tenant) : pointe en haut ↔ pointe en bas. Glisse une tuile hors de la cordée pour la retirer. Un emplacement vide coupe la cordée.</span>`}</div>
+    <div class="row tools">${ui.sel != null && p.cord[ui.sel] ? `<button class="ghost sm" data-a="rot" data-d="-1" title="Touche A">⟲ Pivoter <kbd>A</kbd></button><button class="ghost sm" data-a="rot" data-d="1" title="Touche E">⟳ Pivoter <kbd>E</kbd></button><button class="ghost sm" data-a="rm">Retirer</button>` : `<span></span>`}</div>
     <div class="prev"><div><h3>Activations</h3><div class="chips">${act.length ? act.map(c => `<span class="chip on" style="--c:${COL[c]}" title="${esc(skTip(c))}">${E.SKN[c]}</span>`).join('') : '<span class="sub">Aucune connexion de même couleur.</span>'}</div></div>
       <div><h3>Risque</h3><p class="sub">${zones.length ? `Zones d’avalanche atteintes : ${zones.join(', ')}. Un dé par zone.` : 'Aucune zone d’avalanche.'}</p></div></div>
-    <h3>Ta main <span class="sub">${inHand.length} alpiniste${inHand.length > 1 ? 's' : ''} hors cordée (défaussés à la fin de la manche, sauf le héros)</span></h3>
+    <h3>Ta main <span class="sub">${inHand.length}</span></h3>
     <div class="hand" id="handbox">${inHand.map((t, j) => { const o = hOri(t); return `<div class="hcell${ui.deal === G.round ? ' deal' : ''}" style="--d:${j * 90}ms">${handTile(t, size * 0.86, `data-a="add" data-t="${t}" ${lock ? '' : `data-dt="h:${t}"`} tabindex="0" role="button" title="Glisse sur un emplacement, ou touche pour poser au premier emplacement libre"`, false, o.r, o.par)}${lock ? '' : `<div class="hrot"><button class="ghost xs" data-a="hrot" data-t="${t}" data-d="-1" title="Tourner de 60° (touche A)">⟲</button><span>${o.par ? 'pointe en bas' : 'pointe en haut'}</span><button class="ghost xs" data-a="hrot" data-t="${t}" data-d="1" title="Tourner de 60° (touche E)">⟳</button></div>`}</div>`; }).join('') || '<span class="sub">Main vide.</span>'}</div>
-    <div class="row buy">${E.SK.filter(c => c !== 'as').map(c => `<button class="chip" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="buy" data-c="${c}" ${p.gold >= E.buyCost(p) && !lock ? '' : 'disabled'}>${E.SKN[c]}</button>`).join('')}<span class="sub">Acheter : ${E.buyCost(p)} or</span></div>
+    <div class="row buy">${E.SK.filter(c => c !== 'as').map(c => `<button class="chip" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="buy" data-c="${c}" ${p.gold >= E.buyCost(p) ? '' : 'disabled'}>${E.SKN[c]}</button>`).join('')}<span class="sub">Acheter : ${E.buyCost(p)} or</span></div>
     ${alex && !p.paidAlex ? `<div class="row"><button class="ghost sm" data-a="alex" ${p.gold >= 1 && !lock ? '' : 'disabled'}>Payer 1 or à ${esc(alex.name)} (Alex) : +1 emplacement ce tour</button></div>` : ''}
     <div class="row end">${lock ? `<span class="okmsg">Cordée validée. En attente des autres…</span><button class="ghost" data-a="unready">Modifier</button>` : `${G.undo && G.undo[NET.myPid] ? `<button class="ghost" data-a="undo" title="Annule ton dernier coup de cette manche (Ctrl+Z)">↶ Annuler le dernier coup</button>` : ''}<button class="btn big" data-a="ready">Valider ma cordée</button>`}</div>
   </section>${boardHtml(p)}`;
@@ -443,10 +469,14 @@ function ctxText() {
 }
 /* ---------- feuilles (règles, avis, menu) ---------- */
 function renderSheet() {
-  const el = $('#sheet'); if (!ui.sheet) { el.hidden = true; el.innerHTML = ''; return; }
+  const el = $('#sheet'); if (!ui.sheet) { el.hidden = true; el.innerHTML = ''; el.dataset.k = ''; return; }
+  /* un formulaire déjà ouvert n'est pas reconstruit (sinon le texte en cours de frappe est perdu) */
+  if (ui.sheet === 'feedback' && el.dataset.k === 'feedback' && !el.hidden) return; el.dataset.k = ui.sheet;
   el.hidden = false; let body = '';
   if (ui.sheet === 'rules') body = RULES_HTML();
   else if (ui.sheet === 'colors') body = `<h2>Aide de jeu : les couleurs</h2><p class="sub">Deux alpinistes voisins dont les côtés qui se touchent ont la même couleur forment une connexion : la couleur s’active. Un emplacement vide coupe la cordée.</p><div class="cbig">${colorsHtml(true)}</div><p>À tout moment de la préparation : <b>2 or = 1 activation</b> de la couleur de ton choix.</p>`;
+  else if (ui.sheet === 'herotiles') { const q = G && G.players[ui.heroOf != null ? ui.heroOf : NET.myPid]; if (q) { const h = E.HEROES[q.hero];
+    body = `<h2>${h.name} : tuiles du héros</h2><p class="sub">Une activation Expérience sur deux fait passer au niveau suivant.</p><div class="htl">${h.tiles.map((t, k) => `<div class="htt${k === q.lvl ? ' cur' : k < q.lvl ? ' past' : ''}"><svg viewBox="-3 -3 96 84" width="96" height="84">${DEFS}${tileSvg('H:' + q.hero, 0, 0, 90, 0, { hl: k })}</svg><small>Niveau ${k + 1}${k === q.lvl ? ' · actuel' : ''}</small></div>`).join('')}</div>`; } }
   else if (ui.sheet === 'feedback') {
     const pre = new URLSearchParams({ usp: 'pp_url' }); pre.set(FORM.e.jeu, 'Summit'); pre.set(FORM.e.version, E.VERSION); pre.set(FORM.e.pseudo, myName()); pre.set(FORM.e.type, 'Interface'); pre.set(FORM.e.contexte, ctxText().slice(0, 1500));
     body = `<h2>Donner un avis</h2>
@@ -530,6 +560,7 @@ const actions = {
   rm() { const cord = myCord(), c = cord[ui.sel]; if (c) setHOri(c.t, { par: ui.sel % 2, r: c.r }); cord[ui.sel] = null; ui.sel = null; pushCord(trimC(cord), {}); },
   hrot(d) { const t = /^H:/.test(d.t) ? d.t : +d.t, dir = +d.d || 1, o = hOri(t); turn60(o, dir); setHOri(t, o); ui.anim = { sel: `#handbox [data-dt="h:${t}"] g.tile`, from: dir > 0 ? -60 : 60 }; render(); },
   colors() { ui.sheet = 'colors'; renderSheet(); },
+  herotiles(d) { ui.heroOf = d && d.i != null ? +d.i : null; ui.sheet = 'herotiles'; renderSheet(); },
   reload() { location.reload(); },
   skipreveal() { SEQ.skip = true; },
   pp(d) { if (me().ready) return; ui.ppKey = d.k; ui.sheet = 'pp'; renderSheet(); },
@@ -640,7 +671,7 @@ function slotAt(d, x) {
   const svg = $('#cordbox .cordsvg'); if (!svg) return null;
   const s = +svg.dataset.s, n = E.slotsOf(me()), rx = x - svg.getBoundingClientRect().left - 4;
   let best = null, bd = 1e9;
-  for (let i = 0; i < n; i++) { if (i % 2 !== d.par) continue; const cx = i * s / 2 + s / 2, dd = Math.abs(cx - rx); if (dd < bd) { bd = dd; best = i; } }
+  for (let i = 0; i < n; i++) { const cx = i * s / 2 + s / 2, dd = Math.abs(cx - rx) - (i % 2 === d.par ? s * 0.12 : 0); if (dd < bd) { bd = dd; best = i; } }
   return best;
 }
 function showTarget(k) {
@@ -661,13 +692,14 @@ function dragEnd(e, drop) {
   const tgt = dropTarget(e.clientX, e.clientY), cord = myCord(), src = d.src[0] === 'c' ? +d.src.slice(2) : -1;
   if (tgt !== 'cord') { if (src >= 0) { setHOri(d.id, d); cord[src] = null; ui.sel = null; pushCord(trimC(cord), {}); } else { setHOri(d.id, d); render(); } return; } /* hors de la cordée : retirée */
   const k = slotAt(d, e.clientX); if (k == null) return;
+  if (k % 2 !== d.par) turn60(d, 1); /* autre forme d'emplacement : la tuile tourne d'elle-même */
   if (k === src && cord[src].r === d.r) return;
   const occ = cord[k] && k !== src ? cord[k] : null;
   if (src >= 0) cord[src] = null;
   while (cord.length <= k) cord.push(null);
   cord[k] = { t: d.id, r: d.r };
   /* emplacement occupé : l'occupant prend la place libérée si elle a sa forme, sinon il retourne dans la main */
-  if (occ && src >= 0 && src % 2 === k % 2) cord[src] = occ; else if (occ) setHOri(occ.t, { par: k % 2, r: occ.r });
+  if (occ && src >= 0) { const o = { par: k % 2, r: occ.r }; if (src % 2 !== k % 2) turn60(o, 1); cord[src] = { t: occ.t, r: o.r }; } else if (occ) setHOri(occ.t, { par: k % 2, r: occ.r });
   ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(trimC(cord), {});
 }
 document.addEventListener('pointerdown', e => {
