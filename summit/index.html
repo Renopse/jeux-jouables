@@ -109,6 +109,35 @@ body.dropout .dghost{opacity:.5;filter:grayscale(.6) drop-shadow(0 8px 14px #000
 .btn,.ghost,.chip{transition:background .15s,border-color .15s,transform .1s}.btn:active,.ghost:active,.chip:active{transform:translateY(1px)}
 .tools .ghost{display:inline-flex;gap:6px;align-items:center}
 .hand{gap:6px 14px}
+/* main : cellule tuile + boutons de rotation 60° */
+.hcell{display:flex;flex-direction:column;align-items:center;gap:2px}
+.hrot{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--mut)}.hrot .xs{min-height:32px;min-width:36px;padding:0 6px;font-size:17px;line-height:1}
+.hcell.deal{animation:deal .5s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:var(--d)}
+@keyframes deal{from{transform:translate(120px,-140px) rotate(-25deg) scale(.3);opacity:0}}
+/* aide des couleurs */
+.dcol{margin-top:8px;gap:6px}.cgrid{display:grid;grid-template-columns:1fr;gap:3px}
+.crow{display:flex;align-items:center;gap:6px;font-size:13px}.crow b{font-weight:600;min-width:74px}.crow em{font-style:normal;color:var(--mut);font-size:12px}
+.sw{width:16px;height:16px;border-radius:4px;flex:none;border:1px solid #0003;display:inline-block}.sw-w{background:#fff}
+.cbig{display:flex;flex-direction:column;gap:10px;margin:12px 0}.cbig .crow{font-size:16px;align-items:flex-start}.cbig .sw{width:30px;height:30px;border-radius:7px}.cbig .crow b{min-width:110px;font-size:17px}
+@media(max-width:1099px){#dock{display:flex;gap:6px;align-items:stretch}#dock>.dk:first-child{flex:1}.dcol{margin-top:0;width:auto;flex:none}.dcol .cgrid{display:none}.dcol .dh span{display:none}}
+/* séquence de fin de manche */
+#reveal{position:fixed;inset:0;z-index:35;display:grid;place-items:center;background:#0b131bcc;animation:fadein .2s}
+#reveal.out{opacity:0;transition:opacity .25s}@keyframes fadein{from{opacity:0}}
+.rv{background:var(--card);border-radius:16px;padding:16px;width:min(760px,94vw);max-height:90vh;overflow:auto;box-shadow:0 20px 60px #0008}
+.rvh{display:flex;justify-content:space-between;align-items:center;gap:8px}.rvc{overflow-x:auto;background:light-dark(#e6eef3,#0d1821);border-radius:12px;padding:10px;margin:8px 0}
+.rvl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow:auto}
+.rvl li{animation:popin .35s cubic-bezier(.2,.9,.3,1.3) both;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rvl .chip{min-height:30px;padding:2px 10px;font-size:14px}
+.rvl .cp,.rvl .ex{color:var(--mut)}.rvl .up{font-size:18px;margin-top:4px}.rvl .av{font-size:16px}
+@keyframes popin{from{transform:translateY(8px) scale(.9);opacity:0}}
+.lk{transition:opacity .2s}.lk.dim{opacity:.25}.lk.hit circle{animation:hit .7s ease-out}.lk.hit{transform-box:fill-box;transform-origin:center;animation:hitg .7s ease-out}
+@keyframes hitg{0%{transform:scale(1)}35%{transform:scale(1.9)}100%{transform:scale(1)}}
+@keyframes hit{0%{stroke:#ffd166;stroke-width:2.5}40%{stroke:#ffd166;stroke-width:8}100%{stroke-width:2.5}}
+.plus{font-size:18px;paint-order:stroke;stroke:#fff;stroke-width:3px;animation:plusup 1.6s ease-out forwards}
+@keyframes plusup{from{opacity:0;transform:translateY(8px)}20%{opacity:1}to{opacity:0;transform:translateY(-14px)}}
+.coinfly{position:fixed;left:0;top:0;z-index:45;pointer-events:none;display:flex;align-items:center;gap:4px;font:800 20px 'Barlow Condensed';color:#c99a2e;text-shadow:0 1px 0 #fff,0 0 6px #fff}
+.coinfly i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#f0b429 55%,#b8860b);box-shadow:0 2px 6px #0005}
+/* nouvelle version */
+.upd{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;background:#15212b;color:#fff;padding:8px 10px 8px 16px;border-radius:12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px #0006}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#15212b;color:#fff;padding:10px 18px;border-radius:10px;z-index:30;max-width:92vw}
 </style>
 <div id="app"></div>
@@ -116,7 +145,7 @@ body.dropout .dghost{opacity:.5;filter:grayscale(.6) drop-shadow(0 8px 14px #000
 <script>/* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.5';
+const VERSION = 'v1.6';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -607,6 +636,11 @@ const SKD = { re: 'Tournez votre jeton Recrue le plus à gauche qui n’est pas 
   rl: 'Avancez votre camp de base de 1.', sp: 'Gagnez 1 or.', as: 'Copiez une couleur activée ce tour par un de vos voisins.',
   po: 'Vaut n’importe quelle couleur.', w: 'Ne s’active jamais.' };
 const skTip = c => (E.SKN[c] || c) + (SKD[c] ? ' : ' + SKD[c] : '');
+/* effet en quelques mots (aide de jeu du volet gauche) */
+const SKS = { re: 'recrue suivante', ex: 'expérience +1', sh: 'pioche un Sherpa', ha: 'harnais +1', rl: 'camp de base +1', sp: '+1 or', as: 'copie un voisin', po: 'vaut toute couleur', w: 'ne s’active pas' };
+function colorsHtml(big) {
+  return ['re', 'ex', 'sh', 'ha', 'rl', 'sp', 'as', 'po', 'w'].map(c => `<span class="crow"><i class="sw sw-${c}" style="background:${c === 'po' ? 'linear-gradient(135deg,#8e44ad,#1e6fd9,#4cc9d9,#8d979d,#f26b1d)' : COL[c]}"></i><b>${E.SKN[c]}</b>${big ? `<span>${esc(SKD[c])}</span>` : `<em>${SKS[c]}</em>`}</span>`).join('');
+}
 const FORM = { action: 'https://docs.google.com/forms/d/e/1FAIpQLSefkUPeCIZba-5x42CTYerjVR5bwCQd6EMdini0qW-qYxzghA/formResponse',
   view: 'https://docs.google.com/forms/d/e/1FAIpQLSefkUPeCIZba-5x42CTYerjVR5bwCQd6EMdini0qW-qYxzghA/viewform',
   e: { jeu: 'entry.1920235885', version: 'entry.157449768', pseudo: 'entry.819056228', type: 'entry.863097991', commentaire: 'entry.1290281517', contexte: 'entry.822375313' },
@@ -670,7 +704,7 @@ async function sendGame() {
 }
 function changed() { recordRound(); save(); scheduleBots(); broadcast(); render(); if (G && G.over) sendGame(); }
 function scheduleBots() {
-  if (!G || G.over || NET.mode === 'guest' || botTimer) return;
+  if (!G || G.over || NET.mode === 'guest' || botTimer || SEQ.busy) return;
   if (G.phase !== 'plan' || !G.players.some(p => !p.human && !p.ready)) return;
   const my = gen;
   botTimer = setTimeout(() => { botTimer = null; if (my !== gen || !G || G.over) return; E.runBots(G); changed(); }, 600);
@@ -684,7 +718,7 @@ function newSolo(nBots, hero, name) {
   const specs = [{ name: cleanName(name || 'Toi'), human: true, hero }];
   for (let i = 0; i < nBots; i++) specs.push({ name: BOTN[i], human: false });
   G = E.newState(specs, (Math.random() * 2 ** 32) >>> 0);
-  ui = { sel: null, sheet: null, revealSeen: 0, assist: [] }; changed();
+  ui = { sel: null, sheet: null, revealSeen: 0, assist: [] }; SEQ.played = 0; changed(); dealAnim();
 }
 
 /* ---------- réseau (PeerJS, comme Roll 50) ---------- */
@@ -745,7 +779,7 @@ function hostStart() {
   if (humans.length + bots.length < 2) { toast('Il faut au moins deux joueurs : ajoute un bot ou attends tes co-auteurs.'); return; }
   gen++; G = E.newState(humans.concat(bots), (Math.random() * 2 ** 32) >>> 0);
   G.players.forEach((p, i) => { if (humans[i]) p.token = humans[i].token; });
-  ui.revealSeen = 0; changed();
+  ui.revealSeen = 0; SEQ.played = 0; changed(); dealAnim();
 }
 function replaceByBot(pid) {
   if (NET.mode !== 'host' || !G) return; const p = G.players[pid]; if (!p || !p.human || pid === NET.myPid) return;
@@ -762,7 +796,7 @@ async function joinGame(name, code, hero) {
 function guestMsg(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'lobby') { NET.lobby = m.lobby || []; NET.bots = m.bots | 0; render(); }
-  else if (m.t === 'state') { G = m.G; NET.myPid = m.you | 0; render(); }
+  else if (m.t === 'state') { const first = !G; G = m.G; NET.myPid = m.you | 0; if (first || SEQ.played == null) SEQ.played = G.last ? G.last.round : 0; render(); }
   else if (m.t === 'err') { toast(String(m.msg || 'Coup refusé.')); render(); }
 }
 
@@ -812,7 +846,7 @@ function cordSvg(p, cord, s, opts) {
     else if (!cord[l.b]) { const P = triPts(l.a, s, 0); x = (P[1][0] + P[2][0]) / 2 + 6; y = (P[1][1] + P[2][1]) / 2; }
     else { const P = triPts(l.b, s, 0); x = (P[0][0] + P[1][0]) / 2; y = (P[0][1] + P[1][1]) / 2; }
     const r = Math.max(7, s * 0.1);
-    if (l.col) out += `<g ${opts.linkAttr && l.need ? opts.linkAttr(l) : ''}><title>${esc('Activée — ' + skTip(l.col))}</title><circle cx="${x}" cy="${y}" r="${r}" fill="${COL[l.col]}" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + r * .38}" class="bt" font-size="${r * 1.05}" fill="${l.col === 'sh' ? '#0a3940' : '#fff'}">${ABR[l.col]}</text></g>`;
+    if (l.col) out += `<g class="lk" data-lk="${L.indexOf(l)}" ${opts.linkAttr && l.need ? opts.linkAttr(l) : ''}><title>${esc('Activée — ' + skTip(l.col))}</title><circle cx="${x}" cy="${y}" r="${r}" fill="${COL[l.col]}" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + r * .38}" class="bt" font-size="${r * 1.05}" fill="${l.col === 'sh' ? '#0a3940' : '#fff'}">${ABR[l.col]}</text></g>`;
     else if (l.need) out += `<g ${opts.linkAttr ? opts.linkAttr(l) : ''} class="need"><title>Connexion polyvalente : touche pour choisir la couleur</title><circle cx="${x}" cy="${y}" r="${r * 1.15}" fill="url(#poly)" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + r * .4}" class="bt" font-size="${r * 1.1}" fill="#fff">?</text></g>`;
   }
   return out + '</svg>';
@@ -821,16 +855,20 @@ function cordSvg(p, cord, s, opts) {
 function handTile(id, s, attr, sel, r, par) { par = par || 0; const w = s + 6, h = s * S3 + 6; return `<svg viewBox="-3 -3 ${w} ${h}" width="${w}" height="${h}" class="htile" ${attr || ''}>${DEFS}${tileSvg(id, par, r || 0, s, -par * s / 2, { sel })}</svg>`; }
 /* animation de rotation : la tuile part de son ancienne orientation et tourne de 120° */
 function spin(g, from) { if (!g || !g.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return; g.style.transformOrigin = `${g.dataset.cx}px ${g.dataset.cy}px`; g.animate([{ transform: `rotate(${from}deg)` }, { transform: 'rotate(0deg)' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
-function runAnim() { const a = ui.anim; if (!a) return; ui.anim = null; spin(document.querySelector(`#cordbox g.tile[data-i="${a.i}"]`), a.from); }
+function runAnim() { const a = ui.anim; if (!a) return; ui.anim = null; spin(document.querySelector(a.sel || `#cordbox g.tile[data-i="${a.i}"]`), a.from); }
 /* sens : +1 horaire (touche E), -1 antihoraire (touche A) */
 const turnR = (r, dir) => (r + (dir > 0 ? 2 : 1)) % 3;
+/* orientation d'une tuile en main : par 0 = pointe en haut, 1 = pointe en bas ; r = rotation */
+function hOri(t) { ui.hOri = ui.hOri || {}; return ui.hOri[String(t)] || { par: 0, r: 0 }; }
+function setHOri(t, o) { ui.hOri = ui.hOri || {}; ui.hOri[String(t)] = { par: o.par, r: o.r }; }
 
 /* ---------- montagne ---------- */
 const ZC = ['#d63b2f', '#2f80d6', '#1b1b1b', '#7b3fc4'];
+const MNT = { pts: null };
 function mountainSvg() {
   const nar = window.innerWidth < 640, W = nar ? 560 : 900, H = nar ? 300 : 250, pts = [];
   for (let k = 0; k <= 45; k++) { const t = k / 45; const x = 26 + t * (W - 90); const y = H - 34 - t * (H - 96) - Math.sin(k * 1.7) * 9 * (1 - t * .3) - (k === 45 ? 10 : 0); pts.push([x, y]); }
-  const f = p => p.map(n => n.toFixed(1)).join(','), ridge = pts.map(f).join(' ');
+  MNT.pts = pts; const f = p => p.map(n => n.toFixed(1)).join(','), ridge = pts.map(f).join(' ');
   const snow = pts.slice(24).map(f).join(' ') + ' ' + pts.slice(24).reverse().map((p, j) => f([p[0] + 6, p[1] + 18 + (j % 3) * 7])).join(' ');
   let s = `<svg viewBox="0 0 ${W} ${H}" class="mnt" role="img" aria-label="La montagne Eiger, cases 0 à 45">
   <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
@@ -847,7 +885,7 @@ function mountainSvg() {
   if (G) G.players.forEach((p, i) => {
     const [cx, cy] = pts[p.camp], ox = i * 5 - 8; s += `<g><line x1="${cx + ox}" y1="${cy}" x2="${cx + ox}" y2="${cy - 24}" stroke="#fff" stroke-width="1.5"/><polygon points="${cx + ox},${cy - 24} ${cx + ox + 13},${cy - 20} ${cx + ox},${cy - 16}" fill="${PC[i]}" stroke="#fff" stroke-width=".8"/></g>`;
     const pos = G.phase === 'plan' && G.last ? G.last.P[p.id].pos : p.pos; const [x, y] = pts[pos];
-    s += `<g><circle cx="${x}" cy="${y - 4 - i * 17}" r="${nar ? 10 : 9}" fill="${PC[i]}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y + 1 - i * 17}" class="bt" font-size="12" fill="#fff">${esc(p.name[0])}</text></g>`;
+    s += `<g class="pawn" data-pid="${i}"><circle cx="${x}" cy="${y - 4 - i * 17}" r="${nar ? 10 : 9}" fill="${PC[i]}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y + 1 - i * 17}" class="bt" font-size="12" fill="#fff">${esc(p.name[0])}</text></g>`;
   });
   return s + '</svg>';
 }
@@ -882,7 +920,8 @@ function renderDock() {
       <span class="drow"><small>Harnais</small><span class="harn mini">${[1, 2, 3, 4, 5, 6, 7, 8].map(k => `<span class="${k <= p.slots ? 'open' : 'lock'}${k === p.slots + 1 ? ' next' : ''}">${k}</span>`).join('')}</span><em>${p.slots < 8 ? `piste ${p.harn}/${need} → emplacement ${p.slots + 1}` : 'cordée au maximum'}</em></span>
       <span class="drow"><small>Camp de base</small><span>case <b>${p.camp}</b> · position ${p.pos}</span></span>
     </span>
-    <span class="dmore">${open ? '◂ Fermer le plateau' : 'Plateau détaillé ▸'}</span></button>`;
+    <span class="dmore">${open ? '◂ Fermer le plateau' : 'Plateau détaillé ▸'}</span></button>
+    <button class="dk dcol" data-a="colors" title="Agrandir l’aide des couleurs"><span class="dh"><b>Couleurs</b><span>agrandir ⤢</span></span><span class="cgrid">${colorsHtml(false)}</span></button>`;
   const q = ui.drawer != null && G.players[ui.drawer];
   if (!q) { dr.hidden = true; dr.innerHTML = ''; ui.drawer = null; return; }
   dr.hidden = false;
@@ -890,14 +929,14 @@ function renderDock() {
 }
 function render() {
   $('#tb').innerHTML = `${G ? `<span class="pill">Manche ${G.round}</span>` : ''}<button class="ghost sm" data-a="rules">Règles</button><button class="ghost sm" data-a="feedback">Avis</button>${G ? `<button class="ghost sm" data-a="menu">Menu</button>` : ''}`;
-  $('#mnt').innerHTML = mountainSvg();
+  if (!SEQ.climbing) $('#mnt').innerHTML = mountainSvg();
   renderDock();
   if (!G) { $('#players').innerHTML = ''; $('#main').innerHTML = renderLobby(); $('#logbox').innerHTML = ''; $('#side').innerHTML = renderClaude(); renderSheet(); return; }
   $('#players').innerHTML = renderPlayers();
   $('#main').innerHTML = renderMain();
   $('#logbox').innerHTML = `<section class="panel"><h2>Journal</h2><ol class="log">${G.log.slice(0, 40).map(l => `<li class="${l.cls}">${l.pid != null ? `<i style="background:${PC[l.pid]}"></i>` : ''}${esc(l.text)}</li>`).join('')}</ol></section>`;
   $('#side').innerHTML = renderClaude();
-  renderSheet(); runAnim();
+  renderSheet(); runAnim(); maybeReveal();
 }
 function renderLobby() {
   const nm = esc(myName());
@@ -989,11 +1028,11 @@ function renderMain() {
   return `${lastPanel(ui.revealSeen !== (G.last && G.last.round))}
   <section class="panel act${lock ? ' locked' : ''}"><div class="bh"><h2>Ta cordée <span class="sub">${p.cord.filter(Boolean).length}/${slots} alpinistes</span></h2><div class="climb"><b>${pos}</b><small>camp ${p.camp} + ${sum}</small></div></div>
     <div class="scroll cordbox" id="cordbox">${cordSvg(p, p.cord, size, { slots, sel: ui.sel, tileAttr: i => `data-a="csel" data-i="${i}" ${lock ? '' : `data-dt="c:${i}"`} tabindex="0"`, slotAttr: i => `data-a="noop" data-slot="${i}"`, linkAttr: l => `data-a="pp" data-k="${l.key}" tabindex="0"` })}</div>
-    <div class="row tools">${ui.sel != null && p.cord[ui.sel] ? `<button class="ghost sm" data-a="rot" data-d="-1" title="Touche A">⟲ Pivoter <kbd>A</kbd></button><button class="ghost sm" data-a="rot" data-d="1" title="Touche E">⟳ Pivoter <kbd>E</kbd></button><button class="ghost sm" data-a="rm">Retirer</button>` : `<span class="sub">Glisse une tuile de ta main sur l’emplacement de ton choix (ou touche-la pour la poser au premier emplacement libre). Pendant que tu la tiens, <kbd>A</kbd> / <kbd>E</kbd> la tournent de 60° : elle passe de pointe en haut à pointe en bas. Glisse une tuile hors de la cordée pour la retirer. Un emplacement vide coupe la cordée.</span>`}</div>
+    <div class="row tools">${ui.sel != null && p.cord[ui.sel] ? `<button class="ghost sm" data-a="rot" data-d="-1" title="Touche A">⟲ Pivoter <kbd>A</kbd></button><button class="ghost sm" data-a="rot" data-d="1" title="Touche E">⟳ Pivoter <kbd>E</kbd></button><button class="ghost sm" data-a="rm">Retirer</button>` : `<span class="sub">Glisse une tuile de ta main sur l’emplacement de ton choix (ou touche-la pour la poser au premier emplacement libre de sa forme). Les tuiles de la main tournent de 60° (boutons ⟲ ⟳, ou <kbd>A</kbd> / <kbd>E</kbd> en la survolant ou en la tenant) : pointe en haut ↔ pointe en bas. Glisse une tuile hors de la cordée pour la retirer. Un emplacement vide coupe la cordée.</span>`}</div>
     <div class="prev"><div><h3>Activations</h3><div class="chips">${act.length ? act.map(c => `<span class="chip on" style="--c:${COL[c]}" title="${esc(skTip(c))}">${E.SKN[c]}</span>`).join('') : '<span class="sub">Aucune connexion de même couleur.</span>'}</div></div>
       <div><h3>Risque</h3><p class="sub">${zones.length ? `Zones d’avalanche atteintes : ${zones.join(', ')}. Un dé par zone.` : 'Aucune zone d’avalanche.'}</p></div></div>
     <h3>Ta main <span class="sub">${inHand.length} alpiniste${inHand.length > 1 ? 's' : ''} hors cordée (défaussés à la fin de la manche, sauf le héros)</span></h3>
-    <div class="hand" id="handbox">${inHand.map(t => handTile(t, size * 0.86, `data-a="add" data-t="${t}" ${lock ? '' : `data-dt="h:${t}"`} tabindex="0" role="button"`)).join('') || '<span class="sub">Main vide.</span>'}</div>
+    <div class="hand" id="handbox">${inHand.map((t, j) => { const o = hOri(t); return `<div class="hcell${ui.deal === G.round ? ' deal' : ''}" style="--d:${j * 90}ms">${handTile(t, size * 0.86, `data-a="add" data-t="${t}" ${lock ? '' : `data-dt="h:${t}"`} tabindex="0" role="button" title="Glisse sur un emplacement, ou touche pour poser au premier emplacement libre"`, false, o.r, o.par)}${lock ? '' : `<div class="hrot"><button class="ghost xs" data-a="hrot" data-t="${t}" data-d="-1" title="Tourner de 60° (touche A)">⟲</button><span>${o.par ? 'pointe en bas' : 'pointe en haut'}</span><button class="ghost xs" data-a="hrot" data-t="${t}" data-d="1" title="Tourner de 60° (touche E)">⟳</button></div>`}</div>`; }).join('') || '<span class="sub">Main vide.</span>'}</div>
     <div class="row buy">${E.SK.filter(c => c !== 'as').map(c => `<button class="chip" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="buy" data-c="${c}" ${p.gold >= E.buyCost(p) && !lock ? '' : 'disabled'}>${E.SKN[c]}</button>`).join('')}<span class="sub">Acheter : ${E.buyCost(p)} or</span></div>
     ${alex && !p.paidAlex ? `<div class="row"><button class="ghost sm" data-a="alex" ${p.gold >= 1 && !lock ? '' : 'disabled'}>Payer 1 or à ${esc(alex.name)} (Alex) : +1 emplacement ce tour</button></div>` : ''}
     <div class="row end">${lock ? `<span class="okmsg">Cordée validée. En attente des autres…</span><button class="ghost" data-a="unready">Modifier</button>` : `<button class="btn big" data-a="ready">Valider ma cordée</button>`}</div>
@@ -1015,6 +1054,7 @@ function renderSheet() {
   const el = $('#sheet'); if (!ui.sheet) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false; let body = '';
   if (ui.sheet === 'rules') body = RULES_HTML();
+  else if (ui.sheet === 'colors') body = `<h2>Aide de jeu : les couleurs</h2><p class="sub">Deux alpinistes voisins dont les côtés qui se touchent ont la même couleur forment une connexion : la couleur s’active. Un emplacement vide coupe la cordée.</p><div class="cbig">${colorsHtml(true)}</div><p>À tout moment de la préparation : <b>2 or = 1 activation</b> de la couleur de ton choix.</p>`;
   else if (ui.sheet === 'feedback') {
     const pre = new URLSearchParams({ usp: 'pp_url' }); pre.set(FORM.e.jeu, 'Summit'); pre.set(FORM.e.version, E.VERSION); pre.set(FORM.e.pseudo, myName()); pre.set(FORM.e.type, 'Interface'); pre.set(FORM.e.contexte, ctxText().slice(0, 1500));
     body = `<h2>Donner un avis</h2>
@@ -1080,7 +1120,7 @@ const actions = {
   close() { ui.sheet = null; renderSheet(); },
   drawer(d) { const i = +d.i; ui.drawer = ui.drawer === i ? null : i; render(); },
   solo() { const n = $('#lname').value; setName(n); newSolo(+$('#lbots').value, $('#lhero').value || null, n); },
-  resume() { const s = loadSaved(); if (s) { gen++; NET.mode = 'solo'; NET.myPid = 0; G = s; ui.revealSeen = G.last ? G.last.round : 0; changed(); } },
+  resume() { const s = loadSaved(); if (s) { gen++; NET.mode = 'solo'; NET.myPid = 0; G = s; ui.revealSeen = G.last ? G.last.round : 0; SEQ.played = G.last ? G.last.round : 0; changed(); } },
   host() { const n = $('#lname').value; setName(n); hostGame(n, $('#lhero').value || null); },
   join() { const n = $('#lname').value, c = $('#lcode').value; if (!c.trim()) { toast('Entre le code de la partie.'); return; } setName(n); joinGame(n, c, $('#lhero').value || null); },
   hoststart() { NET.bots = +$('#nbots').value; hostStart(); },
@@ -1088,10 +1128,17 @@ const actions = {
   leave() { gen++; try { NET.peer && NET.peer.destroy && NET.peer.destroy(); } catch (e) {} NET.mode = 'solo'; NET.peer = null; G = null; ui.sheet = null; render(); },
   again() { ui.sheet = null; if (NET.mode === 'host') { hostStart(); return; } const p = me(); newSolo(G ? G.players.length - 1 : 2, p ? p.hero : null, p ? p.name : myName()); },
   tobot(d) { replaceByBot(+d.i); },
-  add(d) { const p = me(); if (p.ready) return; const t = /^H:/.test(d.t) ? d.t : +d.t; const cord = myCord(); let k = cord.findIndex(c => !c); if (k < 0) k = cord.length; if (k >= E.slotsOf(p)) { toast('Plus d’emplacement libre : retire un alpiniste ou débloque un harnais.'); return; } cord[k] = { t, r: 0 }; ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord); },
+  add(d) { const p = me(); if (p.ready) return; const t = /^H:/.test(d.t) ? d.t : +d.t; const o = hOri(t), cord = myCord(); let k = -1;
+    for (let i = o.par; i < E.slotsOf(p); i += 2) if (!cord[i]) { k = i; break; }
+    if (k < 0) { toast(cord.filter(Boolean).length >= E.slotsOf(p) ? 'Plus d’emplacement libre : retire un alpiniste ou débloque un harnais.' : `Plus d’emplacement libre ${o.par ? 'pointe en bas' : 'pointe en haut'} : tourne la tuile (A / E).`); return; }
+    while (cord.length <= k) cord.push(null); cord[k] = { t, r: o.r }; ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord); },
   csel(d) { if (me().ready) return; const i = +d.i; ui.sel = ui.sel === i ? null : i; render(); },
   rot(d) { const p = me(); if (!p || p.ready) return; const cord = myCord(), c = cord[ui.sel]; if (!c) return; const dir = d && d.d ? +d.d : 1; c.r = turnR(c.r, dir); ui.anim = { i: ui.sel, from: dir > 0 ? -120 : 120 }; pushCord(cord, {}); },
-  rm() { const cord = myCord(); cord[ui.sel] = null; ui.sel = null; pushCord(trimC(cord), {}); },
+  rm() { const cord = myCord(), c = cord[ui.sel]; if (c) setHOri(c.t, { par: ui.sel % 2, r: c.r }); cord[ui.sel] = null; ui.sel = null; pushCord(trimC(cord), {}); },
+  hrot(d) { const t = /^H:/.test(d.t) ? d.t : +d.t, dir = +d.d || 1, o = hOri(t); turn60(o, dir); setHOri(t, o); ui.anim = { sel: `#handbox [data-dt="h:${t}"] g.tile`, from: dir > 0 ? -60 : 60 }; render(); },
+  colors() { ui.sheet = 'colors'; renderSheet(); },
+  reload() { location.reload(); },
+  skipreveal() { SEQ.skip = true; },
   pp(d) { if (me().ready) return; ui.ppKey = d.k; ui.sheet = 'pp'; renderSheet(); },
   ppset(d) { const ch = Object.assign({}, me().choice, { [ui.ppKey]: d.c }); ui.sheet = null; renderSheet(); pushCord(myCord(), ch); },
   buy(d) { send('buy', { col: d.c }); },
@@ -1105,6 +1152,90 @@ const actions = {
   junkogo() { send('junko', { k: ui.junko }); ui.junko = null; }, junkopass() { send('junko', { k: null }); ui.junko = null; },
   async sendclaude() { const ta = $('#instr'), st = $('#instr-status'); const t = ta.value.trim(); if (!t) { st.textContent = 'Écris d’abord ta consigne.'; return; } st.textContent = await toClaude(t); if (/Envoyé/.test(st.textContent)) ta.value = ''; },
 };
+
+/* ---------- séquence animée de fin de manche ----------
+   1) tes connexions se résolvent une par une ; 2) les alpinistes grimpent sur la montagne ;
+   3) les pièces gagnées volent vers les joueurs ; 4) la pioche de la nouvelle manche est distribuée.
+   Pendant la séquence, les bots attendent. « Passer » accélère tout. */
+const SEQ = { busy: false, skip: false, played: null, climbing: false };
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pause = ms => new Promise(r => setTimeout(r, SEQ.skip ? 0 : ms));
+function maybeReveal() {
+  if (!G || !G.last || SEQ.busy || SEQ.played == null || G.last.round <= SEQ.played) return;
+  playReveal(G.last);
+}
+async function playReveal(R) {
+  SEQ.busy = true; SEQ.skip = RM(); SEQ.played = R.round;
+  try { await showConnections(R); await climbAnim(R); await coinsAnim(R); }
+  catch (e) { console.error(e); }
+  finally { SEQ.climbing = false; $('#reveal') && $('#reveal').remove(); SEQ.busy = false; await dealAnim(); }
+}
+async function dealAnim() {
+  if (!G || G.over || RM()) { scheduleBots(); return; }
+  SEQ.busy = true; ui.deal = G.round; render(); ui.deal = null;
+  const n = document.querySelectorAll('#handbox .hcell').length; await pause(n * 90 + 450);
+  SEQ.busy = false; scheduleBots();
+}
+/* 1) connexions une par une, dans un panneau par-dessus le jeu */
+async function showConnections(R) {
+  const p = me(); if (!p || !R.P[p.id]) return; const rp = R.P[p.id];
+  const L = rp.links || [], cord = rp.cord || [], n = Math.max(cord.length, 1);
+  const size = Math.max(70, Math.min(130, Math.floor((Math.min(720, innerWidth) - 60) / ((n + 1) / 2))));
+  const ov = document.createElement('div'); ov.id = 'reveal';
+  ov.innerHTML = `<div class="rv" role="dialog" aria-label="Résolution de ta cordée"><div class="rvh"><h2>Manche ${R.round} · ta cordée</h2><button class="ghost sm" data-a="skipreveal">Passer ▸</button></div>
+    <div class="rvc">${cordSvg(p, cord, size, { links: L })}</div><ol class="rvl"></ol></div>`;
+  document.body.appendChild(ov);
+  const list = ov.querySelector('.rvl'), lk = [...ov.querySelectorAll('.lk')];
+  const line = (html, cls) => { const li = document.createElement('li'); li.className = cls || ''; li.innerHTML = html; list.appendChild(li); list.scrollTop = list.scrollHeight; };
+  const pool = (rp.fx || []).slice(), take = c => { const i = pool.findIndex(f => f.startsWith(E.SKN[c] + ' :')); return i >= 0 ? pool.splice(i, 1)[0] : null; };
+  const act = L.map((l, j) => ({ l, j })).filter(x => x.l.col);
+  if (!act.length) { line('Aucune connexion ce tour.', 'mut'); await pause(900); }
+  for (const { l, j } of act) {
+    lk.forEach(g => g.classList.toggle('dim', +g.dataset.lk !== j)); const g = lk.find(x => +x.dataset.lk === j); if (g) { g.classList.remove('hit'); void g.getBBox(); g.classList.add('hit'); }
+    const fx = l.col === 'as' ? `Assistance : tu copies ${(rp.copies || []).map(c => E.SKN[c]).join(', ') || 'rien'}` : (take(l.col) || E.SKN[l.col]);
+    line(`<span class="chip on" style="--c:${COL[l.col]}">${E.SKN[l.col]}</span> ${esc(fx.replace(/^[^:]+: /, ''))}`);
+    await pause(800);
+  }
+  lk.forEach(g => g.classList.remove('dim'));
+  for (const f of pool) { line(esc(f), 'cp'); await pause(500); }
+  for (const x of (rp.extra || [])) { line(esc(x), 'ex'); await pause(500); }
+  line(`<b>Montée : camp ${rp.camp} + ${rp.sum} → case ${rp.pos}</b> · ${rp.rank}<sup>e</sup>${rp.gold ? ` · +${rp.gold} or` : ''}`, 'up');
+  if ((rp.lost || []).length) { line(`<b class="red">Avalanche : ${rp.lost.length} alpiniste${rp.lost.length > 1 ? 's' : ''} emporté${rp.lost.length > 1 ? 's' : ''}</b>`, 'av'); ov.querySelector('.rvc').innerHTML = cordSvg(p, cord, size, { links: L, lost: rp.lost }); }
+  await pause(1300);
+  ov.classList.add('out'); await pause(250); ov.remove();
+}
+/* 2) les alpinistes grimpent, en léger décalé, comme une course */
+async function climbAnim(R) {
+  if (SEQ.skip || !MNT.pts) return;
+  SEQ.climbing = true; $('#mnt').innerHTML = mountainSvg();
+  const pts = MNT.pts, anims = [];
+  G.players.forEach((q, i) => {
+    const rp = R.P[q.id]; if (!rp) return; const g = document.querySelector(`#mnt .pawn[data-pid="${i}"]`); if (!g || !g.animate) return;
+    const from = rp.camp, to = rp.pos; if (to <= from) return;
+    const kf = []; for (let k = from; k <= to; k++) kf.push({ transform: `translate(${(pts[k][0] - pts[to][0]).toFixed(1)}px,${(pts[k][1] - pts[to][1]).toFixed(1)}px)` });
+    const a = g.animate(kf, { duration: 350 + (to - from) * 75, delay: i * 380, easing: 'ease-in-out', fill: 'backwards' }); anims.push(a.finished.catch(() => {}));
+    a.finished.then(() => { const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); const [x, y] = pts[to]; t.setAttribute('x', x); t.setAttribute('y', y - 30 - i * 17); t.setAttribute('class', 'bt plus'); t.setAttribute('fill', PC[i]); t.textContent = '+' + (to - from); g.parentNode && g.parentNode.appendChild(t); setTimeout(() => t.remove(), 1600); }).catch(() => {});
+  });
+  const stop = new Promise(r => { const iv = setInterval(() => { if (SEQ.skip) { clearInterval(iv); r(); } }, 100); Promise.all(anims).then(() => { clearInterval(iv); r(); }); });
+  await stop; await pause(500);
+  SEQ.climbing = false; $('#mnt').innerHTML = mountainSvg();
+}
+/* 3) pièces : du pion sur la montagne vers la carte du joueur (et ton compteur d'or) */
+async function coinsAnim(R) {
+  if (SEQ.skip) return;
+  const fly = (a, b, n, delay) => { const el = document.createElement('div'); el.className = 'coinfly'; el.innerHTML = `<i></i>+${n}`; document.body.appendChild(el);
+    const an = el.animate([{ transform: `translate(${a.x}px,${a.y}px) scale(.6)`, opacity: 0 }, { transform: `translate(${a.x}px,${a.y - 30}px) scale(1.15)`, opacity: 1, offset: .25 }, { transform: `translate(${b.x}px,${b.y}px) scale(.8)`, opacity: .9 }],
+      { duration: 900, delay, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' }); return an.finished.then(() => el.remove()).catch(() => el.remove()); };
+  const ctr = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - 20, y: r.top + r.height / 2 - 14 }; };
+  const jobs = [];
+  G.players.forEach((q, i) => {
+    const rp = R.P[q.id]; if (!rp) return; const n = (rp.gold || 0) + (rp.fx || []).filter(f => f.startsWith(E.SKN.sp + ' :')).length; if (!n) return;
+    const pawn = document.querySelector(`#mnt .pawn[data-pid="${i}"]`), card = document.querySelectorAll('#players .pc')[i];
+    const to = i === NET.myPid && $('#dock .dgold') && !$('#dock').hidden ? $('#dock .dgold') : card && card.querySelector('.ps span');
+    if (pawn && to) jobs.push(fly(ctr(pawn), ctr(to), n, jobs.length * 180));
+  });
+  await Promise.all(jobs);
+}
 /* ---------- cliquer-glisser des tuiles (souris et tactile) ---------- */
 const DRAG = { st: null, until: 0 };
 function dragTileId(src) { const v = src.slice(2); if (src[0] === 'h') return /^H:/.test(v) ? v : +v; const c = me() && me().cord[+v]; return c ? c.t : null; }
@@ -1134,7 +1265,7 @@ function dragEnd(e, drop) {
   DRAG.until = performance.now() + 350;
   const p = me(); if (!drop || !p || p.ready || G.phase !== 'plan') return;
   const tgt = dropTarget(e.clientX, e.clientY), cord = myCord(), src = d.src[0] === 'c' ? +d.src.slice(2) : -1;
-  if (tgt !== 'cord') { if (src >= 0) { cord[src] = null; ui.sel = null; pushCord(trimC(cord), {}); } return; } /* hors de la cordée : retirée */
+  if (tgt !== 'cord') { if (src >= 0) { setHOri(d.id, d); cord[src] = null; ui.sel = null; pushCord(trimC(cord), {}); } else { setHOri(d.id, d); render(); } return; } /* hors de la cordée : retirée */
   const k = slotAt(d, e.clientX); if (k == null) return;
   if (k === src && cord[src].r === d.r) return;
   const occ = cord[k] && k !== src ? cord[k] : null;
@@ -1142,14 +1273,14 @@ function dragEnd(e, drop) {
   while (cord.length <= k) cord.push(null);
   cord[k] = { t: d.id, r: d.r };
   /* emplacement occupé : l'occupant prend la place libérée si elle a sa forme, sinon il retourne dans la main */
-  if (occ && src >= 0 && src % 2 === k % 2) cord[src] = occ;
+  if (occ && src >= 0 && src % 2 === k % 2) cord[src] = occ; else if (occ) setHOri(occ.t, { par: k % 2, r: occ.r });
   ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(trimC(cord), {});
 }
 document.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !G || G.phase !== 'plan') return; const el = e.target.closest('[data-dt]'); const p = me();
   if (!el || !p || p.ready) return; const id = dragTileId(el.dataset.dt); if (id == null) return;
   const svg = $('#cordbox .cordsvg'), ci = el.dataset.dt[0] === 'c' ? +el.dataset.dt.slice(2) : -1;
-  DRAG.st = { src: el.dataset.dt, id, x: e.clientX, y: e.clientY, on: false, ghost: null, r: ci >= 0 ? p.cord[ci].r : 0, size: svg ? +svg.dataset.s : 110, par: ci >= 0 ? ci % 2 : 0 };
+  DRAG.st = { src: el.dataset.dt, id, x: e.clientX, y: e.clientY, on: false, ghost: null, r: ci >= 0 ? p.cord[ci].r : hOri(id).r, size: svg ? +svg.dataset.s : 110, par: ci >= 0 ? ci % 2 : hOri(id).par };
 });
 document.addEventListener('pointermove', e => {
   const d = DRAG.st; if (!d) return;
@@ -1169,12 +1300,21 @@ document.addEventListener('keydown', e => {
   if ((k === 'a' || k === 'e') && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'))) {
     const dir = k === 'e' ? 1 : -1, d = DRAG.st;
     if (d && d.on) { turn60(d, dir); drawGhost(d); spin(d.ghost.querySelector('g.tile'), dir > 0 ? -60 : 60); const el = document.elementFromPoint(d.px, d.py); if (el && el.closest('#cordbox')) showTarget(slotAt(d, d.px)); e.preventDefault(); return; }
-    if (G && G.phase === 'plan' && ui.sel != null && me() && me().cord[ui.sel]) { actions.rot({ d: dir }); e.preventDefault(); return; }
+    if (!G || G.phase !== 'plan' || !me() || me().ready) return;
+    const hh = document.querySelector('#handbox [data-dt]:hover'); if (hh) { actions.hrot({ t: hh.dataset.dt.slice(2), d: dir }); e.preventDefault(); return; }
+    const hc = document.querySelector('#cordbox g.tile:hover'); if (hc) { ui.sel = +hc.dataset.i; actions.rot({ d: dir }); e.preventDefault(); return; }
+    if (ui.sel != null && me().cord[ui.sel]) { actions.rot({ d: dir }); e.preventDefault(); return; }
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (ui.sheet) actions.close(); else if (ui.drawer != null) { ui.drawer = null; render(); } } if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-a][tabindex]')) { e.preventDefault(); const f = actions[e.target.dataset.a]; if (f) f(e.target.dataset); } });
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => G && render(), 200); });
-shell(); render();
+/* une nouvelle version publiée ? (la page peut rester en cache quelques minutes) */
+async function checkUpdate() {
+  if (!STANDALONE || !/^https?:$/.test(location.protocol)) return;
+  try { const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const VERSION = '([^']+)'/);
+    if (m && m[1] !== E.VERSION && !$('.upd')) { const b = document.createElement('div'); b.className = 'upd'; b.innerHTML = `Nouvelle version ${esc(m[1])} disponible <button class="btn sm" data-a="reload">Recharger</button>`; document.body.appendChild(b); } } catch (e) {}
+}
+shell(); render(); checkUpdate(); setInterval(checkUpdate, 5 * 60 * 1000);
 if (STANDALONE && INVITE) setTimeout(() => { const c = $('#lcode'); if (c) c.focus(); }, 50);
 }</script>
 </body></html>

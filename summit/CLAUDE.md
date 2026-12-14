@@ -5,7 +5,7 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 ## Où c'est
 - Page publique (jeu en ligne + solo) : https://renopse.github.io/jeux-jouables/summit/ — c'est `summit/index.html`, publié par GitHub Pages depuis `main`.
 - Artefact Claude (solo + « Consignes pour Claude ») : slug `6a4ddeba-9dad-4467-b422-e6af114d2160`, déclare la capacité `comments`. Le jeu en ligne n'y marche pas (WebRTC interdit dans l'artefact).
-- Version actuelle : **v1.5** (constante `VERSION` dans `src/engine.js`).
+- Version actuelle : **v1.6** (constante `VERSION` dans `src/engine.js`).
 
 ## Sources (`summit/src/`)
 - `engine.js` : règles pures, état JSON, bots (recherche en faisceau). `__TILES__` remplacé au build par `tiles_compact.json`.
@@ -41,3 +41,4 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 - Rotation : r+1 = 120° antihoraire, r+2 = horaire (même sens pour les tuiles pointe en haut et pointe en bas).
 - 2026-12-14, v1.4 : enregistrement automatique des parties pour améliorer les bots. Chaque manche est ajoutée à `G.hist` (main, cordée et rotations, couleurs activées/copiées, achats, or/camp avant, résultat) ; en fin de partie, le joueur solo ou l'hôte envoie le JSON une fois au formulaire commun « Parties – Jeux jouables » (Jeu = Summit). Feuille : `1K5BC_fHjiWC4q1ExDDlnEFrYOgXJYgs1A-LoT5k78N0`. Pour améliorer les bots : lire les parties, comparer les choix des gagnants à `botPlan`/`evalCord` dans `engine.js`, ajuster, vérifier avec `tests/sim.js`.
 - 2026-12-14, v1.5 (retour de Renaud) : tuile posée sur l'emplacement visé (trous autorisés) ; rotation de 60° de la tuile tenue (pointe en haut ↔ en bas), avec l'emplacement visé surligné. Un clic sur une tuile de la main la pose au premier emplacement libre. Les bots jouent toujours sans trou.
+- 2026-12-14, v1.6 (retour de Renaud) : chaque tuile de la main a ses boutons ⟲ ⟳ (60°, pointe en haut ↔ en bas ; A/E au survol) et garde son orientation ; un clic la pose au premier emplacement libre de sa forme. Aide des couleurs dans le volet gauche (clic = fenêtre agrandie). Séquence de fin de manche (`playReveal` dans app.js) : tes connexions une par une, montée des pions sur la montagne, pièces qui volent vers les joueurs, puis distribution animée de la main ; les bots attendent la fin (`SEQ.busy`), bouton « Passer ». Bandeau « Nouvelle version disponible » (la page GitHub reste en cache 10 min : c'est sans doute pourquoi Renaud ne voyait pas la v1.5).
