@@ -5,7 +5,7 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 ## Où c'est
 - Page publique (jeu en ligne + solo) : https://renopse.github.io/jeux-jouables/summit/ — c'est `summit/index.html`, publié par GitHub Pages depuis `main`.
 - Artefact Claude (solo + « Consignes pour Claude ») : slug `6a4ddeba-9dad-4467-b422-e6af114d2160`, déclare la capacité `comments`. Le jeu en ligne n'y marche pas (WebRTC interdit dans l'artefact).
-- Version actuelle : **v1.8** (constante `VERSION` dans `src/engine.js`).
+- Version actuelle : **v1.9** (constante `VERSION` dans `src/engine.js`).
 
 ## Sources (`summit/src/`)
 - `engine.js` : règles pures, état JSON, bots (recherche en faisceau). `__TILES__` remplacé au build par `tiles_compact.json`.
@@ -33,6 +33,7 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 ## Encore provisoire
 - Ordre des couleurs sur les tuiles héros et piste de harnais (il faut atteindre le n° de l'emplacement bloqué suivant ; Kim +1) : en attente d'un PDF des plateaux joueurs que Renaud doit fournir.
 - Polyvalent-Polyvalent = couleur au choix.
+- Sami (v1.9, retour de Renaud) : Polyvalent au début de la cordée (avant le premier alpiniste, toujours affiché) ; le Polyvalent de fin seulement quand le harnais est fini (8 emplacements) et les 8 emplacements occupés (`samiEnd` dans engine.js).
 - Bots : Alex gagne très rarement (≈2 % à 3 joueurs en v1.8), probablement un défaut des bots ; Sami gagne le plus souvent.
 
 ## Retours traités
@@ -45,3 +46,4 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 - 2026-12-14, v1.7 (retours de Renaud) : le panneau « Résultat de la manche » garde l'état ouvert/fermé choisi (`ui.lastOpen`) ; bouton « ↶ Annuler le dernier coup » + Ctrl+Z (pile `UNDO` par joueur chez l'hôte, valable seulement si personne d'autre n'a joué depuis : compteur `G.seq`, drapeaux `G.undo`) ; recrues affichées comme pistes de jetons (face actuelle encadrée, prochain jeton en pointillés verts, total Grimpeurs/Sherpas piochés) ; carré vert sur l'emplacement de harnais atteint. Une tuile jamais tournée posée d'un clic va au premier emplacement libre, quelle que soit sa forme.
 - 2026-12-14, v1.8 (retours de Renaud et Pierrick) : statistiques par personnage sur l'accueil (localStorage `summit-stats`, `G.gid`) ; fenêtre « Avis » plus reconstruite pendant la frappe ; tuiles du héros consultables (niveaux 1 à 8) ; une tuile glissée vers un emplacement de l'autre forme tourne d'elle-même ; aides textuelles retirées de l'écran principal ; cartes des autres joueurs sous la cordée ; achat d'or possible après validation (règles : « à tout moment ») ; piste de harnais affichée avec carré vert sur le pion ; harnais une case de moins (`harnNeed` = emplacements + Kim 1, retour de Pierrick, à confirmer avec le PDF).
 - Bots v1.8, appris des 3 premières parties enregistrées (gagnants : Sami bot ×2, Kim joué par Renaud ×1) : les gagnants misaient sur les connexions et le camp de base plutôt que sur la hauteur de la manche. `evalCord` : poids de la montée 0,55 → 0,3 (la hauteur d'une manche ne rapporte que l'or du classement), gros bonus si la cordée atteint le sommet, pénalité pour les alpinistes exposés aux dés d'avalanche (`hitProb`, le héros n'est jamais emporté), et tout l'or au camp de base passé la case 18. Mesuré avec `tests/h2h.js` (même graine jouée deux fois, styles inversés) : nouveaux bots contre anciens (`style: 'old'`) 58 % à 2 joueurs, 55 % à 3, 61 % à 4 avec l'ancien harnais ; avec le harnais v1.8 : 60 % à 2, 51 % à 3, 58 % à 4. Les parties traitées sont supprimées de la feuille.
+- 2026-12-14, v1.9 (2 retours de Renaud + 3 parties v1.7, gagnants : Kim, Sami, Tashi, tous bots) : les bots portent le nom de leur héros ; règle de Sami ci-dessus. Bots : les relais gagnés pendant la manche (connexions relais, pouvoirs Kim A/B, Sami A/B, Tashi B, Lynn B) montent le camp AVANT l'ascension ; les bots l'ignoraient et ne voyaient pas certaines cordées qui atteignent le sommet. `campGain` les ajoute à la hauteur visée (`BOTW.gain`), et une connexion Polyvalent-Polyvalent essaie aussi le relais. Mesure h2h (contre `style: 'old'`) : 2 j. 57,5 → 59,8 %, 3 j. 54,7 → 55,4 %, 4 j. inchangé (≈ 59 %). Rappel : gagne celui qui atteint le sommet ; égalité au sommet → camp de base, puis or.

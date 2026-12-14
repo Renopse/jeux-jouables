@@ -6,7 +6,7 @@ const SAVE_KEY = 'summit-v1';
 const PC = ['#e4572e', '#2e86de', '#20a464', '#f0b429'];
 const COL = { re: '#8e44ad', ex: '#f26b1d', sh: '#4cc9d9', ha: '#8d979d', rl: '#1e6fd9', sp: '#3d1f86', as: '#161616', w: '#ffffff', po: 'url(#poly)' };
 const ABR = { re: 'Rc', ex: 'Ex', sh: 'Sh', ha: 'Ha', rl: 'Rl', sp: 'Sp', as: 'As', po: '★', w: '' };
-const BOTN = ['Edelweiss', 'Piolet', 'Crampon'];
+const BOTN = ['Bot 1', 'Bot 2', 'Bot 3']; /* renommés au lancement avec le nom de leur héros */
 /* description des compétences (infobulles au survol + règles) */
 const SKD = { re: 'Tournez votre jeton Recrue le plus à gauche qui n’est pas encore sur Sherpa.', ex: 'Tournez le jeton Expérience : toutes les 2 activations, le héros passe au niveau suivant.',
   sh: 'Piochez un Sherpa (pour la manche suivante).', ha: 'Avancez sur la piste de harnais ; en arrivant sur l’emplacement bloqué suivant, il s’ouvre et le pion revient au début.',
@@ -250,6 +250,12 @@ function cordSvg(p, cord, s, opts) {
     const r = Math.max(7, s * 0.1);
     if (l.col) out += `<g class="lk" data-lk="${L.indexOf(l)}" ${opts.linkAttr && l.need ? opts.linkAttr(l) : ''}><title>${esc('Activée — ' + skTip(l.col))}</title><circle cx="${x}" cy="${y}" r="${r}" fill="${COL[l.col]}" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + r * .38}" class="bt" font-size="${r * 1.05}" fill="${l.col === 'sh' ? '#0a3940' : '#fff'}">${ABR[l.col]}</text></g>`;
     else if (l.need) out += `<g ${opts.linkAttr ? opts.linkAttr(l) : ''} class="need"><title>Connexion polyvalente : touche pour choisir la couleur</title><circle cx="${x}" cy="${y}" r="${r * 1.15}" fill="url(#poly)" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + r * .4}" class="bt" font-size="${r * 1.1}" fill="#fff">?</text></g>`;
+  }
+  /* Sami : son Polyvalent de début de cordée reste toujours visible (retour de Renaud, v1.9) */
+  if (p && p.hero === 'sami' && !L.some(l => l.a < 0 && (l.col || l.need))) {
+    const f = Math.max(0, cord.findIndex(Boolean)), P = triPts(f, s, 0), r = Math.max(7, s * 0.1);
+    const x = (P[0][0] + P[1][0]) / 2 - 6, y = (P[0][1] + P[1][1]) / 2;
+    out += `<g class="samipo"><title>Polyvalent de Sami : début de la cordée (vaut n’importe quelle couleur)</title><circle cx="${x}" cy="${y}" r="${r * 0.9}" fill="url(#poly)" stroke="#fff" stroke-width="2" opacity=".85"/><text x="${x}" y="${y + r * .35}" class="bt" font-size="${r * 0.9}" fill="#fff">P</text></g>`;
   }
   return out + '</svg>';
 }

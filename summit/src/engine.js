@@ -1,7 +1,7 @@
 /* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.8';
+const VERSION = 'v1.9';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -19,7 +19,7 @@ const HEROES = {
     B: 'Acheter une compétence ne coûte qu’1 or.', Bc: 'Ne faire aucune connexion pendant un tour',
     tiles: [HT(1, 'ex', 'as'), HT(3, 'ex', 'as', 'as'), HT(4, 'ex', 'as', 'as'), HT(5, 'ex', 'as', 'as'), HT(7, 'ex', 'as', 'as'), HT(9, PO, 'as', 'as'), HT(10, PO, 'as', 'as'), HT(11, PO, 'as', 'as')] },
   sami: { name: 'Sami', title: 'Le connecteur',
-    base: 'Mise en place : un Polyvalent à chaque bout de votre cordée.',
+    base: 'Un Polyvalent au début de votre cordée ; un second à la fin quand le harnais est fini et les 8 emplacements occupés.',
     A: 'Chaque connexion avec un Polyvalent : +1 relais.', Ac: 'Relais niveau 5',
     B: '6 connexions de couleurs différentes : +4 relais.', Bc: '6 emplacements de cordée débloqués',
     tiles: [HT(1, PO, PO, 'ex'), HT(2, PO, 'ex', 'sp'), HT(3, PO, 'sp', 'ex'), HT(4, PO, 'ex', 'sp'), HT(5, PO, PO, PO), HT(6, PO, PO, PO), HT(7, PO, PO, PO), HT(8, PO, PO, PO)] },
@@ -84,6 +84,7 @@ function newState(specs, seed) {
   const free = shuffle(G, HERO_IDS.slice());
   G.players = specs.map((s, i) => newPlayer(G, i, Object.assign({}, s, { hero: s.hero && HEROES[s.hero] ? s.hero : null })));
   G.players.forEach(p => { if (!p.hero || G.players.some(q => q !== p && q.hero === p.hero)) p.hero = free.find(h => !G.players.some(q => q.hero === h)); });
+  G.players.forEach(p => { if (!p.human) p.name = HEROES[p.hero].name; }); /* bots : nom de leur héros (retour de Renaud, v1.9) */
   G.players.forEach(p => { if (p.hero === 'kim') p.slots = 5; if (p.hero === 'tashi') p.tokens[0] = { f: ['S'], i: 0 }; });
   G.players.forEach(p => { p.hand.push('H:' + p.hero); p.hand.push(draw(G, 'G'), draw(G, 'G')); });
   startRound(G);
@@ -114,16 +115,18 @@ function startRound(G) {
 /* La cordée est un tableau par emplacement : null = emplacement vide (un trou coupe les connexions). */
 const trimCord = cord => { const c = (cord || []).slice(); while (c.length && !c[c.length - 1]) c.pop(); return c; };
 /* Renvoie la liste des connexions : {a, b (indices), l, r (couleurs), col (couleur activée ou null), need (choix requis)} */
+const samiEnd = (p, cord) => p.slots >= 8 && cord.length >= 8 && cord.slice(0, 8).every(Boolean);
 function links(G, p, cord, choice) {
   cord = cord || p.cord; choice = choice || p.choice || {};
   const out = [];
   const S = cord.map((c, i) => c ? sides(tile(G, c.t).e, i, c.r) : null);
   const idx = S.map((x, i) => x ? i : -1).filter(i => i >= 0), f = idx[0], z = idx[idx.length - 1];
   const pairs = [];
-  /* Sami : un Polyvalent à chaque bout (premier et dernier alpiniste) */
+  /* Sami : un Polyvalent au début de la cordée (avant le premier alpiniste) ; celui de la fin
+     seulement quand le harnais est fini et que les 8 emplacements sont occupés (retour de Renaud, v1.9) */
   if (p.hero === 'sami' && idx.length) pairs.push([-1, f, PO, S[f][0]]);
   for (let i = 0; i + 1 < cord.length; i++) if (S[i] && S[i + 1]) pairs.push([i, i + 1, S[i][1], S[i + 1][0]]);
-  if (p.hero === 'sami' && idx.length) pairs.push([z, z + 1, S[z][1], PO]);
+  if (p.hero === 'sami' && samiEnd(p, cord)) pairs.push([z, z + 1, S[z][1], PO]);
   for (const [a, b, l, r] of pairs) {
     let col = null, need = false, kind = '';
     if (l === W && r === W) {
