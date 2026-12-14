@@ -46,13 +46,21 @@ const INTENTS = {
   assist: (pid, x) => E.chooseAssist(G, pid, x.cols),
   junko: (pid, x) => E.junkoRescue(G, pid, x.k == null ? null : x.k | 0),
 };
+const UNDO = {}, UNDOABLE = ['cord', 'buy', 'alex', 'power'];
+function markUndo() {
+  if (!G) return;
+  G.undo = G.players.map(p => { const st = UNDO[p.id]; const ok = !!(st && st.length && st[st.length - 1].after === G.seq && G.phase === 'plan' && !p.ready); if (!ok && st && st.length && st[st.length - 1].after !== G.seq) UNDO[p.id] = []; return ok; });
+}
 function runIntent(pid, a, x) {
   if (!G || G.over) return 'La partie est terminée.';
+  if (a === 'undo') { if (!G.undo || !G.undo[pid]) return 'Rien à annuler.'; const u = UNDO[pid].pop(); G = JSON.parse(u.snap); markUndo(); changed(); return null; }
   if (!INTENTS[a] || !G.players[pid]) return 'Coup inconnu.';
   const snap = JSON.stringify(G); let err;
   try { err = INTENTS[a](pid, x || {}); } catch (e) { console.error(e); err = 'Coup impossible.'; }
   if (err) { G = JSON.parse(snap); return err; }
-  changed(); return null;
+  G.seq = (G.seq || 0) + 1;
+  if (UNDOABLE.includes(a) && G.phase === 'plan') { (UNDO[pid] = UNDO[pid] || []).push({ snap, after: G.seq }); if (UNDO[pid].length > 40) UNDO[pid].shift(); }
+  markUndo(); changed(); return null;
 }
 /* ---------- enregistrement des parties (pour améliorer les bots) ----------
    Chaque manche résolue est ajoutée à G.hist ; en fin de partie, l'hôte (ou le joueur solo) envoie le tout,
@@ -84,7 +92,7 @@ function scheduleBots() {
   if (!G || G.over || NET.mode === 'guest' || botTimer || SEQ.busy) return;
   if (G.phase !== 'plan' || !G.players.some(p => !p.human && !p.ready)) return;
   const my = gen;
-  botTimer = setTimeout(() => { botTimer = null; if (my !== gen || !G || G.over) return; E.runBots(G); changed(); }, 600);
+  botTimer = setTimeout(() => { botTimer = null; if (my !== gen || !G || G.over) return; E.runBots(G); G.seq = (G.seq || 0) + 1; markUndo(); changed(); }, 600);
 }
 function send(a, x) {
   if (NET.mode === 'guest') { if (!NET.host || !NET.host.open) { toast('Connexion perdue avec l’hôte.'); return false; } NET.host.send({ t: 'intent', a, x: x || null }); return true; }
@@ -95,7 +103,7 @@ function newSolo(nBots, hero, name) {
   const specs = [{ name: cleanName(name || 'Toi'), human: true, hero }];
   for (let i = 0; i < nBots; i++) specs.push({ name: BOTN[i], human: false });
   G = E.newState(specs, (Math.random() * 2 ** 32) >>> 0);
-  ui = { sel: null, sheet: null, revealSeen: 0, assist: [] }; SEQ.played = 0; changed(); dealAnim();
+  ui = { sel: null, sheet: null, revealSeen: 0, assist: [] }; for (const k in UNDO) delete UNDO[k]; SEQ.played = 0; changed(); dealAnim();
 }
 
 /* ---------- réseau (PeerJS, comme Roll 50) ---------- */
@@ -156,7 +164,7 @@ function hostStart() {
   if (humans.length + bots.length < 2) { toast('Il faut au moins deux joueurs : ajoute un bot ou attends tes co-auteurs.'); return; }
   gen++; G = E.newState(humans.concat(bots), (Math.random() * 2 ** 32) >>> 0);
   G.players.forEach((p, i) => { if (humans[i]) p.token = humans[i].token; });
-  ui.revealSeen = 0; SEQ.played = 0; changed(); dealAnim();
+  ui.revealSeen = 0; for (const k in UNDO) delete UNDO[k]; SEQ.played = 0; changed(); dealAnim();
 }
 function replaceByBot(pid) {
   if (NET.mode !== 'host' || !G) return; const p = G.players[pid]; if (!p || !p.human || pid === NET.myPid) return;
@@ -293,8 +301,8 @@ function renderDock() {
     <span class="dstat">
       <span class="drow"><small>Héros</small><span>niveau <b>${p.lvl + 1}</b>/8 · valeur ${h.tiles[p.lvl].v}</span></span>
       <span class="drow"><small>Expérience</small><span class="pips">${[0, 1].map(k => `<i class="${k < p.expN % 2 ? 'on' : ''}"></i>`).join('')}<em>${p.expN % 2}/2 vers le niveau ${Math.min(8, p.lvl + 2)}</em></span></span>
-      <span class="drow"><small>Recrues</small><span class="toks">${tokensHtml(p)}</span></span>
-      <span class="drow"><small>Harnais</small><span class="harn mini">${[1, 2, 3, 4, 5, 6, 7, 8].map(k => `<span class="${k <= p.slots ? 'open' : 'lock'}${k === p.slots + 1 ? ' next' : ''}">${k}</span>`).join('')}</span><em>${p.slots < 8 ? `piste ${p.harn}/${need} → emplacement ${p.slots + 1}` : 'cordée au maximum'}</em></span>
+      <span class="drow"><small>Recrues</small><span class="toks">${tokensHtml(p, true)}</span></span>
+      <span class="drow"><small>Harnais</small><span class="harn mini">${harnHtml(p)}</span><em>${p.slots < 8 ? `piste ${p.harn}/${need} → emplacement ${p.slots + 1}` : 'cordée au maximum'}</em></span>
       <span class="drow"><small>Camp de base</small><span>case <b>${p.camp}</b> · position ${p.pos}</span></span>
     </span>
     <span class="dmore">${open ? '◂ Fermer le plateau' : 'Plateau détaillé ▸'}</span></button>
@@ -354,8 +362,15 @@ function lastPanel(open) {
       <p class="sub">${rp.fx.length ? esc(rp.fx.join(' · ')) : 'Aucune activation.'}${rp.extra.length ? ' · ' + esc(rp.extra.join(' · ')) : ''}${rp.lost.length ? ` · <b class="red">${rp.lost.length} emporté${rp.lost.length > 1 ? 's' : ''} par l’avalanche</b>` : ''}</p></div>`; }).join('')}
   </details>`;
 }
-function tokensHtml(p) {
-  return p.tokens.map((t, i) => { const f = t.f[t.i]; return `<span class="tok ${f}" title="Recrue ${i + 1}">${f === 'A' ? 'Grimpeur' : f === 'S' ? 'Sherpa' : '—'}</span>`; }).join('');
+const FACE = { A: 'G', S: 'S', '-': '·' }, FACEN = { A: 'Grimpeur', S: 'Sherpa', '-': 'rien' };
+function tokensHtml(p, mini) {
+  const nx = p.tokens.findIndex(t => t.i < t.f.length - 1);
+  const nA = p.tokens.filter(t => t.f[t.i] === 'A').length, nS = p.tokens.filter(t => t.f[t.i] === 'S').length;
+  const toks = p.tokens.map((t, i) => `<span class="rtok${i === nx ? ' nx' : ''}" title="Recrue ${i + 1} : ${FACEN[t.f[t.i]]}${i === nx ? ' (la prochaine activation Recrues la tourne : ' + FACEN[t.f[t.i + 1]] + ')' : ''}">${t.f.map((f, k) => `<i class="rf ${f === '-' ? 'n' : f}${k === t.i ? ' cur' : ''}">${FACE[f]}</i>`).join('')}</span>`).join('');
+  return `<span class="rsum"><b>${nA}</b> Grimpeur${nA > 1 ? 's' : ''} + <b class="rS">${nS}</b> Sherpa${nS > 1 ? 's' : ''} piochés à chaque manche</span><span class="rtoks${mini ? ' mini' : ''}">${toks}</span>`;
+}
+function harnHtml(p) {
+  return [1, 2, 3, 4, 5, 6, 7, 8].map(k => `<span class="${k <= p.slots ? 'open' : 'lock'}${k === p.slots ? ' here' : ''}${k === p.slots + 1 ? ' next' : ''}" title="${k === p.slots ? 'Tu es ici : ' + k + ' emplacements de cordée' : k === p.slots + 1 ? 'Prochain emplacement' : 'Emplacement ' + k}">${k}</span>`).join('');
 }
 function boardHtml(p) {
   const h = E.HEROES[p.hero], ht = h.tiles[p.lvl];
@@ -367,7 +382,7 @@ function boardHtml(p) {
     <div class="tracks">
       <div><h3>Recrues</h3><div class="toks">${tokensHtml(p)}</div></div>
       <div><h3>Héros</h3><p>Niveau ${p.lvl + 1}/8 · valeur ${ht.v} · expérience ${p.expN % 2}/2</p></div>
-      <div><h3>Harnais</h3><div class="harn">${[1, 2, 3, 4, 5, 6, 7, 8].map(k => `<span class="${k <= p.slots ? 'open' : 'lock'}${k === p.slots + 1 ? ' next' : ''}">${k}</span>`).join('')}</div><p class="sub">${p.slots < 8 ? `Piste : ${p.harn}/${need} pour ouvrir l’emplacement ${p.slots + 1}` : 'Cordée au maximum'}</p></div>
+      <div><h3>Harnais</h3><div class="harn">${harnHtml(p)}</div><p class="sub">${p.slots < 8 ? `Piste : ${p.harn}/${need} pour ouvrir l’emplacement ${p.slots + 1}` : 'Cordée au maximum'}</p></div>
       <div><h3>Camp de base</h3><p>Case ${p.camp}</p></div>
     </div></section>`;
 }
@@ -402,7 +417,7 @@ function renderMain() {
   const zones = E.ZONES.filter(z => pos >= z);
   const alex = E.neighbors(G, p).find(q => q.hero === 'alex' && q !== p);
   const lock = p.ready;
-  return `${lastPanel(ui.revealSeen !== (G.last && G.last.round))}
+  return `${lastPanel(G.last && ui.lastOpen && ui.lastOpen[G.last.round] != null ? ui.lastOpen[G.last.round] : ui.revealSeen !== (G.last && G.last.round))}
   <section class="panel act${lock ? ' locked' : ''}"><div class="bh"><h2>Ta cordée <span class="sub">${p.cord.filter(Boolean).length}/${slots} alpinistes</span></h2><div class="climb"><b>${pos}</b><small>camp ${p.camp} + ${sum}</small></div></div>
     <div class="scroll cordbox" id="cordbox">${cordSvg(p, p.cord, size, { slots, sel: ui.sel, tileAttr: i => `data-a="csel" data-i="${i}" ${lock ? '' : `data-dt="c:${i}"`} tabindex="0"`, slotAttr: i => `data-a="noop" data-slot="${i}"`, linkAttr: l => `data-a="pp" data-k="${l.key}" tabindex="0"` })}</div>
     <div class="row tools">${ui.sel != null && p.cord[ui.sel] ? `<button class="ghost sm" data-a="rot" data-d="-1" title="Touche A">⟲ Pivoter <kbd>A</kbd></button><button class="ghost sm" data-a="rot" data-d="1" title="Touche E">⟳ Pivoter <kbd>E</kbd></button><button class="ghost sm" data-a="rm">Retirer</button>` : `<span class="sub">Glisse une tuile de ta main sur l’emplacement de ton choix (ou touche-la pour la poser au premier emplacement libre de sa forme). Les tuiles de la main tournent de 60° (boutons ⟲ ⟳, ou <kbd>A</kbd> / <kbd>E</kbd> en la survolant ou en la tenant) : pointe en haut ↔ pointe en bas. Glisse une tuile hors de la cordée pour la retirer. Un emplacement vide coupe la cordée.</span>`}</div>
@@ -412,7 +427,7 @@ function renderMain() {
     <div class="hand" id="handbox">${inHand.map((t, j) => { const o = hOri(t); return `<div class="hcell${ui.deal === G.round ? ' deal' : ''}" style="--d:${j * 90}ms">${handTile(t, size * 0.86, `data-a="add" data-t="${t}" ${lock ? '' : `data-dt="h:${t}"`} tabindex="0" role="button" title="Glisse sur un emplacement, ou touche pour poser au premier emplacement libre"`, false, o.r, o.par)}${lock ? '' : `<div class="hrot"><button class="ghost xs" data-a="hrot" data-t="${t}" data-d="-1" title="Tourner de 60° (touche A)">⟲</button><span>${o.par ? 'pointe en bas' : 'pointe en haut'}</span><button class="ghost xs" data-a="hrot" data-t="${t}" data-d="1" title="Tourner de 60° (touche E)">⟳</button></div>`}</div>`; }).join('') || '<span class="sub">Main vide.</span>'}</div>
     <div class="row buy">${E.SK.filter(c => c !== 'as').map(c => `<button class="chip" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="buy" data-c="${c}" ${p.gold >= E.buyCost(p) && !lock ? '' : 'disabled'}>${E.SKN[c]}</button>`).join('')}<span class="sub">Acheter : ${E.buyCost(p)} or</span></div>
     ${alex && !p.paidAlex ? `<div class="row"><button class="ghost sm" data-a="alex" ${p.gold >= 1 && !lock ? '' : 'disabled'}>Payer 1 or à ${esc(alex.name)} (Alex) : +1 emplacement ce tour</button></div>` : ''}
-    <div class="row end">${lock ? `<span class="okmsg">Cordée validée. En attente des autres…</span><button class="ghost" data-a="unready">Modifier</button>` : `<button class="btn big" data-a="ready">Valider ma cordée</button>`}</div>
+    <div class="row end">${lock ? `<span class="okmsg">Cordée validée. En attente des autres…</span><button class="ghost" data-a="unready">Modifier</button>` : `${G.undo && G.undo[NET.myPid] ? `<button class="ghost" data-a="undo" title="Annule ton dernier coup de cette manche (Ctrl+Z)">↶ Annuler le dernier coup</button>` : ''}<button class="btn big" data-a="ready">Valider ma cordée</button>`}</div>
   </section>${boardHtml(p)}`;
 }
 function renderClaude() {
@@ -506,7 +521,8 @@ const actions = {
   again() { ui.sheet = null; if (NET.mode === 'host') { hostStart(); return; } const p = me(); newSolo(G ? G.players.length - 1 : 2, p ? p.hero : null, p ? p.name : myName()); },
   tobot(d) { replaceByBot(+d.i); },
   add(d) { const p = me(); if (p.ready) return; const t = /^H:/.test(d.t) ? d.t : +d.t; const o = hOri(t), cord = myCord(); let k = -1;
-    for (let i = o.par; i < E.slotsOf(p); i += 2) if (!cord[i]) { k = i; break; }
+    const free = !(ui.hOri && ui.hOri[String(t)]); /* jamais tournée : n'importe quelle forme */
+    for (let i = free ? 0 : o.par; i < E.slotsOf(p); i += free ? 1 : 2) if (!cord[i]) { k = i; break; }
     if (k < 0) { toast(cord.filter(Boolean).length >= E.slotsOf(p) ? 'Plus d’emplacement libre : retire un alpiniste ou débloque un harnais.' : `Plus d’emplacement libre ${o.par ? 'pointe en bas' : 'pointe en haut'} : tourne la tuile (A / E).`); return; }
     while (cord.length <= k) cord.push(null); cord[k] = { t, r: o.r }; ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord); },
   csel(d) { if (me().ready) return; const i = +d.i; ui.sel = ui.sel === i ? null : i; render(); },
@@ -522,6 +538,7 @@ const actions = {
   alex() { send('alex'); },
   ready() { ui.sel = null; ui.revealSeen = G.last ? G.last.round : 0; send('ready', { v: true }); },
   unready() { send('ready', { v: false }); },
+  undo() { ui.sel = null; send('undo'); },
   power(d) { send('power', { w: d.w }); },
   asel(d) { const w = G.wait[NET.myPid]; ui.assist = ui.assist.includes(d.c) ? ui.assist.filter(x => x !== d.c) : ui.assist.concat(d.c).slice(-w.n); render(); },
   assistgo() { send('assist', { cols: ui.assist.slice() }); ui.assist = []; },
@@ -683,6 +700,8 @@ document.addEventListener('keydown', e => {
     if (ui.sel != null && me().cord[ui.sel]) { actions.rot({ d: dir }); e.preventDefault(); return; }
   }
 });
+document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.last') && G && G.last) { ui.lastOpen = ui.lastOpen || {}; ui.lastOpen[G.last.round] = e.target.open; } }, true);
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !(e.target.matches && e.target.matches('input,textarea,select')) && G && G.undo && G.undo[NET.myPid]) { e.preventDefault(); actions.undo(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (ui.sheet) actions.close(); else if (ui.drawer != null) { ui.drawer = null; render(); } } if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-a][tabindex]')) { e.preventDefault(); const f = actions[e.target.dataset.a]; if (f) f(e.target.dataset); } });
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => G && render(), 200); });
 /* une nouvelle version publiée ? (la page peut rester en cache quelques minutes) */

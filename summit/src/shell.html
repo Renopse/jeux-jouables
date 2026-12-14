@@ -138,6 +138,14 @@ body.dropout .dghost{opacity:.5;filter:grayscale(.6) drop-shadow(0 8px 14px #000
 .coinfly i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#f0b429 55%,#b8860b);box-shadow:0 2px 6px #0005}
 /* nouvelle version */
 .upd{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;background:#15212b;color:#fff;padding:8px 10px 8px 16px;border-radius:12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px #0006}
+/* recrues : piste de chaque jeton, face actuelle encadrée, prochain jeton signalé */
+.rsum{display:block;font-size:13px;margin-bottom:4px}.rsum b{font-size:16px}.rsum .rS{color:#c8102e}
+.rtoks{display:flex;gap:6px;flex-wrap:wrap}.rtok{display:inline-flex;gap:2px;padding:3px;border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#1a2630)}
+.rtok.nx{border:2px dashed #20a464}.rf{font-style:normal;width:20px;height:22px;display:grid;place-items:center;border-radius:5px;font-size:12px;font-weight:700;opacity:.35}
+.rf.A{background:light-dark(#dfe8ee,#2c3d4a)}.rf.S{background:#c8102e;color:#fff}.rf.n{color:var(--mut)}.rf.cur{opacity:1;outline:2px solid var(--ink,#15212b);outline-offset:1px}
+.rtoks.mini .rf{width:15px;height:17px;font-size:10px}.rtoks.mini{gap:3px}.dstat .rsum{font-size:12px}.dstat .rsum b{font-size:14px}
+/* harnais : carré vert autour de l'emplacement atteint */
+.harn .here{outline:3px solid #20a464;outline-offset:2px;background:#20a464}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#15212b;color:#fff;padding:10px 18px;border-radius:10px;z-index:30;max-width:92vw}
 </style>
 <div id="app"></div>
