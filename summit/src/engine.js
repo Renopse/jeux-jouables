@@ -1,7 +1,7 @@
 /* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.2';
+const VERSION = 'v1.3';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];

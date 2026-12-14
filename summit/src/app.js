@@ -167,7 +167,7 @@ function tileSvg(id, i, r, s, x0, opts) {
   /* côtés : up : gauche=P0-P1, droit=P1-P2, libre=P2-P0 ; down : gauche=P0-P1, droit=P1-P2, libre=P2-P0 */
   const g = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3];
   const k = 0.3, fs = Math.max(9, s * 0.11), txt = s >= 92;
-  let out = `<g class="tile${opts.sel ? ' sel' : ''}${opts.lost ? ' lost' : ''}" ${opts.attr || ''}>`;
+  let out = `<g class="tile${opts.sel ? ' sel' : ''}${opts.lost ? ' lost' : ''}" data-cx="${g[0].toFixed(1)}" data-cy="${g[1].toFixed(1)}" ${opts.attr || ''}>`;
   out += `<polygon points="${P.map(p => p.join(',')).join(' ')}" fill="${t.k === 'H' ? '#fff6dc' : '#eef3f6'}" stroke="${t.k === 'H' ? '#c99a2e' : '#33414a'}" stroke-width="${t.k === 'H' ? 2.4 : 1.2}"/>`;
   out += band(P[0], P[1], P[2], L, k, txt, fs) + band(P[1], P[2], P[0], R, k, txt, fs) + band(P[2], P[0], P[1], F, k, txt, fs);
   const col = t.k === 'S' ? '#c8102e' : t.k === 'H' ? '#8a5a00' : '#14202a';
@@ -198,7 +198,13 @@ function cordSvg(p, cord, s, opts) {
   }
   return out + '</svg>';
 }
-function handTile(id, s, attr, sel) { const w = s + 6, h = s * S3 + 6; return `<svg viewBox="-3 -3 ${w} ${h}" width="${w}" height="${h}" class="htile" ${attr}>${DEFS}${tileSvg(id, 0, 0, s, 0, { sel })}</svg>`; }
+/* une tuile seule ; par = 1 pour la dessiner pointe en bas (comme aux positions impaires de la cordée) */
+function handTile(id, s, attr, sel, r, par) { par = par || 0; const w = s + 6, h = s * S3 + 6; return `<svg viewBox="-3 -3 ${w} ${h}" width="${w}" height="${h}" class="htile" ${attr || ''}>${DEFS}${tileSvg(id, par, r || 0, s, -par * s / 2, { sel })}</svg>`; }
+/* animation de rotation : la tuile part de son ancienne orientation et tourne de 120° */
+function spin(g, from) { if (!g || !g.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return; g.style.transformOrigin = `${g.dataset.cx}px ${g.dataset.cy}px`; g.animate([{ transform: `rotate(${from}deg)` }, { transform: 'rotate(0deg)' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
+function runAnim() { const a = ui.anim; if (!a) return; ui.anim = null; spin(document.querySelector(`#cordbox g.tile[data-i="${a.i}"]`), a.from); }
+/* sens : +1 horaire (touche E), -1 antihoraire (touche A) */
+const turnR = (r, dir) => (r + (dir > 0 ? 2 : 1)) % 3;
 
 /* ---------- montagne ---------- */
 const ZC = ['#d63b2f', '#2f80d6', '#1b1b1b', '#7b3fc4'];
@@ -244,11 +250,20 @@ function renderDock() {
   if (!G || !p) { dock.hidden = true; dr.hidden = true; ui.drawer = null; return; }
   const h = E.HEROES[p.hero], open = ui.drawer === p.id;
   const pw = w => `<div class="dpw ${p.power === w ? 'on' : p.power ? 'off' : p.can[w] ? 'can' : ''}" title="Condition : ${esc(h[w + 'c'])}"><b>${w}</b>${esc(h[w])}</div>`;
+  const need = (p.slots + 1) + (p.hero === 'kim' ? 1 : 0);
   dock.hidden = false;
-  dock.innerHTML = `<button class="dk${open ? ' open' : ''}" data-a="drawer" data-i="${p.id}" aria-expanded="${open}" style="--pc:${PC[p.id]}" title="${open ? 'Fermer' : 'Voir'} tout ton plateau">
-    <span class="dh"><b>${esc(h.name)}</b><span>niv. ${p.lvl + 1} · ${p.gold} or</span></span>
+  /* .dstat : tous les statuts, affichés en permanence quand l'écran est assez large (sinon dans le plateau ouvert) */
+  dock.innerHTML = `<button class="dk${open ? ' open' : ''}" data-a="drawer" data-i="${p.id}" aria-expanded="${open}" style="--pc:${PC[p.id]}" title="${open ? 'Fermer' : 'Ouvrir'} le plateau détaillé">
+    <span class="dh"><b>${esc(h.name)}</b><span class="dgold">${p.gold}<small> or</small></span></span>
     <span class="dpws">${pw('A')}${pw('B')}</span>
-    <span class="dmore">${open ? '◂ Fermer le plateau' : 'Expérience, harnais, recrues… ▸'}</span></button>`;
+    <span class="dstat">
+      <span class="drow"><small>Héros</small><span>niveau <b>${p.lvl + 1}</b>/8 · valeur ${h.tiles[p.lvl].v}</span></span>
+      <span class="drow"><small>Expérience</small><span class="pips">${[0, 1].map(k => `<i class="${k < p.expN % 2 ? 'on' : ''}"></i>`).join('')}<em>${p.expN % 2}/2 vers le niveau ${Math.min(8, p.lvl + 2)}</em></span></span>
+      <span class="drow"><small>Recrues</small><span class="toks">${tokensHtml(p)}</span></span>
+      <span class="drow"><small>Harnais</small><span class="harn mini">${[1, 2, 3, 4, 5, 6, 7, 8].map(k => `<span class="${k <= p.slots ? 'open' : 'lock'}${k === p.slots + 1 ? ' next' : ''}">${k}</span>`).join('')}</span><em>${p.slots < 8 ? `piste ${p.harn}/${need} → emplacement ${p.slots + 1}` : 'cordée au maximum'}</em></span>
+      <span class="drow"><small>Camp de base</small><span>case <b>${p.camp}</b> · position ${p.pos}</span></span>
+    </span>
+    <span class="dmore">${open ? '◂ Fermer le plateau' : 'Plateau détaillé ▸'}</span></button>`;
   const q = ui.drawer != null && G.players[ui.drawer];
   if (!q) { dr.hidden = true; dr.innerHTML = ''; ui.drawer = null; return; }
   dr.hidden = false;
@@ -263,7 +278,7 @@ function render() {
   $('#main').innerHTML = renderMain();
   $('#logbox').innerHTML = `<section class="panel"><h2>Journal</h2><ol class="log">${G.log.slice(0, 40).map(l => `<li class="${l.cls}">${l.pid != null ? `<i style="background:${PC[l.pid]}"></i>` : ''}${esc(l.text)}</li>`).join('')}</ol></section>`;
   $('#side').innerHTML = renderClaude();
-  renderSheet();
+  renderSheet(); runAnim();
 }
 function renderLobby() {
   const nm = esc(myName());
@@ -346,7 +361,8 @@ function renderMain() {
   }
   /* préparation */
   const L = E.links(G, p), act = L.filter(l => l.col).map(l => l.col), sum = E.climbSum(G, p), pos = Math.min(E.SUMMIT, p.camp + sum);
-  const slots = E.slotsOf(p), avail = Math.min(1150, window.innerWidth) - 90, size = Math.max(64, Math.min(124, Math.floor(avail / ((slots + 1) / 2))));
+  /* tuiles aussi grandes que la largeur le permet (toute la cordée visible sans défiler si possible) */
+  const slots = E.slotsOf(p), avail = (($('#main') && $('#main').clientWidth) || window.innerWidth) - 72, size = Math.max(84, Math.min(180, Math.floor(avail / ((slots + 1) / 2))));
   const inHand = p.hand.filter(t => !p.cord.some(c => c.t === t));
   const zones = E.ZONES.filter(z => pos >= z);
   const alex = E.neighbors(G, p).find(q => q.hero === 'alex' && q !== p);
@@ -354,7 +370,7 @@ function renderMain() {
   return `${lastPanel(ui.revealSeen !== (G.last && G.last.round))}
   <section class="panel act${lock ? ' locked' : ''}"><div class="bh"><h2>Ta cordée <span class="sub">${p.cord.length}/${slots} alpinistes</span></h2><div class="climb"><b>${pos}</b><small>camp ${p.camp} + ${sum}</small></div></div>
     <div class="scroll cordbox" id="cordbox">${cordSvg(p, p.cord, size, { slots, sel: ui.sel, tileAttr: i => `data-a="csel" data-i="${i}" ${lock ? '' : `data-dt="c:${i}"`} tabindex="0"`, slotAttr: () => 'data-a="noop"', linkAttr: l => `data-a="pp" data-k="${l.key}" tabindex="0"` })}</div>
-    <div class="row tools">${ui.sel != null && p.cord[ui.sel] ? `<button class="ghost sm" data-a="rot">⟳ Pivoter</button><button class="ghost sm" data-a="mv" data-d="-1">← Gauche</button><button class="ghost sm" data-a="mv" data-d="1">Droite →</button><button class="ghost sm" data-a="rm">Retirer</button>` : `<span class="sub">Glisse une tuile de ta main dans la cordée (ou touche-la pour l’ajouter au bout). Glisse les tuiles de la cordée pour les réordonner, ou vers ta main pour les retirer. Touche une tuile de la cordée pour la pivoter.</span>`}</div>
+    <div class="row tools">${ui.sel != null && p.cord[ui.sel] ? `<button class="ghost sm" data-a="rot" data-d="-1" title="Touche A">⟲ Pivoter <kbd>A</kbd></button><button class="ghost sm" data-a="rot" data-d="1" title="Touche E">⟳ Pivoter <kbd>E</kbd></button><button class="ghost sm" data-a="rm">Retirer</button>` : `<span class="sub">Glisse une tuile de ta main à sa place dans la cordée (ou touche-la pour l’ajouter au bout). Glisse une tuile de la cordée pour la déplacer, ou hors de la cordée pour la retirer. <kbd>A</kbd> / <kbd>E</kbd> font pivoter la tuile tenue ou sélectionnée.</span>`}</div>
     <div class="prev"><div><h3>Activations</h3><div class="chips">${act.length ? act.map(c => `<span class="chip on" style="--c:${COL[c]}" title="${esc(skTip(c))}">${E.SKN[c]}</span>`).join('') : '<span class="sub">Aucune connexion de même couleur.</span>'}</div></div>
       <div><h3>Risque</h3><p class="sub">${zones.length ? `Zones d’avalanche atteintes : ${zones.join(', ')}. Un dé par zone.` : 'Aucune zone d’avalanche.'}</p></div></div>
     <h3>Ta main <span class="sub">${inHand.length} alpiniste${inHand.length > 1 ? 's' : ''} hors cordée (défaussés à la fin de la manche, sauf le héros)</span></h3>
@@ -382,7 +398,7 @@ function renderSheet() {
   if (ui.sheet === 'rules') body = RULES_HTML();
   else if (ui.sheet === 'feedback') {
     const pre = new URLSearchParams({ usp: 'pp_url' }); pre.set(FORM.e.jeu, 'Summit'); pre.set(FORM.e.version, E.VERSION); pre.set(FORM.e.pseudo, myName()); pre.set(FORM.e.type, 'Interface'); pre.set(FORM.e.contexte, ctxText().slice(0, 1500));
-    body = `<h2>Donner un avis</h2><p class="sub">Va dans le formulaire « Retours – Jeux jouables », avec le jeu, la version et l’état de la partie.</p>
+    body = `<h2>Donner un avis</h2>
       <form id="fb"><label>Pseudo<input id="fbn" maxlength="40" value="${esc(myName())}"></label><label>Type<select id="fbt">${FORM.types.map(t => `<option${t === 'Interface' ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>Commentaire<textarea id="fbc" rows="5" required></textarea></label>
       <div class="row">${STANDALONE ? '<button class="btn" type="submit">Envoyer</button>' : '<button class="btn" type="submit">Envoyer à Claude</button>'}<a class="ghost lnk" href="${FORM.view}?${pre.toString()}" target="_blank" rel="noopener">Ouvrir le formulaire</a></div><p class="sub" id="fbs" aria-live="polite"></p></form>`;
@@ -398,11 +414,11 @@ async function sendFeedback(e) {
   setName(n || myName());
   if (STANDALONE) {
     const body = new FormData(); body.set(FORM.e.jeu, 'Summit'); body.set(FORM.e.version, E.VERSION); body.set(FORM.e.pseudo, n); body.set(FORM.e.type, t); body.set(FORM.e.commentaire, c); body.set(FORM.e.contexte, ctxText().slice(0, 1500));
-    try { await fetch(FORM.action, { method: 'POST', mode: 'no-cors', body }); st.textContent = 'Merci ! Retour envoyé.'; $('#fbc').value = ''; } catch (err) { st.textContent = 'Envoi impossible : utilise « Ouvrir le formulaire ».'; }
+    try { await fetch(FORM.action, { method: 'POST', mode: 'no-cors', body }); ui.sheet = null; renderSheet(); toast('Merci ! Retour envoyé.'); } catch (err) { st.textContent = 'Envoi impossible : utilise « Ouvrir le formulaire ».'; }
     return;
   }
   st.textContent = await toClaude(`[Retour Summit pour le formulaire] Pseudo : ${n || '—'} · Type : ${t}\n${c}`, $('.sh'));
-  if (/Envoyé/.test(st.textContent)) $('#fbc').value = '';
+  if (/Envoyé/.test(st.textContent)) { ui.sheet = null; renderSheet(); toast('Merci ! Retour envoyé.'); }
 }
 async function toClaude(text, anchorEl) {
   const cm = await (window.claude && window.claude.use ? window.claude.use('comments') : null);
@@ -454,8 +470,7 @@ const actions = {
   tobot(d) { replaceByBot(+d.i); },
   add(d) { const p = me(); if (p.ready) return; const t = /^H:/.test(d.t) ? d.t : +d.t; const cord = myCord(); if (cord.length >= E.slotsOf(p)) { toast('Plus d’emplacement libre : retire un alpiniste ou débloque un harnais.'); return; } cord.push({ t, r: 0 }); ui.sel = cord.length - 1; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord); },
   csel(d) { if (me().ready) return; const i = +d.i; ui.sel = ui.sel === i ? null : i; render(); },
-  rot() { const cord = myCord(); const c = cord[ui.sel]; if (!c) return; c.r = (c.r + 1) % 3; pushCord(cord, {}); },
-  mv(d) { const cord = myCord(), i = ui.sel, j = i + +d.d; if (j < 0 || j >= cord.length) return; [cord[i], cord[j]] = [cord[j], cord[i]]; ui.sel = j; pushCord(cord, {}); },
+  rot(d) { const p = me(); if (!p || p.ready) return; const cord = myCord(), c = cord[ui.sel]; if (!c) return; const dir = d && d.d ? +d.d : 1; c.r = turnR(c.r, dir); ui.anim = { i: ui.sel, from: dir > 0 ? -120 : 120 }; pushCord(cord, {}); },
   rm() { const cord = myCord(); cord.splice(ui.sel, 1); ui.sel = null; pushCord(cord, {}); },
   pp(d) { if (me().ready) return; ui.ppKey = d.k; ui.sheet = 'pp'; renderSheet(); },
   ppset(d) { const ch = Object.assign({}, me().choice, { [ui.ppKey]: d.c }); ui.sheet = null; renderSheet(); pushCord(myCord(), ch); },
@@ -478,35 +493,49 @@ function cordIndexAt(x) {
   const svg = $('#cordbox .cordsvg'); if (!svg) return 0; const s = +svg.dataset.s, n = me().cord.length, rx = x - svg.getBoundingClientRect().left - 4;
   let k = 0; for (let i = 0; i < n; i++) if (i * s / 2 + s / 2 < rx) k = i + 1; return k;
 }
+/* position d'arrivée dans la cordée (en tenant compte de la tuile retirée si on déplace) */
+function dropIndex(d, x) { let k = cordIndexAt(x); if (d.src[0] === 'c') { const i = +d.src.slice(2); if (k > i) k--; } return k; }
+function drawGhost(d, par) { d.par = par; d.ghost.innerHTML = handTile(d.id, d.size, '', false, d.r, par); }
 function dragEnd(e, drop) {
   const d = DRAG.st; DRAG.st = null; if (!d || !d.on) return;
-  d.ghost.remove(); document.body.classList.remove('dragging'); document.querySelectorAll('.droph').forEach(n => n.classList.remove('droph'));
+  d.ghost.remove(); document.body.classList.remove('dragging', 'dropout'); document.querySelectorAll('.droph').forEach(n => n.classList.remove('droph'));
   DRAG.until = performance.now() + 350;
   const p = me(); if (!drop || !p || p.ready || G.phase !== 'plan') return;
   const tgt = dropTarget(e.clientX, e.clientY), cord = myCord();
   if (d.src[0] === 'h' && tgt === 'cord') {
     if (cord.length >= E.slotsOf(p)) { toast('Plus d’emplacement libre : retire un alpiniste ou débloque un harnais.'); return; }
-    const k = cordIndexAt(e.clientX); cord.splice(k, 0, { t: d.id, r: 0 }); ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord, k === cord.length - 1 ? undefined : {});
+    const k = dropIndex(d, e.clientX); cord.splice(k, 0, { t: d.id, r: d.r }); ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord, k === cord.length - 1 ? undefined : {});
   } else if (d.src[0] === 'c' && tgt === 'cord') {
-    const i = +d.src.slice(2); let k = cordIndexAt(e.clientX); if (k > i) k--; if (k === i) return;
-    const [c] = cord.splice(i, 1); cord.splice(k, 0, c); ui.sel = k; pushCord(cord, {});
-  } else if (d.src[0] === 'c' && tgt === 'hand') { cord.splice(+d.src.slice(2), 1); ui.sel = null; pushCord(cord, {}); }
+    const i = +d.src.slice(2), k = dropIndex(d, e.clientX); if (k === i && cord[i].r === d.r) return;
+    const [c] = cord.splice(i, 1); c.r = d.r; cord.splice(k, 0, c); ui.sel = k; pushCord(cord, {});
+  } else if (d.src[0] === 'c') { cord.splice(+d.src.slice(2), 1); ui.sel = null; pushCord(cord, {}); } /* lâchée hors de la cordée : retirée */
 }
 document.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !G || G.phase !== 'plan') return; const el = e.target.closest('[data-dt]'); const p = me();
   if (!el || !p || p.ready) return; const id = dragTileId(el.dataset.dt); if (id == null) return;
-  DRAG.st = { src: el.dataset.dt, id, x: e.clientX, y: e.clientY, on: false, ghost: null };
+  const svg = $('#cordbox .cordsvg'), ci = el.dataset.dt[0] === 'c' ? +el.dataset.dt.slice(2) : -1;
+  DRAG.st = { src: el.dataset.dt, id, x: e.clientX, y: e.clientY, on: false, ghost: null, r: ci >= 0 ? p.cord[ci].r : 0, size: svg ? +svg.dataset.s : 110, par: ci >= 0 ? ci % 2 : 0 };
 });
 document.addEventListener('pointermove', e => {
   const d = DRAG.st; if (!d) return;
   if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return; d.on = true;
-    d.ghost = document.createElement('div'); d.ghost.className = 'dghost'; d.ghost.innerHTML = handTile(d.id, 90, '', false); document.body.appendChild(d.ghost); document.body.classList.add('dragging'); }
-  e.preventDefault(); d.ghost.style.transform = `translate(${e.clientX - 48}px,${e.clientY - 40}px)`;
-  const tgt = dropTarget(e.clientX, e.clientY); $('#cordbox') && $('#cordbox').classList.toggle('droph', tgt === 'cord'); $('#handbox') && $('#handbox').classList.toggle('droph', tgt === 'hand' && d.src[0] === 'c');
+    d.ghost = document.createElement('div'); d.ghost.className = 'dghost'; drawGhost(d, d.par); document.body.appendChild(d.ghost); document.body.classList.add('dragging'); }
+  e.preventDefault(); d.lx = e.clientX; d.ghost.style.transform = `translate(${e.clientX - d.size / 2 - 3}px,${e.clientY - d.size * S3 / 2 - 3}px)`;
+  const tgt = dropTarget(e.clientX, e.clientY);
+  if (tgt === 'cord') { const par = dropIndex(d, e.clientX) % 2; if (par !== d.par) drawGhost(d, par); }
+  $('#cordbox') && $('#cordbox').classList.toggle('droph', tgt === 'cord'); document.body.classList.toggle('dropout', d.src[0] === 'c' && tgt !== 'cord');
 }, { passive: false });
 document.addEventListener('pointerup', e => dragEnd(e, true));
 document.addEventListener('pointercancel', e => dragEnd(e, false));
 document.addEventListener('click', e => { if (performance.now() < DRAG.until) { e.preventDefault(); return; } const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; const f = actions[el.dataset.a]; if (f) { e.preventDefault(); f(el.dataset); } });
+document.addEventListener('keydown', e => {
+  const k = (e.key || '').toLowerCase();
+  if ((k === 'a' || k === 'e') && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'))) {
+    const dir = k === 'e' ? 1 : -1, d = DRAG.st;
+    if (d && d.on) { d.r = turnR(d.r, dir); drawGhost(d, d.par); spin(d.ghost.querySelector('g.tile'), dir > 0 ? -120 : 120); e.preventDefault(); return; }
+    if (G && G.phase === 'plan' && ui.sel != null && me() && me().cord[ui.sel]) { actions.rot({ d: dir }); e.preventDefault(); return; }
+  }
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (ui.sheet) actions.close(); else if (ui.drawer != null) { ui.drawer = null; render(); } } if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-a][tabindex]')) { e.preventDefault(); const f = actions[e.target.dataset.a]; if (f) f(e.target.dataset); } });
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => G && render(), 200); });
 shell(); render();

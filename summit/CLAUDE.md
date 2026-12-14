@@ -5,7 +5,7 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 ## Où c'est
 - Page publique (jeu en ligne + solo) : https://renopse.github.io/jeux-jouables/summit/ — c'est `summit/index.html`, publié par GitHub Pages depuis `main`.
 - Artefact Claude (solo + « Consignes pour Claude ») : slug `6a4ddeba-9dad-4467-b422-e6af114d2160`, déclare la capacité `comments`. Le jeu en ligne n'y marche pas (WebRTC interdit dans l'artefact).
-- Version actuelle : **v1.2** (constante `VERSION` dans `src/engine.js`).
+- Version actuelle : **v1.3** (constante `VERSION` dans `src/engine.js`).
 
 ## Sources (`summit/src/`)
 - `engine.js` : règles pures, état JSON, bots (recherche en faisceau). `__TILES__` remplacé au build par `tiles_compact.json`.
@@ -34,3 +34,5 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 
 ## Retours traités
 - 2026-12-14, v1.2 (2 retours de Renaud, interface) : infobulles des compétences au survol (côtés des tuiles, pastilles, connexions) ; volet héros + pouvoirs fixe à gauche, un clic ouvre le plateau complet par-dessus (expérience, harnais, recrues, pouvoirs), un autre clic le referme ; cliquer-glisser des tuiles (main → cordée, réordonner, cordée → main) ; clic sur un joueur = voir son plateau ; type « Interface » par défaut dans le formulaire d'avis.
+- 2026-12-14, v1.3 (3 retours de Renaud, interface) : animation de rotation ; touches A (antihoraire) / E (horaire) pour la tuile tenue ou sélectionnée ; tuile lâchée hors de la cordée = retirée ; boutons Gauche/Droite supprimés ; tuiles plus grandes (jusqu'à 180 px) ; pop-up d'avis refermée après envoi et sans la phrase d'intro ; sur écran large (≥ 1100 px), tous les statuts dans le volet gauche (le plateau en double sous la cordée est masqué) ; finitions visuelles. En attente : « bots qui apprennent des parties gagnantes » (il faut stocker les parties hors du navigateur, décision de l'auteur).
+- Rotation : r+1 = 120° antihoraire, r+2 = horaire (même sens pour les tuiles pointe en haut et pointe en bas).
