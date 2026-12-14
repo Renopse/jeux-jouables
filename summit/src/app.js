@@ -7,6 +7,12 @@ const PC = ['#e4572e', '#2e86de', '#20a464', '#f0b429'];
 const COL = { re: '#8e44ad', ex: '#f26b1d', sh: '#4cc9d9', ha: '#8d979d', rl: '#1e6fd9', sp: '#3d1f86', as: '#161616', w: '#ffffff', po: 'url(#poly)' };
 const ABR = { re: 'Rc', ex: 'Ex', sh: 'Sh', ha: 'Ha', rl: 'Rl', sp: 'Sp', as: 'As', po: '★', w: '' };
 const BOTN = ['Edelweiss', 'Piolet', 'Crampon'];
+/* description des compétences (infobulles au survol + règles) */
+const SKD = { re: 'Tournez votre jeton Recrue le plus à gauche qui n’est pas encore sur Sherpa.', ex: 'Tournez le jeton Expérience : toutes les 2 activations, le héros passe au niveau suivant.',
+  sh: 'Piochez un Sherpa (pour la manche suivante).', ha: 'Avancez sur la piste de harnais ; en arrivant sur l’emplacement bloqué suivant, il s’ouvre et le pion revient au début.',
+  rl: 'Avancez votre camp de base de 1.', sp: 'Gagnez 1 or.', as: 'Copiez une couleur activée ce tour par un de vos voisins.',
+  po: 'Vaut n’importe quelle couleur.', w: 'Ne s’active jamais.' };
+const skTip = c => (E.SKN[c] || c) + (SKD[c] ? ' : ' + SKD[c] : '');
 const FORM = { action: 'https://docs.google.com/forms/d/e/1FAIpQLSefkUPeCIZba-5x42CTYerjVR5bwCQd6EMdini0qW-qYxzghA/formResponse',
   view: 'https://docs.google.com/forms/d/e/1FAIpQLSefkUPeCIZba-5x42CTYerjVR5bwCQd6EMdini0qW-qYxzghA/viewform',
   e: { jeu: 'entry.1920235885', version: 'entry.157449768', pseudo: 'entry.819056228', type: 'entry.863097991', commentaire: 'entry.1290281517', contexte: 'entry.822375313' },
@@ -149,7 +155,7 @@ function band(a, b, c, col, k, txt, fs) {
   const g = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3];
   const lerp = (p, t) => [p[0] + (g[0] - p[0]) * t, p[1] + (g[1] - p[1]) * t];
   const a2 = lerp(a, k), b2 = lerp(b, k);
-  let s = `<polygon points="${[a, b, b2, a2].map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="${COL[col]}" stroke="#0003" stroke-width=".6"/>`;
+  let s = `<polygon points="${[a, b, b2, a2].map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="${COL[col]}" stroke="#0003" stroke-width=".6"><title>${esc(skTip(col))}</title></polygon>`;
   if (txt && ABR[col]) { const m = [(a[0] + b[0] + a2[0] + b2[0]) / 4, (a[1] + b[1] + a2[1] + b2[1]) / 4]; let ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
     s += `<text x="${m[0].toFixed(1)}" y="${m[1].toFixed(1)}" transform="rotate(${ang.toFixed(0)} ${m[0].toFixed(1)} ${m[1].toFixed(1)})" class="bt" font-size="${fs}" fill="${col === 'sh' || col === 'w' ? '#0a3940' : '#fff'}">${ABR[col]}</text>`; }
   return s;
@@ -176,7 +182,7 @@ const DEFS = `<defs><linearGradient id="poly" x1="0" x2="1" y1="0" y2="1"><stop 
 function cordSvg(p, cord, s, opts) {
   opts = opts || {};
   const n = Math.max(cord.length, opts.slots || 0), w = (n + 1) * s / 2 + 8, h = s * S3 + 8;
-  let out = `<svg class="cordsvg" viewBox="-4 -4 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Cordée">${DEFS}`;
+  let out = `<svg class="cordsvg" data-s="${s}" viewBox="-4 -4 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Cordée">${DEFS}`;
   for (let i = cord.length; i < n; i++) { const P = triPts(i, s, 0); const locked = opts.locked && i >= opts.locked;
     out += `<polygon class="slot${locked ? ' lk' : ''}" points="${P.map(q => q.join(',')).join(' ')}" ${opts.slotAttr ? opts.slotAttr(i) : ''}/>`; }
   cord.forEach((c, i) => { out += tileSvg(c.t, i, c.r, s, 0, { sel: opts.sel === i, lost: opts.lost && opts.lost.includes(c.t), attr: opts.tileAttr ? opts.tileAttr(i) : '' }); });
@@ -187,8 +193,8 @@ function cordSvg(p, cord, s, opts) {
     else if (l.b >= cord.length) { const P = triPts(cord.length - 1, s, 0); x = (P[1][0] + P[2][0]) / 2 + 6; y = (P[1][1] + P[2][1]) / 2; }
     else { const P = triPts(l.b, s, 0); x = (P[0][0] + P[1][0]) / 2; y = (P[0][1] + P[1][1]) / 2; }
     const r = Math.max(7, s * 0.1);
-    if (l.col) out += `<g ${opts.linkAttr && l.need ? opts.linkAttr(l) : ''}><circle cx="${x}" cy="${y}" r="${r}" fill="${COL[l.col]}" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + r * .38}" class="bt" font-size="${r * 1.05}" fill="${l.col === 'sh' ? '#0a3940' : '#fff'}">${ABR[l.col]}</text></g>`;
-    else if (l.need) out += `<g ${opts.linkAttr ? opts.linkAttr(l) : ''} class="need"><circle cx="${x}" cy="${y}" r="${r * 1.15}" fill="url(#poly)" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + r * .4}" class="bt" font-size="${r * 1.1}" fill="#fff">?</text></g>`;
+    if (l.col) out += `<g ${opts.linkAttr && l.need ? opts.linkAttr(l) : ''}><title>${esc('Activée — ' + skTip(l.col))}</title><circle cx="${x}" cy="${y}" r="${r}" fill="${COL[l.col]}" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + r * .38}" class="bt" font-size="${r * 1.05}" fill="${l.col === 'sh' ? '#0a3940' : '#fff'}">${ABR[l.col]}</text></g>`;
+    else if (l.need) out += `<g ${opts.linkAttr ? opts.linkAttr(l) : ''} class="need"><title>Connexion polyvalente : touche pour choisir la couleur</title><circle cx="${x}" cy="${y}" r="${r * 1.15}" fill="url(#poly)" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + r * .4}" class="bt" font-size="${r * 1.1}" fill="#fff">?</text></g>`;
   }
   return out + '</svg>';
 }
@@ -228,11 +234,30 @@ function shell() {
   <section id="mnt" class="mwrap"></section>
   <main class="wrap"><div id="players"></div><div id="main"></div>
   <div class="grid2"><div id="logbox"></div><div id="side"></div></div></main>
+  <aside id="dock" hidden></aside><aside id="drawer" hidden></aside>
   <div id="sheet" hidden></div><div id="toast" class="toast" hidden role="status"></div>`;
+}
+/* volet gauche : ton héros et ses pouvoirs en permanence ; un clic ouvre le plateau complet par-dessus, un autre le referme */
+function renderDock() {
+  const dock = $('#dock'), dr = $('#drawer'), p = me();
+  document.body.classList.toggle('hasdock', !!(G && p));
+  if (!G || !p) { dock.hidden = true; dr.hidden = true; ui.drawer = null; return; }
+  const h = E.HEROES[p.hero], open = ui.drawer === p.id;
+  const pw = w => `<div class="dpw ${p.power === w ? 'on' : p.power ? 'off' : p.can[w] ? 'can' : ''}" title="Condition : ${esc(h[w + 'c'])}"><b>${w}</b>${esc(h[w])}</div>`;
+  dock.hidden = false;
+  dock.innerHTML = `<button class="dk${open ? ' open' : ''}" data-a="drawer" data-i="${p.id}" aria-expanded="${open}" style="--pc:${PC[p.id]}" title="${open ? 'Fermer' : 'Voir'} tout ton plateau">
+    <span class="dh"><b>${esc(h.name)}</b><span>niv. ${p.lvl + 1} · ${p.gold} or</span></span>
+    <span class="dpws">${pw('A')}${pw('B')}</span>
+    <span class="dmore">${open ? '◂ Fermer le plateau' : 'Expérience, harnais, recrues… ▸'}</span></button>`;
+  const q = ui.drawer != null && G.players[ui.drawer];
+  if (!q) { dr.hidden = true; dr.innerHTML = ''; ui.drawer = null; return; }
+  dr.hidden = false;
+  dr.innerHTML = `<button class="x" data-a="drawer" data-i="${q.id}" aria-label="Fermer">×</button>${boardHtml(q)}`;
 }
 function render() {
   $('#tb').innerHTML = `${G ? `<span class="pill">Manche ${G.round}</span>` : ''}<button class="ghost sm" data-a="rules">Règles</button><button class="ghost sm" data-a="feedback">Avis</button>${G ? `<button class="ghost sm" data-a="menu">Menu</button>` : ''}`;
   $('#mnt').innerHTML = mountainSvg();
+  renderDock();
   if (!G) { $('#players').innerHTML = ''; $('#main').innerHTML = renderLobby(); $('#logbox').innerHTML = ''; $('#side').innerHTML = renderClaude(); renderSheet(); return; }
   $('#players').innerHTML = renderPlayers();
   $('#main').innerHTML = renderMain();
@@ -264,7 +289,7 @@ function renderLobby() {
 function renderPlayers() {
   return `<div class="plist">${G.players.map((p, i) => {
     const h = E.HEROES[p.hero], st = G.phase === 'plan' ? (p.ready ? 'Prêt' : p.human ? 'Prépare sa cordée…' : 'Réfléchit…') : G.wait && G.wait[p.id] ? 'Doit choisir…' : '';
-    return `<div class="pc${i === NET.myPid ? ' mine' : ''}" style="--pc:${PC[i]}"><div class="pn"><i></i><b>${esc(p.name)}</b><span>${h.name}</span></div>
+    return `<div class="pc${i === NET.myPid ? ' mine' : ''}${ui.drawer === i ? ' viewing' : ''}" style="--pc:${PC[i]}" data-a="drawer" data-i="${i}" tabindex="0" role="button" title="Voir le plateau de ${esc(p.name)}"><div class="pn"><i></i><b>${esc(p.name)}</b><span>${h.name}</span><span class="eye">Plateau ▸</span></div>
       <div class="ps"><span title="Or">● ${p.gold} or</span><span title="Camp de base">⛺ ${p.camp}</span><span title="Emplacements de cordée">⛓ ${E.slotsOf(p)}</span><span title="Niveau du héros">★ ${p.lvl + 1}</span>${p.power ? `<span>Pouvoir ${p.power}</span>` : ''}</div>
       <div class="pst">${st}${NET.mode === 'host' && p.human && i !== NET.myPid && !(NET.conns[p.token] && NET.conns[p.token].open !== false) ? ` <button class="ghost xs" data-a="tobot" data-i="${i}">Remplacer par un bot</button>` : ''}</div></div>`;
   }).join('')}</div>`;
@@ -285,8 +310,9 @@ function tokensHtml(p) {
 function boardHtml(p) {
   const h = E.HEROES[p.hero], ht = h.tiles[p.lvl];
   const need = (p.slots + 1) + (p.hero === 'kim' ? 1 : 0);
-  const pw = w => `<div class="pw ${p.power === w ? 'on' : p.power ? 'off' : p.can[w] ? 'can' : ''}"><b>${w}</b> <span>${esc(h[w])}</span><small>Condition : ${esc(h[w + 'c'])}</small>${!p.power && p.can[w] ? `<button class="btn sm" data-a="power" data-w="${w}">Choisir ${w}</button>` : ''}</div>`;
-  return `<section class="panel board"><div class="bh"><div><h2>${h.name} <span class="sub">${h.title}</span></h2><p class="sub">${esc(h.base)}</p></div><div class="gold">${p.gold}<small>or</small></div></div>
+  const mine = p === me();
+  const pw = w => `<div class="pw ${p.power === w ? 'on' : p.power ? 'off' : p.can[w] ? 'can' : ''}"><b>${w}</b> <span>${esc(h[w])}</span><small>Condition : ${esc(h[w + 'c'])}</small>${mine && !p.power && p.can[w] ? `<button class="btn sm" data-a="power" data-w="${w}">Choisir ${w}</button>` : ''}</div>`;
+  return `<section class="panel board"><div class="bh"><div><h2>${mine ? '' : esc(p.name) + ' · '}${h.name} <span class="sub">${h.title}</span></h2><p class="sub">${esc(h.base)}</p></div><div class="gold">${p.gold}<small>or</small></div></div>
     <div class="pws">${pw('A')}${pw('B')}</div>
     <div class="tracks">
       <div><h3>Recrues</h3><div class="toks">${tokensHtml(p)}</div></div>
@@ -309,7 +335,7 @@ function renderMain() {
     if (w.kind === 'assist') {
       const cur = ui.assist.filter(c => w.opts.includes(c));
       return `<section class="panel act"><h2>Assistance</h2><p>Choisis ${w.n} couleur${w.n > 1 ? 's différentes' : ''} activée${w.n > 1 ? 's' : ''} ce tour par tes voisins, à copier.</p>
-      <div class="chips">${w.opts.map(c => `<button class="chip${cur.includes(c) ? ' on' : ''}" style="--c:${COL[c]}" data-a="asel" data-c="${c}">${E.SKN[c]}</button>`).join('')}</div>
+      <div class="chips">${w.opts.map(c => `<button class="chip${cur.includes(c) ? ' on' : ''}" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="asel" data-c="${c}">${E.SKN[c]}</button>`).join('')}</div>
       <button class="btn" data-a="assistgo" ${cur.length === w.n ? '' : 'disabled'}>Valider</button></section>${boardHtml(p)}`;
     }
     const sel = ui.junko;
@@ -327,13 +353,13 @@ function renderMain() {
   const lock = p.ready;
   return `${lastPanel(ui.revealSeen !== (G.last && G.last.round))}
   <section class="panel act${lock ? ' locked' : ''}"><div class="bh"><h2>Ta cordée <span class="sub">${p.cord.length}/${slots} alpinistes</span></h2><div class="climb"><b>${pos}</b><small>camp ${p.camp} + ${sum}</small></div></div>
-    <div class="scroll cordbox">${cordSvg(p, p.cord, size, { slots, sel: ui.sel, tileAttr: i => `data-a="csel" data-i="${i}" tabindex="0"`, slotAttr: () => 'data-a="noop"', linkAttr: l => `data-a="pp" data-k="${l.key}" tabindex="0"` })}</div>
-    <div class="row tools">${ui.sel != null && p.cord[ui.sel] ? `<button class="ghost sm" data-a="rot">⟳ Pivoter</button><button class="ghost sm" data-a="mv" data-d="-1">← Gauche</button><button class="ghost sm" data-a="mv" data-d="1">Droite →</button><button class="ghost sm" data-a="rm">Retirer</button>` : `<span class="sub">Touche une tuile de ta main pour l’ajouter, puis une tuile de la cordée pour la pivoter ou la déplacer.</span>`}</div>
-    <div class="prev"><div><h3>Activations</h3><div class="chips">${act.length ? act.map(c => `<span class="chip on" style="--c:${COL[c]}">${E.SKN[c]}</span>`).join('') : '<span class="sub">Aucune connexion de même couleur.</span>'}</div></div>
+    <div class="scroll cordbox" id="cordbox">${cordSvg(p, p.cord, size, { slots, sel: ui.sel, tileAttr: i => `data-a="csel" data-i="${i}" ${lock ? '' : `data-dt="c:${i}"`} tabindex="0"`, slotAttr: () => 'data-a="noop"', linkAttr: l => `data-a="pp" data-k="${l.key}" tabindex="0"` })}</div>
+    <div class="row tools">${ui.sel != null && p.cord[ui.sel] ? `<button class="ghost sm" data-a="rot">⟳ Pivoter</button><button class="ghost sm" data-a="mv" data-d="-1">← Gauche</button><button class="ghost sm" data-a="mv" data-d="1">Droite →</button><button class="ghost sm" data-a="rm">Retirer</button>` : `<span class="sub">Glisse une tuile de ta main dans la cordée (ou touche-la pour l’ajouter au bout). Glisse les tuiles de la cordée pour les réordonner, ou vers ta main pour les retirer. Touche une tuile de la cordée pour la pivoter.</span>`}</div>
+    <div class="prev"><div><h3>Activations</h3><div class="chips">${act.length ? act.map(c => `<span class="chip on" style="--c:${COL[c]}" title="${esc(skTip(c))}">${E.SKN[c]}</span>`).join('') : '<span class="sub">Aucune connexion de même couleur.</span>'}</div></div>
       <div><h3>Risque</h3><p class="sub">${zones.length ? `Zones d’avalanche atteintes : ${zones.join(', ')}. Un dé par zone.` : 'Aucune zone d’avalanche.'}</p></div></div>
     <h3>Ta main <span class="sub">${inHand.length} alpiniste${inHand.length > 1 ? 's' : ''} hors cordée (défaussés à la fin de la manche, sauf le héros)</span></h3>
-    <div class="hand">${inHand.map(t => handTile(t, size * 0.86, `data-a="add" data-t="${t}" tabindex="0" role="button"`)).join('') || '<span class="sub">Main vide.</span>'}</div>
-    <div class="row buy">${E.SK.filter(c => c !== 'as').map(c => `<button class="chip" style="--c:${COL[c]}" data-a="buy" data-c="${c}" ${p.gold >= E.buyCost(p) && !lock ? '' : 'disabled'}>${E.SKN[c]}</button>`).join('')}<span class="sub">Acheter : ${E.buyCost(p)} or</span></div>
+    <div class="hand" id="handbox">${inHand.map(t => handTile(t, size * 0.86, `data-a="add" data-t="${t}" ${lock ? '' : `data-dt="h:${t}"`} tabindex="0" role="button"`)).join('') || '<span class="sub">Main vide.</span>'}</div>
+    <div class="row buy">${E.SK.filter(c => c !== 'as').map(c => `<button class="chip" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="buy" data-c="${c}" ${p.gold >= E.buyCost(p) && !lock ? '' : 'disabled'}>${E.SKN[c]}</button>`).join('')}<span class="sub">Acheter : ${E.buyCost(p)} or</span></div>
     ${alex && !p.paidAlex ? `<div class="row"><button class="ghost sm" data-a="alex" ${p.gold >= 1 && !lock ? '' : 'disabled'}>Payer 1 or à ${esc(alex.name)} (Alex) : +1 emplacement ce tour</button></div>` : ''}
     <div class="row end">${lock ? `<span class="okmsg">Cordée validée. En attente des autres…</span><button class="ghost" data-a="unready">Modifier</button>` : `<button class="btn big" data-a="ready">Valider ma cordée</button>`}</div>
   </section>${boardHtml(p)}`;
@@ -355,13 +381,13 @@ function renderSheet() {
   el.hidden = false; let body = '';
   if (ui.sheet === 'rules') body = RULES_HTML();
   else if (ui.sheet === 'feedback') {
-    const pre = new URLSearchParams({ usp: 'pp_url' }); pre.set(FORM.e.jeu, 'Summit'); pre.set(FORM.e.version, E.VERSION); pre.set(FORM.e.pseudo, myName()); pre.set(FORM.e.contexte, ctxText().slice(0, 1500));
+    const pre = new URLSearchParams({ usp: 'pp_url' }); pre.set(FORM.e.jeu, 'Summit'); pre.set(FORM.e.version, E.VERSION); pre.set(FORM.e.pseudo, myName()); pre.set(FORM.e.type, 'Interface'); pre.set(FORM.e.contexte, ctxText().slice(0, 1500));
     body = `<h2>Donner un avis</h2><p class="sub">Va dans le formulaire « Retours – Jeux jouables », avec le jeu, la version et l’état de la partie.</p>
-      <form id="fb"><label>Pseudo<input id="fbn" maxlength="40" value="${esc(myName())}"></label><label>Type<select id="fbt">${FORM.types.map(t => `<option>${t}</option>`).join('')}</select></label>
+      <form id="fb"><label>Pseudo<input id="fbn" maxlength="40" value="${esc(myName())}"></label><label>Type<select id="fbt">${FORM.types.map(t => `<option${t === 'Interface' ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>Commentaire<textarea id="fbc" rows="5" required></textarea></label>
       <div class="row">${STANDALONE ? '<button class="btn" type="submit">Envoyer</button>' : '<button class="btn" type="submit">Envoyer à Claude</button>'}<a class="ghost lnk" href="${FORM.view}?${pre.toString()}" target="_blank" rel="noopener">Ouvrir le formulaire</a></div><p class="sub" id="fbs" aria-live="polite"></p></form>`;
   } else if (ui.sheet === 'menu') body = `<h2>Menu</h2><div class="col">${NET.mode !== 'guest' ? '<button class="btn" data-a="again">Nouvelle partie</button>' : ''}<button class="ghost" data-a="leave">Retour à l’accueil</button></div>`;
-  else if (ui.sheet === 'pp') { const k = ui.ppKey; body = `<h2>Connexion polyvalente</h2><p class="sub">Choisis la couleur activée par cette connexion.</p><div class="chips">${E.SK.map(c => `<button class="chip" style="--c:${COL[c]}" data-a="ppset" data-c="${c}">${E.SKN[c]}</button>`).join('')}</div>`; }
+  else if (ui.sheet === 'pp') { const k = ui.ppKey; body = `<h2>Connexion polyvalente</h2><p class="sub">Choisis la couleur activée par cette connexion.</p><div class="chips">${E.SK.map(c => `<button class="chip" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="ppset" data-c="${c}">${E.SKN[c]}</button>`).join('')}</div>`; }
   el.innerHTML = `<div class="scrim" data-a="close"></div><div class="sh" role="dialog" aria-modal="true"><button class="x" data-a="close" aria-label="Fermer">×</button>${body}</div>`;
   const f = $('#fb'); if (f) f.onsubmit = sendFeedback;
 }
@@ -399,7 +425,7 @@ function RULES_HTML() {
   <li><b>Récompense</b> selon le rang : 2 j. 2-1 · 3 j. 2-1-0 · 4 j. 2-1-1-0 or. Égalité : tous prennent le meilleur rang.</li>
   <li><b>Avalanches</b> : un dé par zone atteinte (10, 16, 26, 36). Le dé désigne la position de l’alpiniste emporté (1 = le plus à gauche). Le héros n’est jamais emporté. Dés : zone 10 2-3-4-2-3-4 · zone 16 2-3-4-5-6-7 · zone 26 1-2-3-1-2-3 · zone 36 1 à 6.</li>
   <li><b>Redescendez</b> au camp avec les survivants. Si quelqu’un est au sommet, la partie s’arrête : le camp le plus haut gagne, puis le plus d’or.</li></ol>
-  <h3>Compétences</h3><ul class="sk">${[['re', 'Tournez votre jeton Recrue le plus à gauche qui n’est pas encore sur Sherpa.'], ['ex', 'Tournez le jeton Expérience : toutes les 2 activations, le héros passe au niveau suivant.'], ['sh', 'Piochez un Sherpa (pour la manche suivante).'], ['ha', 'Avancez sur la piste de harnais ; en arrivant sur l’emplacement bloqué suivant, il s’ouvre et le pion revient au début.'], ['rl', 'Avancez votre camp de base de 1.'], ['sp', 'Gagnez 1 or.'], ['as', 'Copiez une couleur activée ce tour par un de vos voisins.']].map(([c, t]) => `<li><span class="chip on" style="--c:${COL[c]}">${E.SKN[c]}</span> ${t}</li>`).join('')}</ul>
+  <h3>Compétences</h3><ul class="sk">${E.SK.map(c => [c, SKD[c]]).map(([c, t]) => `<li><span class="chip on" style="--c:${COL[c]}" title="${esc(skTip(c))}">${E.SKN[c]}</span> ${t}</li>`).join('')}</ul>
   <p>À tout moment de la préparation : <b>2 or = 1 activation</b> de la compétence de votre choix.</p>
   <h3>Héros</h3>${E.HERO_IDS.map(h => `<div class="hr"><b>${H[h].name}</b>, ${H[h].title}. ${esc(H[h].base)}<br><small>A (${esc(H[h].Ac)}) : ${esc(H[h].A)} — B (${esc(H[h].Bc)}) : ${esc(H[h].B)}</small></div>`).join('')}
   <h3>Choix provisoires de cette version</h3><ul class="sub">
@@ -416,6 +442,7 @@ const actions = {
   noop() {},
   rules() { ui.sheet = 'rules'; renderSheet(); }, feedback() { ui.sheet = 'feedback'; renderSheet(); }, menu() { ui.sheet = 'menu'; renderSheet(); },
   close() { ui.sheet = null; renderSheet(); },
+  drawer(d) { const i = +d.i; ui.drawer = ui.drawer === i ? null : i; render(); },
   solo() { const n = $('#lname').value; setName(n); newSolo(+$('#lbots').value, $('#lhero').value || null, n); },
   resume() { const s = loadSaved(); if (s) { gen++; NET.mode = 'solo'; NET.myPid = 0; G = s; ui.revealSeen = G.last ? G.last.round : 0; changed(); } },
   host() { const n = $('#lname').value; setName(n); hostGame(n, $('#lhero').value || null); },
@@ -443,8 +470,44 @@ const actions = {
   junkogo() { send('junko', { k: ui.junko }); ui.junko = null; }, junkopass() { send('junko', { k: null }); ui.junko = null; },
   async sendclaude() { const ta = $('#instr'), st = $('#instr-status'); const t = ta.value.trim(); if (!t) { st.textContent = 'Écris d’abord ta consigne.'; return; } st.textContent = await toClaude(t); if (/Envoyé/.test(st.textContent)) ta.value = ''; },
 };
-document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; const f = actions[el.dataset.a]; if (f) { e.preventDefault(); f(el.dataset); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.sheet) actions.close(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-a][tabindex]')) { e.preventDefault(); const f = actions[e.target.dataset.a]; if (f) f(e.target.dataset); } });
+/* ---------- cliquer-glisser des tuiles (souris et tactile) ---------- */
+const DRAG = { st: null, until: 0 };
+function dragTileId(src) { const v = src.slice(2); if (src[0] === 'h') return /^H:/.test(v) ? v : +v; const c = me() && me().cord[+v]; return c ? c.t : null; }
+function dropTarget(x, y) { const el = document.elementFromPoint(x, y); if (!el) return null; return el.closest('#cordbox') ? 'cord' : el.closest('#handbox') ? 'hand' : null; }
+function cordIndexAt(x) {
+  const svg = $('#cordbox .cordsvg'); if (!svg) return 0; const s = +svg.dataset.s, n = me().cord.length, rx = x - svg.getBoundingClientRect().left - 4;
+  let k = 0; for (let i = 0; i < n; i++) if (i * s / 2 + s / 2 < rx) k = i + 1; return k;
+}
+function dragEnd(e, drop) {
+  const d = DRAG.st; DRAG.st = null; if (!d || !d.on) return;
+  d.ghost.remove(); document.body.classList.remove('dragging'); document.querySelectorAll('.droph').forEach(n => n.classList.remove('droph'));
+  DRAG.until = performance.now() + 350;
+  const p = me(); if (!drop || !p || p.ready || G.phase !== 'plan') return;
+  const tgt = dropTarget(e.clientX, e.clientY), cord = myCord();
+  if (d.src[0] === 'h' && tgt === 'cord') {
+    if (cord.length >= E.slotsOf(p)) { toast('Plus d’emplacement libre : retire un alpiniste ou débloque un harnais.'); return; }
+    const k = cordIndexAt(e.clientX); cord.splice(k, 0, { t: d.id, r: 0 }); ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord, k === cord.length - 1 ? undefined : {});
+  } else if (d.src[0] === 'c' && tgt === 'cord') {
+    const i = +d.src.slice(2); let k = cordIndexAt(e.clientX); if (k > i) k--; if (k === i) return;
+    const [c] = cord.splice(i, 1); cord.splice(k, 0, c); ui.sel = k; pushCord(cord, {});
+  } else if (d.src[0] === 'c' && tgt === 'hand') { cord.splice(+d.src.slice(2), 1); ui.sel = null; pushCord(cord, {}); }
+}
+document.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !G || G.phase !== 'plan') return; const el = e.target.closest('[data-dt]'); const p = me();
+  if (!el || !p || p.ready) return; const id = dragTileId(el.dataset.dt); if (id == null) return;
+  DRAG.st = { src: el.dataset.dt, id, x: e.clientX, y: e.clientY, on: false, ghost: null };
+});
+document.addEventListener('pointermove', e => {
+  const d = DRAG.st; if (!d) return;
+  if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return; d.on = true;
+    d.ghost = document.createElement('div'); d.ghost.className = 'dghost'; d.ghost.innerHTML = handTile(d.id, 90, '', false); document.body.appendChild(d.ghost); document.body.classList.add('dragging'); }
+  e.preventDefault(); d.ghost.style.transform = `translate(${e.clientX - 48}px,${e.clientY - 40}px)`;
+  const tgt = dropTarget(e.clientX, e.clientY); $('#cordbox') && $('#cordbox').classList.toggle('droph', tgt === 'cord'); $('#handbox') && $('#handbox').classList.toggle('droph', tgt === 'hand' && d.src[0] === 'c');
+}, { passive: false });
+document.addEventListener('pointerup', e => dragEnd(e, true));
+document.addEventListener('pointercancel', e => dragEnd(e, false));
+document.addEventListener('click', e => { if (performance.now() < DRAG.until) { e.preventDefault(); return; } const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; const f = actions[el.dataset.a]; if (f) { e.preventDefault(); f(el.dataset); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (ui.sheet) actions.close(); else if (ui.drawer != null) { ui.drawer = null; render(); } } if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-a][tabindex]')) { e.preventDefault(); const f = actions[e.target.dataset.a]; if (f) f(e.target.dataset); } });
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => G && render(), 200); });
 shell(); render();
 if (STANDALONE && INVITE) setTimeout(() => { const c = $('#lcode'); if (c) c.focus(); }, 50);

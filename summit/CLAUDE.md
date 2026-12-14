@@ -5,7 +5,7 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 ## Où c'est
 - Page publique (jeu en ligne + solo) : https://renopse.github.io/jeux-jouables/summit/ — c'est `summit/index.html`, publié par GitHub Pages depuis `main`.
 - Artefact Claude (solo + « Consignes pour Claude ») : slug `6a4ddeba-9dad-4467-b422-e6af114d2160`, déclare la capacité `comments`. Le jeu en ligne n'y marche pas (WebRTC interdit dans l'artefact).
-- Version actuelle : **v1.1** (constante `VERSION` dans `src/engine.js`).
+- Version actuelle : **v1.2** (constante `VERSION` dans `src/engine.js`).
 
 ## Sources (`summit/src/`)
 - `engine.js` : règles pures, état JSON, bots (recherche en faisceau). `__TILES__` remplacé au build par `tiles_compact.json`.
@@ -31,3 +31,6 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 - Ordre des couleurs sur les tuiles héros et piste de harnais (il faut atteindre le n° de l'emplacement bloqué suivant ; Kim +1) : en attente d'un PDF des plateaux joueurs que Renaud doit fournir.
 - Polyvalent-Polyvalent = couleur au choix.
 - Bots : Alex gagne très rarement (≈2 % à 4 joueurs), probablement un défaut des bots.
+
+## Retours traités
+- 2026-12-14, v1.2 (2 retours de Renaud, interface) : infobulles des compétences au survol (côtés des tuiles, pastilles, connexions) ; volet héros + pouvoirs fixe à gauche, un clic ouvre le plateau complet par-dessus (expérience, harnais, recrues, pouvoirs), un autre clic le referme ; cliquer-glisser des tuiles (main → cordée, réordonner, cordée → main) ; clic sur un joueur = voir son plateau ; type « Interface » par défaut dans le formulaire d'avis.
