@@ -60,7 +60,7 @@ function recordRound() {
   G.hist = G.hist || []; const R = G.last; if (G.hist.some(h => h.r === R.round)) return;
   G.hist.push({ r: R.round, d: R.dice, P: G.players.map(p => { const rp = R.P[p.id] || {};
     const buys = G.log.filter(l => l.r === R.round && l.pid === p.id && l.cls === 'buy').map(l => { const m = l.text.match(/achète (.+?) \(/); return m ? SKBYNAME[m[1]] || m[1] : '?'; });
-    return { c: (rp.cord || []).map(c => [c.t, c.r]), a: rp.act || [], cp: rp.copies || [], b: buys, pre: rp.pre || null, pos: rp.pos, camp: rp.camp, rk: rp.rank, g: rp.gold, lost: rp.lost || [] }; }) });
+    return { c: (rp.cord || []).map(c => c ? [c.t, c.r] : null), a: rp.act || [], cp: rp.copies || [], b: buys, pre: rp.pre || null, pos: rp.pos, camp: rp.camp, rk: rp.rank, g: rp.gold, lost: rp.lost || [] }; }) });
 }
 function gameRecord() {
   return { jeu: 'Summit', v: E.VERSION, id: (G.rng >>> 0).toString(36) + '-' + Date.now().toString(36), date: new Date().toISOString(), mode: NET.mode, rounds: G.round,
@@ -208,14 +208,14 @@ function cordSvg(p, cord, s, opts) {
   opts = opts || {};
   const n = Math.max(cord.length, opts.slots || 0), w = (n + 1) * s / 2 + 8, h = s * S3 + 8;
   let out = `<svg class="cordsvg" data-s="${s}" viewBox="-4 -4 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Cordée">${DEFS}`;
-  for (let i = cord.length; i < n; i++) { const P = triPts(i, s, 0); const locked = opts.locked && i >= opts.locked;
+  for (let i = 0; i < n; i++) { if (cord[i]) continue; const P = triPts(i, s, 0); const locked = opts.locked && i >= opts.locked;
     out += `<polygon class="slot${locked ? ' lk' : ''}" points="${P.map(q => q.join(',')).join(' ')}" ${opts.slotAttr ? opts.slotAttr(i) : ''}/>`; }
-  cord.forEach((c, i) => { out += tileSvg(c.t, i, c.r, s, 0, { sel: opts.sel === i, lost: opts.lost && opts.lost.includes(c.t), attr: opts.tileAttr ? opts.tileAttr(i) : '' }); });
+  cord.forEach((c, i) => { if (!c) return; out += tileSvg(c.t, i, c.r, s, 0, { sel: opts.sel === i, lost: opts.lost && opts.lost.includes(c.t), attr: opts.tileAttr ? opts.tileAttr(i) : '' }); });
   const L = opts.links || E.links(G, p, cord, opts.choice);
   for (const l of L) {
     let x, y;
-    if (l.a < 0) { const P = triPts(0, s, 0); x = (P[0][0] + P[1][0]) / 2 - 6; y = (P[0][1] + P[1][1]) / 2; }
-    else if (l.b >= cord.length) { const P = triPts(cord.length - 1, s, 0); x = (P[1][0] + P[2][0]) / 2 + 6; y = (P[1][1] + P[2][1]) / 2; }
+    if (l.a < 0) { const P = triPts(l.b, s, 0); x = (P[0][0] + P[1][0]) / 2 - 6; y = (P[0][1] + P[1][1]) / 2; }
+    else if (!cord[l.b]) { const P = triPts(l.a, s, 0); x = (P[1][0] + P[2][0]) / 2 + 6; y = (P[1][1] + P[2][1]) / 2; }
     else { const P = triPts(l.b, s, 0); x = (P[0][0] + P[1][0]) / 2; y = (P[0][1] + P[1][1]) / 2; }
     const r = Math.max(7, s * 0.1);
     if (l.col) out += `<g ${opts.linkAttr && l.need ? opts.linkAttr(l) : ''}><title>${esc('Activée — ' + skTip(l.col))}</title><circle cx="${x}" cy="${y}" r="${r}" fill="${COL[l.col]}" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + r * .38}" class="bt" font-size="${r * 1.05}" fill="${l.col === 'sh' ? '#0a3940' : '#fff'}">${ABR[l.col]}</text></g>`;
@@ -388,14 +388,14 @@ function renderMain() {
   const L = E.links(G, p), act = L.filter(l => l.col).map(l => l.col), sum = E.climbSum(G, p), pos = Math.min(E.SUMMIT, p.camp + sum);
   /* tuiles aussi grandes que la largeur le permet (toute la cordée visible sans défiler si possible) */
   const slots = E.slotsOf(p), avail = (($('#main') && $('#main').clientWidth) || window.innerWidth) - 72, size = Math.max(84, Math.min(180, Math.floor(avail / ((slots + 1) / 2))));
-  const inHand = p.hand.filter(t => !p.cord.some(c => c.t === t));
+  const inHand = p.hand.filter(t => !p.cord.some(c => c && c.t === t));
   const zones = E.ZONES.filter(z => pos >= z);
   const alex = E.neighbors(G, p).find(q => q.hero === 'alex' && q !== p);
   const lock = p.ready;
   return `${lastPanel(ui.revealSeen !== (G.last && G.last.round))}
-  <section class="panel act${lock ? ' locked' : ''}"><div class="bh"><h2>Ta cordée <span class="sub">${p.cord.length}/${slots} alpinistes</span></h2><div class="climb"><b>${pos}</b><small>camp ${p.camp} + ${sum}</small></div></div>
-    <div class="scroll cordbox" id="cordbox">${cordSvg(p, p.cord, size, { slots, sel: ui.sel, tileAttr: i => `data-a="csel" data-i="${i}" ${lock ? '' : `data-dt="c:${i}"`} tabindex="0"`, slotAttr: () => 'data-a="noop"', linkAttr: l => `data-a="pp" data-k="${l.key}" tabindex="0"` })}</div>
-    <div class="row tools">${ui.sel != null && p.cord[ui.sel] ? `<button class="ghost sm" data-a="rot" data-d="-1" title="Touche A">⟲ Pivoter <kbd>A</kbd></button><button class="ghost sm" data-a="rot" data-d="1" title="Touche E">⟳ Pivoter <kbd>E</kbd></button><button class="ghost sm" data-a="rm">Retirer</button>` : `<span class="sub">Glisse une tuile de ta main à sa place dans la cordée (ou touche-la pour l’ajouter au bout). Glisse une tuile de la cordée pour la déplacer, ou hors de la cordée pour la retirer. <kbd>A</kbd> / <kbd>E</kbd> font pivoter la tuile tenue ou sélectionnée.</span>`}</div>
+  <section class="panel act${lock ? ' locked' : ''}"><div class="bh"><h2>Ta cordée <span class="sub">${p.cord.filter(Boolean).length}/${slots} alpinistes</span></h2><div class="climb"><b>${pos}</b><small>camp ${p.camp} + ${sum}</small></div></div>
+    <div class="scroll cordbox" id="cordbox">${cordSvg(p, p.cord, size, { slots, sel: ui.sel, tileAttr: i => `data-a="csel" data-i="${i}" ${lock ? '' : `data-dt="c:${i}"`} tabindex="0"`, slotAttr: i => `data-a="noop" data-slot="${i}"`, linkAttr: l => `data-a="pp" data-k="${l.key}" tabindex="0"` })}</div>
+    <div class="row tools">${ui.sel != null && p.cord[ui.sel] ? `<button class="ghost sm" data-a="rot" data-d="-1" title="Touche A">⟲ Pivoter <kbd>A</kbd></button><button class="ghost sm" data-a="rot" data-d="1" title="Touche E">⟳ Pivoter <kbd>E</kbd></button><button class="ghost sm" data-a="rm">Retirer</button>` : `<span class="sub">Glisse une tuile de ta main sur l’emplacement de ton choix (ou touche-la pour la poser au premier emplacement libre). Pendant que tu la tiens, <kbd>A</kbd> / <kbd>E</kbd> la tournent de 60° : elle passe de pointe en haut à pointe en bas. Glisse une tuile hors de la cordée pour la retirer. Un emplacement vide coupe la cordée.</span>`}</div>
     <div class="prev"><div><h3>Activations</h3><div class="chips">${act.length ? act.map(c => `<span class="chip on" style="--c:${COL[c]}" title="${esc(skTip(c))}">${E.SKN[c]}</span>`).join('') : '<span class="sub">Aucune connexion de même couleur.</span>'}</div></div>
       <div><h3>Risque</h3><p class="sub">${zones.length ? `Zones d’avalanche atteintes : ${zones.join(', ')}. Un dé par zone.` : 'Aucune zone d’avalanche.'}</p></div></div>
     <h3>Ta main <span class="sub">${inHand.length} alpiniste${inHand.length > 1 ? 's' : ''} hors cordée (défaussés à la fin de la manche, sauf le héros)</span></h3>
@@ -414,7 +414,7 @@ function renderClaude() {
 function ctxText() {
   if (!G) return 'Accueil';
   const p = me();
-  return `Summit ${E.VERSION} · manche ${G.round} · phase ${G.phase} · ${G.players.map(q => `${q.name} (${E.HEROES[q.hero].name}) pos ${q.pos} camp ${q.camp} or ${q.gold} emplacements ${q.slots} niv ${q.lvl + 1}${q.power ? ' pouvoir ' + q.power : ''}`).join(' ; ')}` + (p ? ` · ma cordée : ${p.cord.map(c => E.tile(G, c.t).v).join('-')}` : '');
+  return `Summit ${E.VERSION} · manche ${G.round} · phase ${G.phase} · ${G.players.map(q => `${q.name} (${E.HEROES[q.hero].name}) pos ${q.pos} camp ${q.camp} or ${q.gold} emplacements ${q.slots} niv ${q.lvl + 1}${q.power ? ' pouvoir ' + q.power : ''}`).join(' ; ')}` + (p ? ` · ma cordée : ${p.cord.map(c => c ? E.tile(G, c.t).v : '_').join('-')}` : '');
 }
 /* ---------- feuilles (règles, avis, menu) ---------- */
 function renderSheet() {
@@ -459,12 +459,12 @@ function RULES_HTML() {
   return `<h2>Règles de Summit</h2>
   <p>Soyez le premier à atteindre le sommet (case 45). Chaque manche, tout le monde joue en même temps.</p>
   <ol class="steps"><li><b>Piochez</b> selon vos jetons Recrues : un Grimpeur par « Grimpeur », un Sherpa par « Sherpa ».</li>
-  <li><b>Formez votre cordée</b> : alignez vos triangles, en les pivotant à votre guise, dans la limite de vos emplacements (4 au départ).</li>
+  <li><b>Formez votre cordée</b> : alignez vos triangles, en les pivotant à votre guise, dans la limite de vos emplacements (4 au départ). Vous pouvez laisser un emplacement vide : il n’y a pas de connexion à travers un trou.</li>
   <li><b>Défaussez</b> les alpinistes hors cordée (le héros reste toujours).</li>
   <li><b>Activez</b> chaque couleur réunie entre deux alpinistes voisins. Le blanc ne compte pas. Un côté Polyvalent vaut n’importe quelle couleur.</li>
   <li><b>Grimpez</b> depuis votre camp de base de la somme des valeurs de la cordée.</li>
   <li><b>Récompense</b> selon le rang : 2 j. 2-1 · 3 j. 2-1-0 · 4 j. 2-1-1-0 or. Égalité : tous prennent le meilleur rang.</li>
-  <li><b>Avalanches</b> : un dé par zone atteinte (10, 16, 26, 36). Le dé désigne la position de l’alpiniste emporté (1 = le plus à gauche). Le héros n’est jamais emporté. Dés : zone 10 2-3-4-2-3-4 · zone 16 2-3-4-5-6-7 · zone 26 1-2-3-1-2-3 · zone 36 1 à 6.</li>
+  <li><b>Avalanches</b> : un dé par zone atteinte (10, 16, 26, 36). Le dé désigne l’emplacement de l’alpiniste emporté (1 = le plus à gauche) ; s’il est vide, personne n’est emporté. Le héros n’est jamais emporté. Dés : zone 10 2-3-4-2-3-4 · zone 16 2-3-4-5-6-7 · zone 26 1-2-3-1-2-3 · zone 36 1 à 6.</li>
   <li><b>Redescendez</b> au camp avec les survivants. Si quelqu’un est au sommet, la partie s’arrête : le camp le plus haut gagne, puis le plus d’or.</li></ol>
   <h3>Compétences</h3><ul class="sk">${E.SK.map(c => [c, SKD[c]]).map(([c, t]) => `<li><span class="chip on" style="--c:${COL[c]}" title="${esc(skTip(c))}">${E.SKN[c]}</span> ${t}</li>`).join('')}</ul>
   <p>À tout moment de la préparation : <b>2 or = 1 activation</b> de la compétence de votre choix.</p>
@@ -477,7 +477,8 @@ function RULES_HTML() {
 }
 
 /* ---------- actions ---------- */
-function myCord() { return me().cord.map(c => ({ t: c.t, r: c.r })); }
+function myCord() { return me().cord.map(c => c ? { t: c.t, r: c.r } : null); }
+function trimC(cord) { while (cord.length && !cord[cord.length - 1]) cord.pop(); return cord; }
 function pushCord(cord, choice) { const p = me(); send('cord', { cord, choice: choice || p.choice }); }
 const actions = {
   noop() {},
@@ -493,10 +494,10 @@ const actions = {
   leave() { gen++; try { NET.peer && NET.peer.destroy && NET.peer.destroy(); } catch (e) {} NET.mode = 'solo'; NET.peer = null; G = null; ui.sheet = null; render(); },
   again() { ui.sheet = null; if (NET.mode === 'host') { hostStart(); return; } const p = me(); newSolo(G ? G.players.length - 1 : 2, p ? p.hero : null, p ? p.name : myName()); },
   tobot(d) { replaceByBot(+d.i); },
-  add(d) { const p = me(); if (p.ready) return; const t = /^H:/.test(d.t) ? d.t : +d.t; const cord = myCord(); if (cord.length >= E.slotsOf(p)) { toast('Plus d’emplacement libre : retire un alpiniste ou débloque un harnais.'); return; } cord.push({ t, r: 0 }); ui.sel = cord.length - 1; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord); },
+  add(d) { const p = me(); if (p.ready) return; const t = /^H:/.test(d.t) ? d.t : +d.t; const cord = myCord(); let k = cord.findIndex(c => !c); if (k < 0) k = cord.length; if (k >= E.slotsOf(p)) { toast('Plus d’emplacement libre : retire un alpiniste ou débloque un harnais.'); return; } cord[k] = { t, r: 0 }; ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord); },
   csel(d) { if (me().ready) return; const i = +d.i; ui.sel = ui.sel === i ? null : i; render(); },
   rot(d) { const p = me(); if (!p || p.ready) return; const cord = myCord(), c = cord[ui.sel]; if (!c) return; const dir = d && d.d ? +d.d : 1; c.r = turnR(c.r, dir); ui.anim = { i: ui.sel, from: dir > 0 ? -120 : 120 }; pushCord(cord, {}); },
-  rm() { const cord = myCord(); cord.splice(ui.sel, 1); ui.sel = null; pushCord(cord, {}); },
+  rm() { const cord = myCord(); cord[ui.sel] = null; ui.sel = null; pushCord(trimC(cord), {}); },
   pp(d) { if (me().ready) return; ui.ppKey = d.k; ui.sheet = 'pp'; renderSheet(); },
   ppset(d) { const ch = Object.assign({}, me().choice, { [ui.ppKey]: d.c }); ui.sheet = null; renderSheet(); pushCord(myCord(), ch); },
   buy(d) { send('buy', { col: d.c }); },
@@ -514,26 +515,41 @@ const actions = {
 const DRAG = { st: null, until: 0 };
 function dragTileId(src) { const v = src.slice(2); if (src[0] === 'h') return /^H:/.test(v) ? v : +v; const c = me() && me().cord[+v]; return c ? c.t : null; }
 function dropTarget(x, y) { const el = document.elementFromPoint(x, y); if (!el) return null; return el.closest('#cordbox') ? 'cord' : el.closest('#handbox') ? 'hand' : null; }
-function cordIndexAt(x) {
-  const svg = $('#cordbox .cordsvg'); if (!svg) return 0; const s = +svg.dataset.s, n = me().cord.length, rx = x - svg.getBoundingClientRect().left - 4;
-  let k = 0; for (let i = 0; i < n; i++) if (i * s / 2 + s / 2 < rx) k = i + 1; return k;
+/* emplacement visé sous le pointeur ; la tuile tenue ne va que dans un emplacement de sa forme
+   (pair = pointe en haut, impair = pointe en bas) : sinon, l'emplacement voisin le plus proche de cette forme */
+function slotAt(d, x) {
+  const svg = $('#cordbox .cordsvg'); if (!svg) return null;
+  const s = +svg.dataset.s, n = E.slotsOf(me()), rx = x - svg.getBoundingClientRect().left - 4;
+  let best = null, bd = 1e9;
+  for (let i = 0; i < n; i++) { if (i % 2 !== d.par) continue; const cx = i * s / 2 + s / 2, dd = Math.abs(cx - rx); if (dd < bd) { bd = dd; best = i; } }
+  return best;
 }
-/* position d'arrivée dans la cordée (en tenant compte de la tuile retirée si on déplace) */
-function dropIndex(d, x) { let k = cordIndexAt(x); if (d.src[0] === 'c') { const i = +d.src.slice(2); if (k > i) k--; } return k; }
-function drawGhost(d, par) { d.par = par; d.ghost.innerHTML = handTile(d.id, d.size, '', false, d.r, par); }
+function showTarget(k) {
+  document.querySelectorAll('#cordbox .tgt').forEach(n => n.remove());
+  const svg = $('#cordbox .cordsvg'); if (!svg || k == null) return; const s = +svg.dataset.s, P = triPts(k, s, 0);
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'polygon'); el.setAttribute('class', 'tgt'); el.setAttribute('points', P.map(q => q.join(',')).join(' ')); svg.appendChild(el);
+}
+/* la tuile tenue tourne de 60° : elle alterne pointe en haut / pointe en bas en gardant l'ordre de ses couleurs */
+function turn60(d, dir) { if (dir > 0) { if (d.par === 0) d.par = 1; else { d.par = 0; d.r = (d.r + 2) % 3; } } else { if (d.par === 1) d.par = 0; else { d.par = 1; d.r = (d.r + 1) % 3; } } }
+function drawGhost(d) { d.ghost.innerHTML = handTile(d.id, d.size, '', false, d.r, d.par); placeGhost(d); }
+/* le centre de gravité de la tuile reste sous le pointeur (pointe en haut : aux 2/3 de la hauteur, en bas : au 1/3) */
+function placeGhost(d) { if (!d.ghost || d.px == null) return; const h = d.size * S3; d.ghost.style.transform = `translate(${d.px - d.size / 2 - 3}px,${d.py - (d.par ? h / 3 : 2 * h / 3) - 3}px)`; }
 function dragEnd(e, drop) {
   const d = DRAG.st; DRAG.st = null; if (!d || !d.on) return;
-  d.ghost.remove(); document.body.classList.remove('dragging', 'dropout'); document.querySelectorAll('.droph').forEach(n => n.classList.remove('droph'));
+  d.ghost.remove(); showTarget(null); document.body.classList.remove('dragging', 'dropout'); document.querySelectorAll('.droph').forEach(n => n.classList.remove('droph'));
   DRAG.until = performance.now() + 350;
   const p = me(); if (!drop || !p || p.ready || G.phase !== 'plan') return;
-  const tgt = dropTarget(e.clientX, e.clientY), cord = myCord();
-  if (d.src[0] === 'h' && tgt === 'cord') {
-    if (cord.length >= E.slotsOf(p)) { toast('Plus d’emplacement libre : retire un alpiniste ou débloque un harnais.'); return; }
-    const k = dropIndex(d, e.clientX); cord.splice(k, 0, { t: d.id, r: d.r }); ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord, k === cord.length - 1 ? undefined : {});
-  } else if (d.src[0] === 'c' && tgt === 'cord') {
-    const i = +d.src.slice(2), k = dropIndex(d, e.clientX); if (k === i && cord[i].r === d.r) return;
-    const [c] = cord.splice(i, 1); c.r = d.r; cord.splice(k, 0, c); ui.sel = k; pushCord(cord, {});
-  } else if (d.src[0] === 'c') { cord.splice(+d.src.slice(2), 1); ui.sel = null; pushCord(cord, {}); } /* lâchée hors de la cordée : retirée */
+  const tgt = dropTarget(e.clientX, e.clientY), cord = myCord(), src = d.src[0] === 'c' ? +d.src.slice(2) : -1;
+  if (tgt !== 'cord') { if (src >= 0) { cord[src] = null; ui.sel = null; pushCord(trimC(cord), {}); } return; } /* hors de la cordée : retirée */
+  const k = slotAt(d, e.clientX); if (k == null) return;
+  if (k === src && cord[src].r === d.r) return;
+  const occ = cord[k] && k !== src ? cord[k] : null;
+  if (src >= 0) cord[src] = null;
+  while (cord.length <= k) cord.push(null);
+  cord[k] = { t: d.id, r: d.r };
+  /* emplacement occupé : l'occupant prend la place libérée si elle a sa forme, sinon il retourne dans la main */
+  if (occ && src >= 0 && src % 2 === k % 2) cord[src] = occ;
+  ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(trimC(cord), {});
 }
 document.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !G || G.phase !== 'plan') return; const el = e.target.closest('[data-dt]'); const p = me();
@@ -543,11 +559,12 @@ document.addEventListener('pointerdown', e => {
 });
 document.addEventListener('pointermove', e => {
   const d = DRAG.st; if (!d) return;
+  d.px = e.clientX; d.py = e.clientY;
   if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return; d.on = true;
-    d.ghost = document.createElement('div'); d.ghost.className = 'dghost'; drawGhost(d, d.par); document.body.appendChild(d.ghost); document.body.classList.add('dragging'); }
-  e.preventDefault(); d.lx = e.clientX; d.ghost.style.transform = `translate(${e.clientX - d.size / 2 - 3}px,${e.clientY - d.size * S3 / 2 - 3}px)`;
+    d.ghost = document.createElement('div'); d.ghost.className = 'dghost'; document.body.appendChild(d.ghost); drawGhost(d); document.body.classList.add('dragging'); }
+  e.preventDefault(); placeGhost(d);
   const tgt = dropTarget(e.clientX, e.clientY);
-  if (tgt === 'cord') { const par = dropIndex(d, e.clientX) % 2; if (par !== d.par) drawGhost(d, par); }
+  showTarget(tgt === 'cord' ? slotAt(d, e.clientX) : null);
   $('#cordbox') && $('#cordbox').classList.toggle('droph', tgt === 'cord'); document.body.classList.toggle('dropout', d.src[0] === 'c' && tgt !== 'cord');
 }, { passive: false });
 document.addEventListener('pointerup', e => dragEnd(e, true));
@@ -557,7 +574,7 @@ document.addEventListener('keydown', e => {
   const k = (e.key || '').toLowerCase();
   if ((k === 'a' || k === 'e') && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'))) {
     const dir = k === 'e' ? 1 : -1, d = DRAG.st;
-    if (d && d.on) { d.r = turnR(d.r, dir); drawGhost(d, d.par); spin(d.ghost.querySelector('g.tile'), dir > 0 ? -120 : 120); e.preventDefault(); return; }
+    if (d && d.on) { turn60(d, dir); drawGhost(d); spin(d.ghost.querySelector('g.tile'), dir > 0 ? -60 : 60); const el = document.elementFromPoint(d.px, d.py); if (el && el.closest('#cordbox')) showTarget(slotAt(d, d.px)); e.preventDefault(); return; }
     if (G && G.phase === 'plan' && ui.sel != null && me() && me().cord[ui.sel]) { actions.rot({ d: dir }); e.preventDefault(); return; }
   }
 });

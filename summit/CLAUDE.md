@@ -5,7 +5,7 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 ## Où c'est
 - Page publique (jeu en ligne + solo) : https://renopse.github.io/jeux-jouables/summit/ — c'est `summit/index.html`, publié par GitHub Pages depuis `main`.
 - Artefact Claude (solo + « Consignes pour Claude ») : slug `6a4ddeba-9dad-4467-b422-e6af114d2160`, déclare la capacité `comments`. Le jeu en ligne n'y marche pas (WebRTC interdit dans l'artefact).
-- Version actuelle : **v1.4** (constante `VERSION` dans `src/engine.js`).
+- Version actuelle : **v1.5** (constante `VERSION` dans `src/engine.js`).
 
 ## Sources (`summit/src/`)
 - `engine.js` : règles pures, état JSON, bots (recherche en faisceau). `__TILES__` remplacé au build par `tiles_compact.json`.
@@ -27,6 +27,9 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 - Recrues 4 et 5 : face vide au départ, s'ouvrent (Grimpeur puis Sherpa) quand les 3 premières sont sur Sherpa.
 - Junko « secourir » = récupérer dans sa main un alpiniste emporté, comme une recrue ; ne modifie aucun dé. Sans pouvoir : sa propre cordée, une fois par manche (interprétation de Claude) ; pouvoir B : n'importe quelle cordée.
 
+- Emplacements vides (2026-12-14) : on peut poser une tuile sur n'importe quel emplacement ; un trou coupe la cordée (pas de connexion entre ses voisins) ; un dé d'avalanche qui tombe sur un trou n'emporte personne ; Sami : Polyvalent avant le premier et après le dernier alpiniste. Moteur : `cord` = tableau par emplacement, `null` = vide (`trimCord` enlève les vides de fin).
+- Rotation (2026-12-14) : la tuile tenue (glisser) tourne de 60° avec A/E et alterne pointe en haut / en bas ; elle se pose sur l'emplacement de sa forme le plus proche. Une tuile posée tourne de 120° (garde sa forme). 60° horaire : haut(r) → bas(r), bas(r) → haut(r+2).
+
 ## Encore provisoire
 - Ordre des couleurs sur les tuiles héros et piste de harnais (il faut atteindre le n° de l'emplacement bloqué suivant ; Kim +1) : en attente d'un PDF des plateaux joueurs que Renaud doit fournir.
 - Polyvalent-Polyvalent = couleur au choix.
@@ -37,3 +40,4 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 - 2026-12-14, v1.3 (3 retours de Renaud, interface) : animation de rotation ; touches A (antihoraire) / E (horaire) pour la tuile tenue ou sélectionnée ; tuile lâchée hors de la cordée = retirée ; boutons Gauche/Droite supprimés ; tuiles plus grandes (jusqu'à 180 px) ; pop-up d'avis refermée après envoi et sans la phrase d'intro ; sur écran large (≥ 1100 px), tous les statuts dans le volet gauche (le plateau en double sous la cordée est masqué) ; finitions visuelles. En attente : « bots qui apprennent des parties gagnantes » (il faut stocker les parties hors du navigateur, décision de l'auteur).
 - Rotation : r+1 = 120° antihoraire, r+2 = horaire (même sens pour les tuiles pointe en haut et pointe en bas).
 - 2026-12-14, v1.4 : enregistrement automatique des parties pour améliorer les bots. Chaque manche est ajoutée à `G.hist` (main, cordée et rotations, couleurs activées/copiées, achats, or/camp avant, résultat) ; en fin de partie, le joueur solo ou l'hôte envoie le JSON une fois au formulaire commun « Parties – Jeux jouables » (Jeu = Summit). Feuille : `1K5BC_fHjiWC4q1ExDDlnEFrYOgXJYgs1A-LoT5k78N0`. Pour améliorer les bots : lire les parties, comparer les choix des gagnants à `botPlan`/`evalCord` dans `engine.js`, ajuster, vérifier avec `tests/sim.js`.
+- 2026-12-14, v1.5 (retour de Renaud) : tuile posée sur l'emplacement visé (trous autorisés) ; rotation de 60° de la tuile tenue (pointe en haut ↔ en bas), avec l'emplacement visé surligné. Un clic sur une tuile de la main la pose au premier emplacement libre. Les bots jouent toujours sans trou.

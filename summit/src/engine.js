@@ -1,7 +1,7 @@
 /* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.4';
+const VERSION = 'v1.5';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -105,21 +105,25 @@ function startRound(G) {
     for (const t of p.tokens) { const f = t.f[t.i]; if (f === 'A' || f === 'S') { const id = draw(G, f === 'A' ? 'G' : 'S'); if (id != null) { p.hand.push(id); n++; } } }
     p.ready = false; p.extraSlot = 0; p.paidAlex = false; p.choice = {}; p.buys = 0;
     /* garde la cordée précédente (survivants) comme point de départ */
-    p.cord = p.cord.filter(c => p.hand.includes(c.t)).slice(0, slotsOf(p));
+    p.cord = trimCord(p.cord.map(c => c && p.hand.includes(c.t) ? c : null).slice(0, slotsOf(p)));
   }
   log(G, 'Manche ' + G.round + ' : chacun pioche et forme sa cordée.', null, 'round');
 }
 
 /* ---------- connexions d'une cordée ---------- */
+/* La cordée est un tableau par emplacement : null = emplacement vide (un trou coupe les connexions). */
+const trimCord = cord => { const c = (cord || []).slice(); while (c.length && !c[c.length - 1]) c.pop(); return c; };
 /* Renvoie la liste des connexions : {a, b (indices), l, r (couleurs), col (couleur activée ou null), need (choix requis)} */
 function links(G, p, cord, choice) {
   cord = cord || p.cord; choice = choice || p.choice || {};
   const out = [];
-  const S = cord.map((c, i) => sides(tile(G, c.t).e, i, c.r));
+  const S = cord.map((c, i) => c ? sides(tile(G, c.t).e, i, c.r) : null);
+  const idx = S.map((x, i) => x ? i : -1).filter(i => i >= 0), f = idx[0], z = idx[idx.length - 1];
   const pairs = [];
-  if (p.hero === 'sami' && cord.length) pairs.push([-1, 0, PO, S[0][0]]);
-  for (let i = 0; i + 1 < cord.length; i++) pairs.push([i, i + 1, S[i][1], S[i + 1][0]]);
-  if (p.hero === 'sami' && cord.length) pairs.push([cord.length - 1, cord.length, S[cord.length - 1][1], PO]);
+  /* Sami : un Polyvalent à chaque bout (premier et dernier alpiniste) */
+  if (p.hero === 'sami' && idx.length) pairs.push([-1, f, PO, S[f][0]]);
+  for (let i = 0; i + 1 < cord.length; i++) if (S[i] && S[i + 1]) pairs.push([i, i + 1, S[i][1], S[i + 1][0]]);
+  if (p.hero === 'sami' && idx.length) pairs.push([z, z + 1, S[z][1], PO]);
   for (const [a, b, l, r] of pairs) {
     let col = null, need = false, kind = '';
     if (l === W && r === W) {
@@ -134,7 +138,7 @@ function links(G, p, cord, choice) {
   }
   return out;
 }
-const climbSum = (G, p, cord) => (cord || p.cord).reduce((s, c) => s + tval(G, p, c.t), 0);
+const climbSum = (G, p, cord) => (cord || p.cord).reduce((s, c) => s + (c ? tval(G, p, c.t) : 0), 0);
 
 /* ---------- coups pendant la préparation ---------- */
 function validCord(G, p, cord) {
@@ -142,7 +146,8 @@ function validCord(G, p, cord) {
   if (cord.length > slotsOf(p)) return 'Pas assez d’emplacements de cordée.';
   const seen = new Set();
   for (const c of cord) {
-    if (!c || !p.hand.some(h => h === c.t)) return 'Cet alpiniste n’est pas dans ta main.';
+    if (c == null) continue;
+    if (!p.hand.some(h => h === c.t)) return 'Cet alpiniste n’est pas dans ta main.';
     const k = String(c.t); if (seen.has(k)) return 'Alpiniste en double.'; seen.add(k);
     if (![0, 1, 2].includes(c.r)) return 'Rotation invalide.';
   }
@@ -151,7 +156,8 @@ function validCord(G, p, cord) {
 function setCord(G, pid, cord, choice) {
   const p = G.players[pid]; if (G.phase !== 'plan') return 'Ce n’est plus le moment.';
   if (p.ready) return 'Tu as déjà validé : annule ta validation pour modifier.';
-  cord = (cord || []).map(c => ({ t: typeof c.t === 'string' ? c.t : c.t | 0, r: c.r | 0 }));
+  if (!Array.isArray(cord)) return 'Cordée invalide.';
+  cord = trimCord(cord.map(c => c ? { t: typeof c.t === 'string' ? c.t : c.t | 0, r: c.r | 0 } : null));
   const e = validCord(G, p, cord); if (e) return e;
   p.cord = cord; p.choice = {};
   for (const k in (choice || {})) if (SK.includes(choice[k])) p.choice[String(k).slice(0, 8)] = choice[k];
@@ -184,7 +190,7 @@ function payAlex(G, pid) {
 }
 function setReady(G, pid, v) {
   const p = G.players[pid]; if (G.phase !== 'plan') return 'Ce n’est pas le moment.';
-  if (v) { const e = validCord(G, p, p.cord); if (e) return e; if (!p.cord.length) return 'Place au moins un alpiniste dans ta cordée.';
+  if (v) { const e = validCord(G, p, p.cord); if (e) return e; if (!p.cord.some(Boolean)) return 'Place au moins un alpiniste dans ta cordée.';
     const l = links(G, p); if (l.some(x => x.need && !x.col)) return 'Choisis la couleur de chaque connexion polyvalente.'; }
   p.ready = !!v;
   if (G.players.every(q => q.ready)) resolveA(G);
@@ -228,7 +234,7 @@ function resolveA(G) {
   for (const p of G.players) {
     const L = links(G, p);
     const act = L.filter(l => l.col).map(l => l.col);
-    R.P[p.id] = { cord: p.cord.map(c => ({ t: c.t, r: c.r, v: tval(G, p, c.t), k: tile(G, c.t).k })), links: L.map(l => ({ a: l.a, b: l.b, l: l.l, r: l.r, col: l.col, poly: l.poly })),
+    R.P[p.id] = { cord: p.cord.map(c => c ? { t: c.t, r: c.r, v: tval(G, p, c.t), k: tile(G, c.t).k } : null), links: L.map(l => ({ a: l.a, b: l.b, l: l.l, r: l.r, col: l.col, poly: l.poly })),
       act, copies: [], fx: [], gold: 0, lost: [], extra: [],
       /* situation avant la résolution, pour l'enregistrement des parties (apprentissage des bots) */
       pre: { hand: p.hand.slice(), gold: p.gold, camp: p.camp, slots: slotsOf(p), lvl: p.lvl, power: p.power || null } };
@@ -272,8 +278,8 @@ function resolveB(G) {
     if (p.power === 'A' && p.hero === 'sami') { const n = L.filter(l => l.col && l.poly).length; if (n) { relais(G, p, n); rp.extra.push('Sami A : +' + n + ' relais'); } }
     if (p.power === 'B' && p.hero === 'sami' && new Set(cols).size >= 6) { relais(G, p, 4); rp.extra.push('Sami B : +4 relais'); }
     if (p.power === 'A' && p.hero === 'kim') { const c = {}; cols.forEach(x => c[x] = (c[x] || 0) + 1); if (Object.values(c).some(n => n >= 2)) { relais(G, p, 2); rp.extra.push('Kim A : +2 relais'); } }
-    if (p.power === 'B' && p.hero === 'kim') { if (L.some(l => l.col && l.a >= 0 && l.b < p.cord.length && tile(G, p.cord[l.a].t).k === 'S' && tile(G, p.cord[l.b].t).k === 'S')) { relais(G, p, 2); rp.extra.push('Kim B : +2 relais'); } }
-    if (p.power === 'B' && p.hero === 'tashi') { const n = L.filter(l => l.col && l.a >= 0 && l.b < p.cord.length && [tile(G, p.cord[l.a].t).k, tile(G, p.cord[l.b].t).k].sort().join('') === 'GS').length; if (n) { relais(G, p, n); rp.extra.push('Tashi B : +' + n + ' relais'); } }
+    if (p.power === 'B' && p.hero === 'kim') { if (L.some(l => l.col && l.a >= 0 && p.cord[l.a] && p.cord[l.b] && tile(G, p.cord[l.a].t).k === 'S' && tile(G, p.cord[l.b].t).k === 'S')) { relais(G, p, 2); rp.extra.push('Kim B : +2 relais'); } }
+    if (p.power === 'B' && p.hero === 'tashi') { const n = L.filter(l => l.col && l.a >= 0 && p.cord[l.a] && p.cord[l.b] && [tile(G, p.cord[l.a].t).k, tile(G, p.cord[l.b].t).k].sort().join('') === 'GS').length; if (n) { relais(G, p, n); rp.extra.push('Tashi B : +' + n + ' relais'); } }
     if (p.hero === 'alex' && !cols.length) p.flagNoConn = true;
     rp.conns = cols.length;
   }
@@ -315,7 +321,7 @@ function junkoRescue(G, pid, k) {
 }
 function lossesOf(G, p) {
   const idx = new Set();
-  G.dice.forEach((d, k) => { if (d != null && p.pos >= ZONES[k]) { const i = d - 1; if (i < p.cord.length && !isHero(p.cord[i].t)) idx.add(i); } });
+  G.dice.forEach((d, k) => { if (d != null && p.pos >= ZONES[k]) { const i = d - 1; if (p.cord[i] && !isHero(p.cord[i].t)) idx.add(i); } });
   return [...idx].sort((a, b) => a - b);
 }
 function resolveC(G) {
@@ -326,7 +332,7 @@ function resolveC(G) {
   if (o && R.P[o.pid].lost.includes(o.t)) {
     const owner = G.players[o.pid];
     R.P[o.pid].lost = R.P[o.pid].lost.filter(t => t !== o.t);
-    owner.cord = owner.cord.filter(c => c.t !== o.t); owner.hand = owner.hand.filter(t => t !== o.t);
+    owner.cord = trimCord(owner.cord.map(c => c && c.t === o.t ? null : c)); owner.hand = owner.hand.filter(t => t !== o.t);
     (junko._drawn = junko._drawn || []).push(o.t);
     const isS = TILES[o.t][1] === 'S';
     if (isS && o.pid === junko.id) junko.rescuedSherpa = true;
@@ -343,10 +349,10 @@ function resolveC(G) {
   /* défausse : alpinistes hors cordée et emportés */
   for (const p of G.players) {
     const rp = R.P[p.id];
-    const keep = p.cord.map(c => c.t).filter(t => !rp.lost.includes(t));
+    const keep = p.cord.filter(Boolean).map(c => c.t).filter(t => !rp.lost.includes(t));
     for (const t of p.hand) if (!keep.includes(t) && !isHero(t)) discard(G, t);
     p.hand = keep.slice(); if (!p.hand.includes('H:' + p.hero)) p.hand.unshift('H:' + p.hero);
-    p.cord = p.cord.filter(c => keep.includes(c.t) || isHero(c.t));
+    p.cord = trimCord(p.cord.map(c => c && (keep.includes(c.t) || isHero(c.t)) ? c : null));
     rp.slots = p.slots;
   }
   /* sherpas piochés pendant la manche (activation ou achat) : reviennent en main */
@@ -374,7 +380,7 @@ function resolveC(G) {
 }
 function checkPowers(G, p, rp) {
   if (p.power) return;
-  const cord = rp ? rp.cord : p.cord.map(c => ({ k: tile(G, c.t).k }));
+  const cord = (rp ? rp.cord : p.cord.map(c => c && { k: tile(G, c.t).k })).filter(Boolean);
   const nS = cord.filter(c => c.k === 'S').length, nG = cord.filter(c => c.k === 'G').length;
   const C = {
     alex: [p.camp >= 5, !!p.flagNoConn],
