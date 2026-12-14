@@ -575,17 +575,28 @@ function hitProb(pos, i) {
   ZONES.forEach((z, k) => { if (pos >= z) miss *= 1 - DICE[k].filter(d => d === i + 1).length / 6; });
   return 1 - miss;
 }
-const BOTW = { climb: 0.3, finish: 40, loss: 0.7, late: 0, buy2: 1, rlAt: 18 }; /* réglé en simulation contre l'ancien bot (v1.8) */
+const BOTW = { climb: 0.3, finish: 40, loss: 0.7, late: 0, buy2: 1, rlAt: 18, gain: 1, finRl: 0 }; /* réglé en simulation contre l'ancien bot (v1.8) */
+/* relais gagnés pendant la manche (connexions + pouvoirs) : ils comptent AVANT l'ascension (resolveB) */
+function campGain(G, p, cord, L) {
+  const cols = L.filter(l => l.col).map(l => l.col), K = i => cord[i] && tile(G, cord[i].t).k;
+  let n = cols.filter(c => c === 'rl').length * (p.hero === 'lynn' && p.power === 'B' ? 2 : 1);
+  if (p.hero === 'sami' && p.power === 'A') n += L.filter(l => l.col && l.poly).length;
+  if (p.hero === 'sami' && p.power === 'B' && new Set(cols).size >= 6) n += 4;
+  if (p.hero === 'kim' && p.power === 'A') { const c = {}; cols.forEach(x => c[x] = (c[x] || 0) + 1); if (Object.values(c).some(k => k >= 2)) n += 2; }
+  if (p.hero === 'kim' && p.power === 'B' && L.some(l => l.col && l.a >= 0 && K(l.a) === 'S' && K(l.b) === 'S')) n += 2;
+  if (p.hero === 'tashi' && p.power === 'B') n += L.filter(l => l.col && l.a >= 0 && K(l.a) && K(l.b) && K(l.a) !== K(l.b)).length;
+  return Math.min(n, SUMMIT - 1 - p.camp);
+}
 function evalCord(G, p, cord, choice) {
   const L = links(G, p, cord, choice || {});
   const sum = climbSum(G, p, cord);
   if (p.style === 'old') { let s = sum * 0.55; for (const l of L) if (l.col) s += skillValue(G, p, l.col); return s; }
   /* v2 (appris des parties de Renaud) : finir le plus tôt possible, monter fort en fin de partie,
      et ne pas exposer ses alpinistes aux avalanches (le héros, lui, n'est jamais emporté) */
-  const pos = p.camp + sum, prog = Math.min(1, p.camp / 30);
+  const pos = p.camp + (BOTW.gain ? campGain(G, p, cord, L) : 0) + sum, prog = Math.min(1, p.camp / 30);
   let s = sum * (BOTW.climb + BOTW.late * prog);
   if (pos >= SUMMIT) s += BOTW.finish + pos * 0.01;
-  for (const l of L) if (l.col) s += skillValue(G, p, l.col);
+  for (const l of L) if (l.col) s += skillValue(G, p, l.col) + (pos >= SUMMIT && l.col === 'rl' ? BOTW.finRl : 0);
   cord.forEach((c, i) => { if (c && !isHero(c.t)) s -= hitProb(pos, i) * BOTW.loss; });
   return s;
 }
@@ -596,7 +607,9 @@ function botPlan(G, p) {
     const L = links(G, p, cand, {}); const ch = {};
     const best = SK.filter(c => c !== 'as').sort((a, b) => skillValue(G, p, b) - skillValue(G, p, a))[0];
     for (const l of L) if (l.need) ch[l.key] = best;
-    return ch;
+    if (!BOTW.gain || !L.some(l => l.need)) return ch;
+    const ch2 = {}; for (const l of L) if (l.need) ch2[l.key] = 'rl'; /* les relais montent avant l'ascension */
+    return evalCord(G, p, cand, ch2) > evalCord(G, p, cand, ch) ? ch2 : ch;
   };
   let beam = [{ cord: [], sc: 0 }], bestAll = null;
   for (let d = 0; d < max; d++) {
