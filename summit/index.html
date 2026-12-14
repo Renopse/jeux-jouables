@@ -115,7 +115,7 @@ body.dropout .dghost{opacity:.5;filter:grayscale(.6) drop-shadow(0 8px 14px #000
 <script>/* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.3';
+const VERSION = 'v1.4';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -343,7 +343,9 @@ function resolveA(G) {
     const L = links(G, p);
     const act = L.filter(l => l.col).map(l => l.col);
     R.P[p.id] = { cord: p.cord.map(c => ({ t: c.t, r: c.r, v: tval(G, p, c.t), k: tile(G, c.t).k })), links: L.map(l => ({ a: l.a, b: l.b, l: l.l, r: l.r, col: l.col, poly: l.poly })),
-      act, copies: [], fx: [], gold: 0, lost: [], extra: [] };
+      act, copies: [], fx: [], gold: 0, lost: [], extra: [],
+      /* situation avant la résolution, pour l'enregistrement des parties (apprentissage des bots) */
+      pre: { hand: p.hand.slice(), gold: p.gold, camp: p.camp, slots: slotsOf(p), lvl: p.lvl, power: p.power || null } };
   }
   G.R = R;
   /* Assistance : chaque Assistance copie une couleur activée par un voisin */
@@ -634,7 +636,32 @@ function runIntent(pid, a, x) {
   if (err) { G = JSON.parse(snap); return err; }
   changed(); return null;
 }
-function changed() { save(); scheduleBots(); broadcast(); render(); }
+/* ---------- enregistrement des parties (pour améliorer les bots) ----------
+   Chaque manche résolue est ajoutée à G.hist ; en fin de partie, l'hôte (ou le joueur solo) envoie le tout,
+   une seule fois, au formulaire commun « Parties – Jeux jouables » (champ Jeu = Summit). Pas de prénom envoyé : seulement héros, humain/bot et choix. */
+const GAMES = { action: 'https://docs.google.com/forms/d/e/1FAIpQLScd9r26LJ8K5S16NX7Ja17Zr3qmZal2Xl3HWK-tQpsu0ulD7g/formResponse',
+  e: { jeu: 'entry.1143671763', version: 'entry.2076394480', partie: 'entry.1756075576' } };
+const SKBYNAME = Object.fromEntries(Object.entries(E.SKN).map(([k, v]) => [v, k]));
+function recordRound() {
+  if (!G || !G.last || NET.mode === 'guest') return;
+  G.hist = G.hist || []; const R = G.last; if (G.hist.some(h => h.r === R.round)) return;
+  G.hist.push({ r: R.round, d: R.dice, P: G.players.map(p => { const rp = R.P[p.id] || {};
+    const buys = G.log.filter(l => l.r === R.round && l.pid === p.id && l.cls === 'buy').map(l => { const m = l.text.match(/achète (.+?) \(/); return m ? SKBYNAME[m[1]] || m[1] : '?'; });
+    return { c: (rp.cord || []).map(c => [c.t, c.r]), a: rp.act || [], cp: rp.copies || [], b: buys, pre: rp.pre || null, pos: rp.pos, camp: rp.camp, rk: rp.rank, g: rp.gold, lost: rp.lost || [] }; }) });
+}
+function gameRecord() {
+  return { jeu: 'Summit', v: E.VERSION, id: (G.rng >>> 0).toString(36) + '-' + Date.now().toString(36), date: new Date().toISOString(), mode: NET.mode, rounds: G.round,
+    players: G.players.map(p => ({ h: p.hero, hum: !!p.human, style: p.style || null, power: p.power || null, lvl: p.lvl, slots: p.slots, camp: p.camp, pos: p.pos, gold: p.gold })),
+    win: G.winners, hist: G.hist || [] };
+}
+async function sendGame() {
+  if (!G || !G.over || G.sentGame || NET.mode === 'guest' || !G.players.some(p => p.human)) return;
+  G.sentGame = true; save();
+  if (!GAMES.action || !STANDALONE) return; /* l'artefact Claude ne peut pas joindre Google Forms */
+  const body = new FormData(); body.set(GAMES.e.jeu, 'Summit'); body.set(GAMES.e.version, E.VERSION); body.set(GAMES.e.partie, JSON.stringify(gameRecord()));
+  try { await fetch(GAMES.action, { method: 'POST', mode: 'no-cors', body }); } catch (e) { G.sentGame = false; save(); }
+}
+function changed() { recordRound(); save(); scheduleBots(); broadcast(); render(); if (G && G.over) sendGame(); }
 function scheduleBots() {
   if (!G || G.over || NET.mode === 'guest' || botTimer) return;
   if (G.phase !== 'plan' || !G.players.some(p => !p.human && !p.ready)) return;

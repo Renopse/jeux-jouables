@@ -1,7 +1,7 @@
 /* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.3';
+const VERSION = 'v1.4';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -229,7 +229,9 @@ function resolveA(G) {
     const L = links(G, p);
     const act = L.filter(l => l.col).map(l => l.col);
     R.P[p.id] = { cord: p.cord.map(c => ({ t: c.t, r: c.r, v: tval(G, p, c.t), k: tile(G, c.t).k })), links: L.map(l => ({ a: l.a, b: l.b, l: l.l, r: l.r, col: l.col, poly: l.poly })),
-      act, copies: [], fx: [], gold: 0, lost: [], extra: [] };
+      act, copies: [], fx: [], gold: 0, lost: [], extra: [],
+      /* situation avant la résolution, pour l'enregistrement des parties (apprentissage des bots) */
+      pre: { hand: p.hand.slice(), gold: p.gold, camp: p.camp, slots: slotsOf(p), lvl: p.lvl, power: p.power || null } };
   }
   G.R = R;
   /* Assistance : chaque Assistance copie une couleur activée par un voisin */
