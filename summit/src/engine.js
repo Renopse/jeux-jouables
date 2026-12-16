@@ -1,7 +1,7 @@
 /* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.11';
+const VERSION = 'v1.12';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -34,9 +34,9 @@ const HEROES = {
     B: 'Chaque connexion Sherpa/Grimpeur donne aussi +1 relais.', Bc: 'Avoir 3 Sherpas et 3 Grimpeurs dans la cordée',
     tiles: [HT(0, 'ex', 'ex', 'ex'), HT(3, 'ex', 'ex', 'ex'), HT(5, 'sp', 'ex', 'ex'), HT(7, 'ex', 'ex', 'ex'), HT(9, 'ex', 'ex', 'ex'), HT(11, PO, PO, PO), HT(12, PO, PO, PO), HT(13, PO, PO, PO)] },
   junko: { name: 'Junko', title: 'La prévoyante',
-    base: 'Une fois par tour, choisissez un dé d’avalanche : l’alpiniste qu’il emporte, dans n’importe quelle cordée, est secouru et rejoint votre main, comme une recrue. Gagnez 1 or par Sherpa perdu ce tour.',
+    base: 'Une fois par tour, vous pouvez secourir un alpiniste emporté de n’importe quelle cordée, et le recruter (il rejoint votre main).',
     A: 'Quand vous secourez un Sherpa : avancez de 2 sur la piste de harnais.', Ac: 'Secourir un Sherpa de votre cordée',
-    B: 'Votre secours peut viser l’alpiniste emporté de n’importe quelle cordée : vous le recrutez.', Bc: 'Avoir 3 Sherpas dans la cordée',
+    B: 'Une fois par tour, choisissez la valeur d’un dé d’avalanche. Gagnez 1 or par Sherpa perdu ce tour.', Bc: 'Avoir 3 Sherpas dans la cordée',
     tiles: [HT(2, 'sp'), HT(4, 'sp'), HT(5, 'sp'), HT(7, 'sp', 'sp'), HT(9, 'sp'), HT(11, PO), HT(13, PO), HT(15, PO)] },
   lynn: { name: 'Lynn', title: 'La constructrice',
     base: 'Une connexion blanc-blanc compte comme une connexion Relais.',
@@ -297,6 +297,35 @@ function resolveB(G) {
   /* avalanche : lancer */
   const top = Math.max(...G.players.map(p => p.pos));
   G.dice = ZONES.map((z, k) => top >= z ? DICE[k][ri(G, 6)] : null);
+  /* Junko B : choisit la valeur d'un dé (plateau v2, confirmé par Renaud le 2026-12-16) */
+  const jb = G.players.find(p => p.hero === 'junko' && p.power === 'B');
+  if (jb && G.dice.some(d => d != null)) {
+    if (jb.human) { G.phase = 'junkodie'; G.wait = { [jb.id]: { kind: 'junkodie' } }; return; }
+    const b = botJunkoDie(G, jb); if (b) setDie(G, jb, b.z, b.v);
+  }
+  afterDice(G);
+}
+function setDie(G, p, z, v) { const old = G.dice[z]; G.dice[z] = v; if (old !== v) log(G, p.name + ' (pouvoir B) change le dé de la zone ' + ZONES[z] + ' : ' + old + ' → ' + v + '.', p.id, 'power'); }
+function junkoDie(G, pid, z, v) {
+  const p = G.players[pid], w = G.wait && G.wait[pid];
+  if (G.phase !== 'junkodie' || !w) return 'Ce n’est pas le moment.';
+  if (z != null) { z |= 0; v |= 0; if (G.dice[z] == null || !DICE[z].includes(v)) return 'Valeur impossible pour ce dé.'; setDie(G, p, z, v); }
+  G.wait = null; G.phase = 'reveal'; afterDice(G); return null;
+}
+/* bot : la valeur qui fait perdre le plus de Sherpas aux autres (or) sans exposer sa propre cordée */
+function junkoDieScore(G, p) {
+  let sc = 0;
+  for (const q of G.players) for (const i of lossesOf(G, q)) { const S = TILES[q.cord[i].t][1] === 'S'; sc += (S ? 1 : 0) + (q === p ? -3 : 0.3); } /* +1 or par Sherpa, -3 par alpiniste perdu chez soi */
+  return sc;
+}
+function botJunkoDie(G, p) {
+  let best = { sc: junkoDieScore(G, p) + 0.01 }, cur = null;
+  G.dice.forEach((d, z) => { if (d == null) return;
+    for (const v of [...new Set(DICE[z])]) { G.dice[z] = v; const sc = junkoDieScore(G, p); if (sc > best.sc) best = { sc, z, v }; }
+    G.dice[z] = d; });
+  return best.z == null ? null : best;
+}
+function afterDice(G) {
   const junko = G.players.find(p => p.hero === 'junko');
   if (junko) {
     const opts = junkoOptions(G, junko);
@@ -349,7 +378,7 @@ function resolveC(G) {
     p.lastLost = rp.lost.length;
     if (p.hero === 'tashi' && p.power === 'A' && nS) { relais(G, p, nS); rp.extra.push('Tashi A : +' + nS + ' relais'); }
   }
-  if (junko && sherpasLost) { junko.gold += sherpasLost; R.P[junko.id].extra.push('Junko : +' + sherpasLost + ' or (' + sherpasLost + ' Sherpa' + (sherpasLost > 1 ? 's emportés' : ' emporté') + ' par l’avalanche, toutes cordées)'); }
+  if (junko && junko.power === 'B' && sherpasLost) { junko.gold += sherpasLost; R.P[junko.id].extra.push('Junko : +' + sherpasLost + ' or (' + sherpasLost + ' Sherpa' + (sherpasLost > 1 ? 's emportés' : ' emporté') + ' par l’avalanche, toutes cordées)'); }
   /* défausse : alpinistes hors cordée et emportés */
   for (const p of G.players) {
     const rp = R.P[p.id];
@@ -505,6 +534,6 @@ function runBots(G) {
 }
 
 /* sherpas piochés en cours de manche : déjà ajoutés à la main (rien à faire) */
-return { VERSION, SUMMIT, ZONES, DICE, GOLD, SK, SKN, TILES, HEROES, HERO_IDS, newState, tile, sides, links, climbSum, slotsOf, neighbors, setCord, buy, buyCost, payAlex, setReady, choosePower, chooseAssist, junkoRescue, junkoOptions, assistOptions, botPlan, botTurn, runBots, evalCord, BOTW, harnNeed, lossesOf, isHero };
+return { VERSION, SUMMIT, ZONES, DICE, GOLD, SK, SKN, TILES, HEROES, HERO_IDS, newState, tile, sides, links, climbSum, slotsOf, neighbors, setCord, buy, buyCost, payAlex, setReady, choosePower, chooseAssist, junkoRescue, junkoDie, junkoOptions, assistOptions, botPlan, botTurn, runBots, evalCord, BOTW, harnNeed, lossesOf, isHero };
 })();
 if (typeof module !== 'undefined') module.exports = ENGINE;

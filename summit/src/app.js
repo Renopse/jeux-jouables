@@ -45,6 +45,7 @@ const INTENTS = {
   power: (pid, x) => E.choosePower(G, pid, x.w),
   assist: (pid, x) => E.chooseAssist(G, pid, x.cols),
   junko: (pid, x) => E.junkoRescue(G, pid, x.k == null ? null : x.k | 0),
+  jdie: (pid, x) => E.junkoDie(G, pid, x.z == null ? null : x.z | 0, x.v | 0),
 };
 const UNDO = {}, UNDOABLE = ['cord', 'buy', 'alex', 'power'];
 function markUndo() {
@@ -187,7 +188,7 @@ function replaceByBot(pid) {
   if (NET.mode !== 'host' || !G) return; const p = G.players[pid]; if (!p || !p.human || pid === NET.myPid) return;
   p.human = false; delete p.token; p.ready = false;
   G.log.unshift({ r: G.round, pid: null, text: p.name + ' est remplacé par un bot.', cls: '' });
-  if (G.wait && G.wait[pid]) { if (G.phase === 'assist') E.chooseAssist(G, pid, G.wait[pid].opts.slice(0, G.wait[pid].n)); else if (G.phase === 'junko') E.junkoRescue(G, pid, null); }
+  if (G.wait && G.wait[pid]) { if (G.phase === 'assist') E.chooseAssist(G, pid, G.wait[pid].opts.slice(0, G.wait[pid].n)); else if (G.phase === 'junko') E.junkoRescue(G, pid, null); else if (G.phase === 'junkodie') E.junkoDie(G, pid, null); }
   changed();
 }
 async function joinGame(name, code, hero) {
@@ -426,7 +427,7 @@ function renderMain() {
       ${hs ? `<p class="sub">Avec ${E.HEROES[p.hero].name} : ${hs.n} partie${hs.n > 1 ? 's' : ''}, ${hs.w} victoire${hs.w > 1 ? 's' : ''}${myRank(p) === 1 && hs.w === 1 ? ', ta première avec ce personnage !' : '.'}</p>` : ''}
       <div class="row">${NET.mode !== 'guest' ? '<button class="btn" data-a="again">Nouvelle partie</button>' : ''}<button class="ghost" data-a="feedback">Donner un avis</button></div></section>${lastPanel(true)}${boardHtml(p)}`;
   }
-  if (G.phase === 'assist' || G.phase === 'junko') {
+  if (G.phase === 'assist' || G.phase === 'junko' || G.phase === 'junkodie') {
     const w = G.wait && G.wait[p.id];
     if (!w) return `<section class="panel"><p>Résolution en cours : ${G.players.filter(q => G.wait && G.wait[q.id]).map(q => esc(q.name)).join(', ')} doit choisir…</p></section>${boardHtml(p)}`;
     if (w.kind === 'assist') {
@@ -434,6 +435,13 @@ function renderMain() {
       return `<section class="panel act"><h2>Assistance</h2><p>Choisis ${w.n} couleur${w.n > 1 ? 's différentes' : ''} activée${w.n > 1 ? 's' : ''} ce tour par tes voisins, à copier.</p>
       <div class="chips">${w.opts.map(c => `<button class="chip${cur.includes(c) ? ' on' : ''}" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="asel" data-c="${c}">${E.SKN[c]}</button>`).join('')}</div>
       <button class="btn" data-a="assistgo" ${cur.length === w.n ? '' : 'disabled'}>Valider</button></section>${boardHtml(p)}`;
+    }
+    if (w.kind === 'junkodie') {
+      /* Junko B : pour chaque valeur possible, qui serait emporté */
+      const hit = (z, v) => { const old = G.dice[z]; G.dice[z] = v; const out = G.players.map(q => E.lossesOf(G, q).map(i => (q.id === p.id ? 'toi' : q.name) + ' ' + (E.TILES[q.cord[i].t][1] === 'S' ? 'Sherpa' : 'Grimpeur'))).flat(); G.dice[z] = old; return out; };
+      const rows = G.dice.map((d, z) => d == null ? '' : `<div class="jdie"><span class="die" style="background:${ZC[z]}">${E.ZONES[z]}+</span> ${[...new Set(E.DICE[z])].map(v => { const h = hit(z, v); return `<button class="${v === d ? 'btn' : 'ghost'} sm" data-a="jdie" data-z="${z}" data-v="${v}" title="${esc(h.length ? 'Emporte : ' + h.join(', ') : 'N’emporte personne')}">${v}${v === d ? ' (tiré)' : ''}<small> · ${h.length ? esc(h.join(', ')) : 'personne'}</small></button>`; }).join(' ')}</div>`).join('');
+      return `<section class="panel act"><h2>Junko (pouvoir B) : choisir la valeur d’un dé</h2><p class="sub">Tu peux changer la valeur d’un seul dé d’avalanche. Tu gagnes 1 or par Sherpa perdu ce tour, dans toutes les cordées.</p>${rows}
+      <div class="row"><button class="ghost" data-a="jdiepass">Garder les dés tirés</button></div></section>${boardHtml(p)}`;
     }
     const sel = ui.junko;
     return `<section class="panel act"><h2>Junko : secourir un alpiniste</h2><p>Dés : ${G.dice.map((d, k) => d == null ? '' : `<span class="die" style="background:${ZC[k]}">${E.ZONES[k]}+ : ${d}</span>`).join(' ')}</p>
@@ -595,6 +603,7 @@ const actions = {
   asel(d) { const w = G.wait[NET.myPid]; ui.assist = ui.assist.includes(d.c) ? ui.assist.filter(x => x !== d.c) : ui.assist.concat(d.c).slice(-w.n); render(); },
   assistgo() { send('assist', { cols: ui.assist.slice() }); ui.assist = []; },
   jsel(d) { ui.junko = +d.k; render(); },
+  jdie(d) { send('jdie', { z: +d.z, v: +d.v }); }, jdiepass() { send('jdie', { z: null }); },
   junkogo() { send('junko', { k: ui.junko }); ui.junko = null; }, junkopass() { send('junko', { k: null }); ui.junko = null; },
   async sendclaude() { const ta = $('#instr'), st = $('#instr-status'); const t = ta.value.trim(); if (!t) { st.textContent = 'Écris d’abord ta consigne.'; return; } st.textContent = await toClaude(t); if (/Envoyé/.test(st.textContent)) ta.value = ''; },
 };
