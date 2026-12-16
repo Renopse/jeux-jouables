@@ -92,6 +92,10 @@ async function sendGame() {
 /* ---------- statistiques par personnage, liées au prénom (v1.13) ----------
    Relues dans la feuille des parties (partagée en lecture par lien) ; repli sur les statistiques de cet appareil. */
 const GAMES_SHEET = '1K5BC_fHjiWC4q1ExDDlnEFrYOgXJYgs1A-LoT5k78N0';
+/* v1.14 : un prénom est obligatoire (les statistiques y sont liées) */
+function needName() { const el = $('#lname'), n = (el.value || '').trim();
+  if (!n || nameKey(n) === 'toi') { toast('Entre ton prénom : tes statistiques y sont liées.'); el.focus(); el.classList.add('need'); return ''; }
+  return n; }
 const nameKey = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 18);
 const ONLINE = { key: null, st: null, busy: false, err: false };
 function csvCells(t) { const out = []; let cur = '', q = false; for (let i = 0; i < t.length; i++) { const c = t[i];
@@ -120,8 +124,10 @@ async function fetchStats(name) {
     const games = csvCells(await r.text()).map(c => { try { return JSON.parse(c); } catch (e) { return null; } }).filter(g => g && g.players);
     if (ONLINE.key === key) { ONLINE.st = statsFromGames(games, key); ONLINE.busy = false; }
   } catch (e) { if (ONLINE.key === key) { ONLINE.busy = false; ONLINE.err = true; } }
-  if (!G) render();
+  refreshStats();
 }
+/* ne redessine que le tableau (redessiner tout l'accueil ferait perdre un clic sur « Jouer ») */
+function refreshStats() { const el = document.getElementById('statsbox'); if (el && !G) el.innerHTML = statsHtml(); }
 /* ---------- statistiques par personnage (sur cet appareil) ---------- */
 const STATS_KEY = 'summit-stats';
 function loadStats() { try { return JSON.parse(localStorage.getItem(STATS_KEY)) || { done: [], h: {} }; } catch (e) { return { done: [], h: {} }; } }
@@ -405,7 +411,7 @@ function renderLobby() {
       <div class="opt"><h3>Solo contre des bots</h3><label>Nombre de bots<select id="lbots"><option>1</option><option selected>2</option><option>3</option></select></label><button class="btn" data-a="solo">Jouer</button>${saved ? `<button class="ghost" data-a="resume">Reprendre la partie (manche ${saved.round})</button>` : ''}</div>
       <div class="opt"><h3>Créer une partie en ligne</h3><p class="sub">Tes co-auteurs rejoignent avec un code. Les places vides peuvent être des bots.</p>${STANDALONE ? '<button class="btn" data-a="host">Créer</button>' : `<p class="sub">Le jeu en ligne marche depuis la page publique : <a href="${ONLINE_URL}" target="_blank" rel="noopener">${ONLINE_URL.replace('https://', '')}</a></p>`}</div>
       <div class="opt"><h3>Rejoindre</h3>${STANDALONE ? `<label>Code<input id="lcode" maxlength="5" value="${esc(INVITE)}" placeholder="ABCDE"></label><button class="btn" data-a="join">Rejoindre</button>` : `<p class="sub">Depuis la page publique, avec le code de l’hôte.</p>`}</div>
-    </div></section>${statsHtml()}`;
+    </div></section><div id="statsbox">${statsHtml()}</div>`;
 }
 function renderPlayers() {
   return `<div class="plist">${G.players.map((p, i) => {
@@ -608,10 +614,10 @@ const actions = {
   rules() { ui.sheet = 'rules'; renderSheet(); }, feedback() { ui.sheet = 'feedback'; renderSheet(); }, menu() { ui.sheet = 'menu'; renderSheet(); },
   close() { ui.sheet = null; renderSheet(); },
   drawer(d) { const i = +d.i; ui.drawer = ui.drawer === i ? null : i; render(); },
-  solo() { const n = $('#lname').value; setName(n); newSolo(+$('#lbots').value, $('#lhero').value || null, n); },
+  solo() { const n = needName(); if (!n) return; setName(n); newSolo(+$('#lbots').value, $('#lhero').value || null, n); },
   resume() { const s = loadSaved(); if (s) { gen++; NET.mode = 'solo'; NET.myPid = 0; G = s; ui.revealSeen = G.last ? G.last.round : 0; SEQ.played = G.last ? G.last.round : 0; changed(); } },
-  host() { const n = $('#lname').value; setName(n); hostGame(n, $('#lhero').value || null); },
-  join() { const n = $('#lname').value, c = $('#lcode').value; if (!c.trim()) { toast('Entre le code de la partie.'); return; } setName(n); joinGame(n, c, $('#lhero').value || null); },
+  host() { const n = needName(); if (!n) return; setName(n); hostGame(n, $('#lhero').value || null); },
+  join() { const n = needName(), c = $('#lcode').value; if (!n) return; if (!c.trim()) { toast('Entre le code de la partie.'); return; } setName(n); joinGame(n, c, $('#lhero').value || null); },
   hoststart() { NET.bots = +$('#nbots').value; hostStart(); },
   copylink() { const l = inviteLink(NET.code); try { navigator.clipboard.writeText(l).then(() => toast('Lien copié.'), () => toast(l)); } catch (e) { toast(l); } },
   leave() { gen++; try { NET.peer && NET.peer.destroy && NET.peer.destroy(); } catch (e) {} NET.mode = 'solo'; NET.peer = null; G = null; ui.sheet = null; render(); },
@@ -832,4 +838,4 @@ shell(); render(); checkUpdate(); setInterval(checkUpdate, 5 * 60 * 1000);
 if (STANDALONE && INVITE) setTimeout(() => { const c = $('#lcode'); if (c) c.focus(); }, 50);
 
 /* statistiques : relire celles du prénom saisi à l'accueil */
-document.addEventListener('change', e => { if (e.target && e.target.id === 'lname' && !G) { setName(e.target.value); fetchStats(e.target.value); render(); } });
+document.addEventListener('change', e => { if (e.target && e.target.id === 'lname' && !G) { setName(e.target.value); e.target.classList.remove('need'); fetchStats(e.target.value); refreshStats(); } });

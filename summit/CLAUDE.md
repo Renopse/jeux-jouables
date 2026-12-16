@@ -5,7 +5,7 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 ## Où c'est
 - Page publique (jeu en ligne + solo) : https://renopse.github.io/jeux-jouables/summit/ — c'est `summit/index.html`, publié par GitHub Pages depuis `main`.
 - Artefact Claude (solo + « Consignes pour Claude ») : slug `6a4ddeba-9dad-4467-b422-e6af114d2160`, déclare la capacité `comments`. Le jeu en ligne n'y marche pas (WebRTC interdit dans l'artefact).
-- Version actuelle : **v1.13** (constante `VERSION` dans `src/engine.js`).
+- Version actuelle : **v1.14** (constante `VERSION` dans `src/engine.js`).
 
 ## Sources (`summit/src/`)
 - `engine.js` : règles pures, état JSON, bots (recherche en faisceau). `__TILES__` remplacé au build par `tiles_compact.json`.
@@ -52,3 +52,4 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 - 2026-12-16, v1.11 (Renaud) : Junko secourt un alpiniste emporté dans n'importe quelle cordée, même sans pouvoir (`junkoOptions`) ; il rejoint sa main. Remplace la réponse notée en v1.10. Question ouverte : que fait le pouvoir B de Junko ?
 - 2026-12-16, v1.12 (Renaud) : pouvoirs de Junko remis comme sur le plateau v2 (Claude avait interverti base et B) : secours de n'importe quelle cordée = base ; B = choisir la valeur d'un dé + 1 or par Sherpa perdu (toutes cordées). Écran de choix du dé : chaque valeur montre qui serait emporté. Bot : maximise les Sherpas perdus chez les autres, −3 par alpiniste perdu chez lui.
 - 2026-12-16, v1.13 (Renaud) : statistiques par personnage liées au prénom. Chaque partie envoyée contient `n` (prénom) et `k` (prénom normalisé : minuscules, sans accents) pour les humains ; l'accueil relit la feuille des parties (requête gviz CSV `select D where B = 'Summit' and D contains '"k":"…"'`) et calcule les statistiques (`fetchStats`, `statsFromGames`), avec repli sur celles de l'appareil si la feuille est illisible. Il faut que la feuille soit partagée « tous les utilisateurs disposant du lien : lecteur » (le connecteur Drive n'a pas le droit de le faire : à faire par Renaud). **NE PLUS SUPPRIMER les parties analysées** : écrire « oui » dans la colonne E « Analysée » à la place. Pas de mot de passe : un même prénom partage les statistiques.
+- 2026-12-16, v1.14 (Akiro/Renaud) : prénom obligatoire pour jouer en solo, créer ou rejoindre (`needName` ; « Toi » refusé, c'était le nom par défaut). Correctif : en v1.13, taper son prénom puis cliquer directement « Jouer » ne lançait rien (l'accueil se redessinait au changement du prénom) ; seul le tableau `#statsbox` est maintenant mis à jour (`refreshStats`). Les 3 parties v1.13 jouées sous « Toi » ont été renommées « Akiro » dans la feuille à la demande de l'utilisateur.
