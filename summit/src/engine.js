@@ -1,7 +1,7 @@
 /* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.9';
+const VERSION = 'v1.10';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -350,7 +350,7 @@ function resolveC(G) {
     p.lastLost = rp.lost.length;
     if (p.hero === 'tashi' && p.power === 'A' && nS) { relais(G, p, nS); rp.extra.push('Tashi A : +' + nS + ' relais'); }
   }
-  if (junko && sherpasLost) { junko.gold += sherpasLost; R.P[junko.id].extra.push('Junko : +' + sherpasLost + ' or (Sherpas perdus)'); }
+  if (junko && sherpasLost) { junko.gold += sherpasLost; R.P[junko.id].extra.push('Junko : +' + sherpasLost + ' or (' + sherpasLost + ' Sherpa' + (sherpasLost > 1 ? 's emportés' : ' emporté') + ' par l’avalanche, toutes cordées)'); }
   /* défausse : alpinistes hors cordée et emportés */
   for (const p of G.players) {
     const rp = R.P[p.id];

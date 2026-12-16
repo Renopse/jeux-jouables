@@ -490,6 +490,10 @@ function renderSheet() {
       <label>Commentaire<textarea id="fbc" rows="5" required></textarea></label>
       <div class="row">${STANDALONE ? '<button class="btn" type="submit">Envoyer</button>' : '<button class="btn" type="submit">Envoyer à Claude</button>'}<a class="ghost lnk" href="${FORM.view}?${pre.toString()}" target="_blank" rel="noopener">Ouvrir le formulaire</a></div><p class="sub" id="fbs" aria-live="polite"></p></form>`;
   } else if (ui.sheet === 'menu') body = `<h2>Menu</h2><div class="col">${NET.mode !== 'guest' ? '<button class="btn" data-a="again">Nouvelle partie</button>' : ''}<button class="ghost" data-a="leave">Retour à l’accueil</button></div>`;
+  else if (ui.sheet === 'gold') { const p = me(), c = E.buyCost(p), n = Math.floor(p.gold / c);
+    body = `<h2>Il te reste ${p.gold} or</h2><p>Tu peux acheter ${n} activation${n > 1 ? 's' : ''} (${c} or chacune) avant de valider. Veux-tu dépenser ton or ?</p>
+      <div class="chips">${E.SK.filter(x => x !== 'as').map(x => `<button class="chip" style="--c:${COL[x]}" title="${esc(skTip(x))}" data-a="buy" data-c="${x}">${E.SKN[x]}</button>`).join('')}</div>
+      <div class="row"><button class="btn" data-a="ready" data-force="1">Valider sans dépenser</button><button class="ghost" data-a="close">Revenir à ma cordée</button></div>`; }
   else if (ui.sheet === 'pp') { const k = ui.ppKey; body = `<h2>Connexion polyvalente</h2><p class="sub">Choisis la couleur activée par cette connexion.</p><div class="chips">${E.SK.map(c => `<button class="chip" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="ppset" data-c="${c}">${E.SKN[c]}</button>`).join('')}</div>`; }
   el.innerHTML = `<div class="scrim" data-a="close"></div><div class="sh" role="dialog" aria-modal="true"><button class="x" data-a="close" aria-label="Fermer">×</button>${body}</div>`;
   const f = $('#fb'); if (f) f.onsubmit = sendFeedback;
@@ -539,6 +543,16 @@ function RULES_HTML() {
 }
 
 /* ---------- actions ---------- */
+/* Retour de Pierrick (v1.10) : une tuile posée tourne d'elle-même pour se connecter à un voisin,
+   si son orientation actuelle ne crée aucune connexion (on garde une rotation choisie qui connecte déjà). */
+function autoRot(cord, k) {
+  const p = me(), c = cord[k]; if (!p || !c) return false;
+  const score = r => { const cc = cord.slice(); cc[k] = { t: c.t, r }; return E.links(G, p, trimC(cc), p.choice).filter(l => (l.a === k || l.b === k) && (l.col || l.need)).length; };
+  if (score(c.r)) return false;
+  let best = c.r, bs = 0; for (const r of [0, 1, 2]) { const v = score(r); if (v > bs) { bs = v; best = r; } }
+  if (best === c.r) return false;
+  ui.anim = { i: k, from: turnR(c.r, 1) === best ? -120 : 120 }; c.r = best; return true;
+}
 function myCord() { return me().cord.map(c => c ? { t: c.t, r: c.r } : null); }
 function trimC(cord) { while (cord.length && !cord[cord.length - 1]) cord.pop(); return cord; }
 function pushCord(cord, choice) { const p = me(); send('cord', { cord, choice: choice || p.choice }); }
@@ -560,7 +574,7 @@ const actions = {
     const free = !(ui.hOri && ui.hOri[String(t)]); /* jamais tournée : n'importe quelle forme */
     for (let i = free ? 0 : o.par; i < E.slotsOf(p); i += free ? 1 : 2) if (!cord[i]) { k = i; break; }
     if (k < 0) { toast(cord.filter(Boolean).length >= E.slotsOf(p) ? 'Plus d’emplacement libre : retire un alpiniste ou débloque un harnais.' : `Plus d’emplacement libre ${o.par ? 'pointe en bas' : 'pointe en haut'} : tourne la tuile (A / E).`); return; }
-    while (cord.length <= k) cord.push(null); cord[k] = { t, r: o.r }; ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord); },
+    while (cord.length <= k) cord.push(null); cord[k] = { t, r: o.r }; autoRot(cord, k); ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord); },
   csel(d) { if (me().ready) return; const i = +d.i; ui.sel = ui.sel === i ? null : i; render(); },
   rot(d) { const p = me(); if (!p || p.ready) return; const cord = myCord(), c = cord[ui.sel]; if (!c) return; const dir = d && d.d ? +d.d : 1; c.r = turnR(c.r, dir); ui.anim = { i: ui.sel, from: dir > 0 ? -120 : 120 }; pushCord(cord, {}); },
   rm() { const cord = myCord(), c = cord[ui.sel]; if (c) setHOri(c.t, { par: ui.sel % 2, r: c.r }); cord[ui.sel] = null; ui.sel = null; pushCord(trimC(cord), {}); },
@@ -571,9 +585,10 @@ const actions = {
   skipreveal() { SEQ.skip = true; },
   pp(d) { if (me().ready) return; ui.ppKey = d.k; ui.sheet = 'pp'; renderSheet(); },
   ppset(d) { const ch = Object.assign({}, me().choice, { [ui.ppKey]: d.c }); ui.sheet = null; renderSheet(); pushCord(myCord(), ch); },
-  buy(d) { send('buy', { col: d.c }); },
+  buy(d) { send('buy', { col: d.c }); if (ui.sheet === 'gold') { const p = me(); if (p && p.gold < Math.max(2, E.buyCost(p))) ui.sheet = null; renderSheet(); } },
   alex() { send('alex'); },
-  ready() { ui.sel = null; ui.revealSeen = G.last ? G.last.round : 0; send('ready', { v: true }); },
+  ready(d) { const p = me(); if (p && !(d && d.force) && p.gold >= Math.max(2, E.buyCost(p))) { ui.sheet = 'gold'; renderSheet(); return; }
+    ui.sheet = null; renderSheet(); ui.sel = null; ui.revealSeen = G.last ? G.last.round : 0; send('ready', { v: true }); },
   unready() { send('ready', { v: false }); },
   undo() { ui.sel = null; send('undo'); },
   power(d) { send('power', { w: d.w }); },
@@ -597,7 +612,7 @@ function maybeReveal() {
 }
 async function playReveal(R) {
   SEQ.busy = true; SEQ.skip = RM(); SEQ.played = R.round;
-  try { await showConnections(R); await climbAnim(R); await coinsAnim(R); }
+  try { await showConnections(R); await climbAnim(R); await coinsAnim(R); await podium(R); }
   catch (e) { console.error(e); }
   finally { SEQ.climbing = false; $('#reveal') && $('#reveal').remove(); SEQ.busy = false; await dealAnim(); }
 }
@@ -606,6 +621,22 @@ async function dealAnim() {
   SEQ.busy = true; ui.deal = G.round; render(); ui.deal = null;
   const n = document.querySelectorAll('#handbox .hcell').length; await pause(n * 90 + 450);
   SEQ.busy = false; scheduleBots();
+}
+/* 4) podium de la manche (retour de Renaud, v1.10) : reste affiché jusqu'au clic du joueur */
+function podium(R) {
+  const qs = G.players.filter(q => R.P[q.id]).map(q => ({ q, rp: R.P[q.id] })).sort((a, b) => a.rp.rank - b.rp.rank || b.rp.pos - a.rp.pos);
+  if (!qs.length) return Promise.resolve();
+  const H = [150, 112, 84, 62], order = qs.length >= 3 ? [1, 0, 2, 3].filter(i => i < qs.length) : qs.map((_, i) => i);
+  const ov = document.createElement('div'); ov.id = 'podium';
+  ov.innerHTML = `<div class="pod" role="dialog" aria-label="Podium de la manche"><h2>Manche ${R.round} : classement</h2>
+    <div class="podr">${order.map((i, j) => { const { q, rp } = qs[i], pi = G.players.indexOf(q), lost = (rp.lost || []).length;
+      return `<div class="podc${pi === NET.myPid ? ' me' : ''}" style="--d:${(qs.length - 1 - i) * 350}ms;--c:${PC[pi]}"><div class="podn"><b>${esc(q.name)}</b><small>${esc(E.HEROES[q.hero].name)}</small>
+        <span>case ${rp.pos}${rp.gold ? ` · +${rp.gold} or` : ''}</span>${lost ? `<span class="red">−${lost} emporté${lost > 1 ? 's' : ''}</span>` : ''}</div>
+        <div class="podb" style="height:${H[Math.min(rp.rank - 1, 3)]}px"><i>${rp.rank}</i></div></div>`; }).join('')}</div>
+    <button class="btn" data-a="noop" id="podok">Continuer</button></div>`;
+  document.body.appendChild(ov);
+  return new Promise(res => { const end = e => { if (e && e.type === 'keydown' && !['Enter', ' ', 'Escape'].includes(e.key)) return; if (e) e.preventDefault(); document.removeEventListener('keydown', end, true); ov.classList.add('out'); setTimeout(() => { ov.remove(); res(); }, 250); };
+    ov.addEventListener('click', () => end()); document.addEventListener('keydown', end, true); setTimeout(() => $('#podok') && $('#podok').focus(), 50); });
 }
 /* 1) connexions une par une, dans un panneau par-dessus le jeu */
 async function showConnections(R) {
@@ -706,6 +737,7 @@ function dragEnd(e, drop) {
   cord[k] = { t: d.id, r: d.r };
   /* emplacement occupé : l'occupant prend la place libérée si elle a sa forme, sinon il retourne dans la main */
   if (occ && src >= 0) { const o = { par: k % 2, r: occ.r }; if (src % 2 !== k % 2) turn60(o, 1); cord[src] = { t: occ.t, r: o.r }; } else if (occ) setHOri(occ.t, { par: k % 2, r: occ.r });
+  autoRot(cord, k);
   ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(trimC(cord), {});
 }
 document.addEventListener('pointerdown', e => {

@@ -122,7 +122,17 @@ body.dropout .dghost{opacity:.5;filter:grayscale(.6) drop-shadow(0 8px 14px #000
 @media(max-width:1099px){#dock{display:flex;gap:6px;align-items:stretch}#dock>.dk:first-child{flex:1}.dcol{margin-top:0;width:auto;flex:none}.dcol .cgrid{display:none}.dcol .dh span{display:none}}
 /* séquence de fin de manche */
 #reveal{position:fixed;inset:0;z-index:35;display:grid;place-items:center;background:#0b131bcc;animation:fadein .2s}
-#reveal.out{opacity:0;transition:opacity .25s}@keyframes fadein{from{opacity:0}}
+#reveal.out{opacity:0;transition:opacity .25s}
+#podium{position:fixed;inset:0;z-index:36;display:grid;place-items:center;background:#0b131bcc;animation:fadein .2s;cursor:pointer}#podium.out{opacity:0;transition:opacity .25s}
+.pod{background:var(--card);border-radius:16px;padding:18px 18px 16px;width:min(620px,94vw);text-align:center;box-shadow:0 20px 60px #0008}.pod h2{margin:0 0 12px}
+.podr{display:flex;align-items:flex-end;justify-content:center;gap:10px;min-height:260px;margin-bottom:14px}
+.podc{flex:1;max-width:140px;display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.podn{display:flex;flex-direction:column;align-items:center;gap:1px;animation:popin .45s calc(var(--d) + .55s) both}.podn b{font:800 20px 'Barlow Condensed';color:var(--c)}.podn small,.podn span{font-size:13px}
+.podc.me .podn b{text-decoration:underline}
+.podb{background:linear-gradient(var(--c),color-mix(in srgb,var(--c) 60%,#000));border-radius:10px 10px 4px 4px;display:grid;place-items:start center;padding-top:8px;transform-origin:bottom;animation:podup .6s var(--d) cubic-bezier(.3,1.4,.5,1) both}
+.podb i{font:800 34px 'Barlow Condensed';font-style:normal;color:#fff;text-shadow:0 2px 4px #0006}
+@keyframes podup{from{transform:scaleY(0)}}
+@media (prefers-reduced-motion:reduce){.podb,.podn{animation:none;opacity:1}}@keyframes fadein{from{opacity:0}}
 .rv{background:var(--card);border-radius:16px;padding:16px;width:min(760px,94vw);max-height:90vh;overflow:auto;box-shadow:0 20px 60px #0008}
 .rvh{display:flex;justify-content:space-between;align-items:center;gap:8px}.rvc{overflow-x:auto;background:light-dark(#e6eef3,#0d1821);border-radius:12px;padding:10px;margin:8px 0}
 .rvl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow:auto}
@@ -158,7 +168,7 @@ body.dropout .dghost{opacity:.5;filter:grayscale(.6) drop-shadow(0 8px 14px #000
 <script>/* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.9';
+const VERSION = 'v1.10';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -507,7 +517,7 @@ function resolveC(G) {
     p.lastLost = rp.lost.length;
     if (p.hero === 'tashi' && p.power === 'A' && nS) { relais(G, p, nS); rp.extra.push('Tashi A : +' + nS + ' relais'); }
   }
-  if (junko && sherpasLost) { junko.gold += sherpasLost; R.P[junko.id].extra.push('Junko : +' + sherpasLost + ' or (Sherpas perdus)'); }
+  if (junko && sherpasLost) { junko.gold += sherpasLost; R.P[junko.id].extra.push('Junko : +' + sherpasLost + ' or (' + sherpasLost + ' Sherpa' + (sherpasLost > 1 ? 's emportés' : ' emporté') + ' par l’avalanche, toutes cordées)'); }
   /* défausse : alpinistes hors cordée et emportés */
   for (const p of G.players) {
     const rp = R.P[p.id];
@@ -1159,6 +1169,10 @@ function renderSheet() {
       <label>Commentaire<textarea id="fbc" rows="5" required></textarea></label>
       <div class="row">${STANDALONE ? '<button class="btn" type="submit">Envoyer</button>' : '<button class="btn" type="submit">Envoyer à Claude</button>'}<a class="ghost lnk" href="${FORM.view}?${pre.toString()}" target="_blank" rel="noopener">Ouvrir le formulaire</a></div><p class="sub" id="fbs" aria-live="polite"></p></form>`;
   } else if (ui.sheet === 'menu') body = `<h2>Menu</h2><div class="col">${NET.mode !== 'guest' ? '<button class="btn" data-a="again">Nouvelle partie</button>' : ''}<button class="ghost" data-a="leave">Retour à l’accueil</button></div>`;
+  else if (ui.sheet === 'gold') { const p = me(), c = E.buyCost(p), n = Math.floor(p.gold / c);
+    body = `<h2>Il te reste ${p.gold} or</h2><p>Tu peux acheter ${n} activation${n > 1 ? 's' : ''} (${c} or chacune) avant de valider. Veux-tu dépenser ton or ?</p>
+      <div class="chips">${E.SK.filter(x => x !== 'as').map(x => `<button class="chip" style="--c:${COL[x]}" title="${esc(skTip(x))}" data-a="buy" data-c="${x}">${E.SKN[x]}</button>`).join('')}</div>
+      <div class="row"><button class="btn" data-a="ready" data-force="1">Valider sans dépenser</button><button class="ghost" data-a="close">Revenir à ma cordée</button></div>`; }
   else if (ui.sheet === 'pp') { const k = ui.ppKey; body = `<h2>Connexion polyvalente</h2><p class="sub">Choisis la couleur activée par cette connexion.</p><div class="chips">${E.SK.map(c => `<button class="chip" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="ppset" data-c="${c}">${E.SKN[c]}</button>`).join('')}</div>`; }
   el.innerHTML = `<div class="scrim" data-a="close"></div><div class="sh" role="dialog" aria-modal="true"><button class="x" data-a="close" aria-label="Fermer">×</button>${body}</div>`;
   const f = $('#fb'); if (f) f.onsubmit = sendFeedback;
@@ -1208,6 +1222,16 @@ function RULES_HTML() {
 }
 
 /* ---------- actions ---------- */
+/* Retour de Pierrick (v1.10) : une tuile posée tourne d'elle-même pour se connecter à un voisin,
+   si son orientation actuelle ne crée aucune connexion (on garde une rotation choisie qui connecte déjà). */
+function autoRot(cord, k) {
+  const p = me(), c = cord[k]; if (!p || !c) return false;
+  const score = r => { const cc = cord.slice(); cc[k] = { t: c.t, r }; return E.links(G, p, trimC(cc), p.choice).filter(l => (l.a === k || l.b === k) && (l.col || l.need)).length; };
+  if (score(c.r)) return false;
+  let best = c.r, bs = 0; for (const r of [0, 1, 2]) { const v = score(r); if (v > bs) { bs = v; best = r; } }
+  if (best === c.r) return false;
+  ui.anim = { i: k, from: turnR(c.r, 1) === best ? -120 : 120 }; c.r = best; return true;
+}
 function myCord() { return me().cord.map(c => c ? { t: c.t, r: c.r } : null); }
 function trimC(cord) { while (cord.length && !cord[cord.length - 1]) cord.pop(); return cord; }
 function pushCord(cord, choice) { const p = me(); send('cord', { cord, choice: choice || p.choice }); }
@@ -1229,7 +1253,7 @@ const actions = {
     const free = !(ui.hOri && ui.hOri[String(t)]); /* jamais tournée : n'importe quelle forme */
     for (let i = free ? 0 : o.par; i < E.slotsOf(p); i += free ? 1 : 2) if (!cord[i]) { k = i; break; }
     if (k < 0) { toast(cord.filter(Boolean).length >= E.slotsOf(p) ? 'Plus d’emplacement libre : retire un alpiniste ou débloque un harnais.' : `Plus d’emplacement libre ${o.par ? 'pointe en bas' : 'pointe en haut'} : tourne la tuile (A / E).`); return; }
-    while (cord.length <= k) cord.push(null); cord[k] = { t, r: o.r }; ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord); },
+    while (cord.length <= k) cord.push(null); cord[k] = { t, r: o.r }; autoRot(cord, k); ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(cord); },
   csel(d) { if (me().ready) return; const i = +d.i; ui.sel = ui.sel === i ? null : i; render(); },
   rot(d) { const p = me(); if (!p || p.ready) return; const cord = myCord(), c = cord[ui.sel]; if (!c) return; const dir = d && d.d ? +d.d : 1; c.r = turnR(c.r, dir); ui.anim = { i: ui.sel, from: dir > 0 ? -120 : 120 }; pushCord(cord, {}); },
   rm() { const cord = myCord(), c = cord[ui.sel]; if (c) setHOri(c.t, { par: ui.sel % 2, r: c.r }); cord[ui.sel] = null; ui.sel = null; pushCord(trimC(cord), {}); },
@@ -1240,9 +1264,10 @@ const actions = {
   skipreveal() { SEQ.skip = true; },
   pp(d) { if (me().ready) return; ui.ppKey = d.k; ui.sheet = 'pp'; renderSheet(); },
   ppset(d) { const ch = Object.assign({}, me().choice, { [ui.ppKey]: d.c }); ui.sheet = null; renderSheet(); pushCord(myCord(), ch); },
-  buy(d) { send('buy', { col: d.c }); },
+  buy(d) { send('buy', { col: d.c }); if (ui.sheet === 'gold') { const p = me(); if (p && p.gold < Math.max(2, E.buyCost(p))) ui.sheet = null; renderSheet(); } },
   alex() { send('alex'); },
-  ready() { ui.sel = null; ui.revealSeen = G.last ? G.last.round : 0; send('ready', { v: true }); },
+  ready(d) { const p = me(); if (p && !(d && d.force) && p.gold >= Math.max(2, E.buyCost(p))) { ui.sheet = 'gold'; renderSheet(); return; }
+    ui.sheet = null; renderSheet(); ui.sel = null; ui.revealSeen = G.last ? G.last.round : 0; send('ready', { v: true }); },
   unready() { send('ready', { v: false }); },
   undo() { ui.sel = null; send('undo'); },
   power(d) { send('power', { w: d.w }); },
@@ -1266,7 +1291,7 @@ function maybeReveal() {
 }
 async function playReveal(R) {
   SEQ.busy = true; SEQ.skip = RM(); SEQ.played = R.round;
-  try { await showConnections(R); await climbAnim(R); await coinsAnim(R); }
+  try { await showConnections(R); await climbAnim(R); await coinsAnim(R); await podium(R); }
   catch (e) { console.error(e); }
   finally { SEQ.climbing = false; $('#reveal') && $('#reveal').remove(); SEQ.busy = false; await dealAnim(); }
 }
@@ -1275,6 +1300,22 @@ async function dealAnim() {
   SEQ.busy = true; ui.deal = G.round; render(); ui.deal = null;
   const n = document.querySelectorAll('#handbox .hcell').length; await pause(n * 90 + 450);
   SEQ.busy = false; scheduleBots();
+}
+/* 4) podium de la manche (retour de Renaud, v1.10) : reste affiché jusqu'au clic du joueur */
+function podium(R) {
+  const qs = G.players.filter(q => R.P[q.id]).map(q => ({ q, rp: R.P[q.id] })).sort((a, b) => a.rp.rank - b.rp.rank || b.rp.pos - a.rp.pos);
+  if (!qs.length) return Promise.resolve();
+  const H = [150, 112, 84, 62], order = qs.length >= 3 ? [1, 0, 2, 3].filter(i => i < qs.length) : qs.map((_, i) => i);
+  const ov = document.createElement('div'); ov.id = 'podium';
+  ov.innerHTML = `<div class="pod" role="dialog" aria-label="Podium de la manche"><h2>Manche ${R.round} : classement</h2>
+    <div class="podr">${order.map((i, j) => { const { q, rp } = qs[i], pi = G.players.indexOf(q), lost = (rp.lost || []).length;
+      return `<div class="podc${pi === NET.myPid ? ' me' : ''}" style="--d:${(qs.length - 1 - i) * 350}ms;--c:${PC[pi]}"><div class="podn"><b>${esc(q.name)}</b><small>${esc(E.HEROES[q.hero].name)}</small>
+        <span>case ${rp.pos}${rp.gold ? ` · +${rp.gold} or` : ''}</span>${lost ? `<span class="red">−${lost} emporté${lost > 1 ? 's' : ''}</span>` : ''}</div>
+        <div class="podb" style="height:${H[Math.min(rp.rank - 1, 3)]}px"><i>${rp.rank}</i></div></div>`; }).join('')}</div>
+    <button class="btn" data-a="noop" id="podok">Continuer</button></div>`;
+  document.body.appendChild(ov);
+  return new Promise(res => { const end = e => { if (e && e.type === 'keydown' && !['Enter', ' ', 'Escape'].includes(e.key)) return; if (e) e.preventDefault(); document.removeEventListener('keydown', end, true); ov.classList.add('out'); setTimeout(() => { ov.remove(); res(); }, 250); };
+    ov.addEventListener('click', () => end()); document.addEventListener('keydown', end, true); setTimeout(() => $('#podok') && $('#podok').focus(), 50); });
 }
 /* 1) connexions une par une, dans un panneau par-dessus le jeu */
 async function showConnections(R) {
@@ -1375,6 +1416,7 @@ function dragEnd(e, drop) {
   cord[k] = { t: d.id, r: d.r };
   /* emplacement occupé : l'occupant prend la place libérée si elle a sa forme, sinon il retourne dans la main */
   if (occ && src >= 0) { const o = { par: k % 2, r: occ.r }; if (src % 2 !== k % 2) turn60(o, 1); cord[src] = { t: occ.t, r: o.r }; } else if (occ) setHOri(occ.t, { par: k % 2, r: occ.r });
+  autoRot(cord, k);
   ui.sel = k; ui.revealSeen = G.last ? G.last.round : 0; pushCord(trimC(cord), {});
 }
 document.addEventListener('pointerdown', e => {
