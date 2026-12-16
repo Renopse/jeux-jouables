@@ -168,7 +168,7 @@ body.dropout .dghost{opacity:.5;filter:grayscale(.6) drop-shadow(0 8px 14px #000
 <script>/* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.12';
+const VERSION = 'v1.13';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -772,7 +772,8 @@ function runIntent(pid, a, x) {
 }
 /* ---------- enregistrement des parties (pour améliorer les bots) ----------
    Chaque manche résolue est ajoutée à G.hist ; en fin de partie, l'hôte (ou le joueur solo) envoie le tout,
-   une seule fois, au formulaire commun « Parties – Jeux jouables » (champ Jeu = Summit). Pas de prénom envoyé : seulement héros, humain/bot et choix. */
+   une seule fois, au formulaire commun « Parties – Jeux jouables » (champ Jeu = Summit). Depuis la v1.13, le prénom des joueurs humains
+   est envoyé (n, et k = prénom normalisé) : les statistiques par personnage sont relues dans la feuille, liées au prénom. */
 const GAMES = { action: 'https://docs.google.com/forms/d/e/1FAIpQLScd9r26LJ8K5S16NX7Ja17Zr3qmZal2Xl3HWK-tQpsu0ulD7g/formResponse',
   e: { jeu: 'entry.1143671763', version: 'entry.2076394480', partie: 'entry.1756075576' } };
 const SKBYNAME = Object.fromEntries(Object.entries(E.SKN).map(([k, v]) => [v, k]));
@@ -785,7 +786,7 @@ function recordRound() {
 }
 function gameRecord() {
   return { jeu: 'Summit', v: E.VERSION, id: (G.rng >>> 0).toString(36) + '-' + Date.now().toString(36), date: new Date().toISOString(), mode: NET.mode, rounds: G.round,
-    players: G.players.map(p => ({ h: p.hero, hum: !!p.human, style: p.style || null, power: p.power || null, lvl: p.lvl, slots: p.slots, camp: p.camp, pos: p.pos, gold: p.gold })),
+    players: G.players.map(p => ({ h: p.hero, hum: !!p.human, n: p.human ? p.name : null, k: p.human ? nameKey(p.name) : null, style: p.style || null, power: p.power || null, lvl: p.lvl, slots: p.slots, camp: p.camp, pos: p.pos, gold: p.gold })),
     win: G.winners, hist: G.hist || [] };
 }
 async function sendGame() {
@@ -794,6 +795,39 @@ async function sendGame() {
   if (!GAMES.action || !STANDALONE) return; /* l'artefact Claude ne peut pas joindre Google Forms */
   const body = new FormData(); body.set(GAMES.e.jeu, 'Summit'); body.set(GAMES.e.version, E.VERSION); body.set(GAMES.e.partie, JSON.stringify(gameRecord()));
   try { await fetch(GAMES.action, { method: 'POST', mode: 'no-cors', body }); } catch (e) { G.sentGame = false; save(); }
+}
+/* ---------- statistiques par personnage, liées au prénom (v1.13) ----------
+   Relues dans la feuille des parties (partagée en lecture par lien) ; repli sur les statistiques de cet appareil. */
+const GAMES_SHEET = '1K5BC_fHjiWC4q1ExDDlnEFrYOgXJYgs1A-LoT5k78N0';
+const nameKey = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 18);
+const ONLINE = { key: null, st: null, busy: false, err: false };
+function csvCells(t) { const out = []; let cur = '', q = false; for (let i = 0; i < t.length; i++) { const c = t[i];
+  if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+  else if (c === '"') q = true; else if (c === '\n') { out.push(cur); cur = ''; } else if (c !== '\r' && c !== ',') cur += c; }
+  if (cur) out.push(cur); return out; }
+function statsFromGames(games, key) {
+  const st = { done: [], h: {} };
+  for (const g of games) {
+    const i = g.players.findIndex(q => q.hum && q.k === key); if (i < 0) continue; const p = g.players[i];
+    const k3 = q => [q.pos, q.camp, q.gold], better = q => { const a = k3(q), b = k3(p); for (let j = 0; j < 3; j++) if (a[j] !== b[j]) return a[j] > b[j]; return false; };
+    const W = g.win || [], rk = W.includes(i) ? 1 : 1 + g.players.filter((q, j) => q !== p && (W.includes(j) || better(q))).length; /* un gagnant passe toujours devant */
+    const h = st.h[p.h] = st.h[p.h] || { n: 0, w: 0, best: 9, pos: 0 };
+    h.n++; if (rk === 1) h.w++; h.best = Math.min(h.best, rk); h.pos = Math.max(h.pos, p.pos);
+  }
+  return st;
+}
+async function fetchStats(name) {
+  const key = nameKey(name); if (!key || !STANDALONE) return;
+  if (ONLINE.key === key && (ONLINE.st || ONLINE.busy)) return;
+  Object.assign(ONLINE, { key, st: null, busy: true, err: false });
+  const tq = `select D where B = 'Summit' and D contains '"k":"${key.replace(/['"\\]/g, '')}"'`;
+  try {
+    const r = await fetch(`https://docs.google.com/spreadsheets/d/${GAMES_SHEET}/gviz/tq?tqx=out:csv&tq=${encodeURIComponent(tq)}`);
+    if (!r.ok) throw new Error(r.status);
+    const games = csvCells(await r.text()).map(c => { try { return JSON.parse(c); } catch (e) { return null; } }).filter(g => g && g.players);
+    if (ONLINE.key === key) { ONLINE.st = statsFromGames(games, key); ONLINE.busy = false; }
+  } catch (e) { if (ONLINE.key === key) { ONLINE.busy = false; ONLINE.err = true; } }
+  if (!G) render();
 }
 /* ---------- statistiques par personnage (sur cet appareil) ---------- */
 const STATS_KEY = 'summit-stats';
@@ -808,9 +842,14 @@ function recordStats() {
   try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (e) {}
 }
 function statsHtml() {
-  const st = loadStats(); if (!Object.keys(st.h).length) return '';
+  const nm = myName(), key = nameKey(nm); if (key && ONLINE.key !== key) fetchStats(nm);
+  const on = ONLINE.key === key && ONLINE.st && Object.keys(ONLINE.st.h).length ? ONLINE.st : null;
+  const st = on || loadStats();
+  const note = on ? `Liées au prénom « ${esc(nm)} », sur tous les navigateurs (parties terminées et envoyées depuis la v1.13).`
+    : ONLINE.key === key && ONLINE.busy ? 'Recherche de tes parties en ligne…' : 'Comptées sur cet appareil, en solo et en ligne, à partir de la v1.8.' + (key && ONLINE.err ? ' (Statistiques en ligne indisponibles pour le moment.)' : '');
+  if (!Object.keys(st.h).length) return key && ONLINE.busy ? `<section class="panel stats"><p class="sub">${note}</p></section>` : '';
   return `<section class="panel stats"><h2>Tes statistiques par personnage</h2><table><thead><tr><th>Personnage</th><th>Parties</th><th>Victoires</th><th>Meilleure place</th><th>Plus haut</th></tr></thead><tbody>${E.HERO_IDS.map(k => { const h = st.h[k];
-    return `<tr class="${h && h.w ? 'won' : ''}"><td><b>${E.HEROES[k].name}</b></td>${h ? `<td>${h.n}</td><td>${h.w ? `🏆 ${h.w}` : '0'}</td><td>${h.best === 1 ? '1<sup>re</sup>' : h.best + '<sup>e</sup>'}</td><td>case ${h.pos}</td>` : '<td colspan="4" class="sub">pas encore joué</td>'}</tr>`; }).join('')}</tbody></table><p class="sub">Comptées sur cet appareil, en solo et en ligne, à partir de la v1.8.</p></section>`;
+    return `<tr class="${h && h.w ? 'won' : ''}"><td><b>${E.HEROES[k].name}</b></td>${h ? `<td>${h.n}</td><td>${h.w ? `🏆 ${h.w}` : '0'}</td><td>${h.best === 1 ? '1<sup>re</sup>' : h.best + '<sup>e</sup>'}</td><td>case ${h.pos}</td>` : '<td colspan="4" class="sub">pas encore joué</td>'}</tr>`; }).join('')}</tbody></table><p class="sub">${note}</p></section>`;
 }
 function changed() { recordRound(); save(); scheduleBots(); broadcast(); render(); if (G && G.over) sendGame(); }
 function scheduleBots() {
@@ -1498,5 +1537,8 @@ async function checkUpdate() {
 }
 shell(); render(); checkUpdate(); setInterval(checkUpdate, 5 * 60 * 1000);
 if (STANDALONE && INVITE) setTimeout(() => { const c = $('#lcode'); if (c) c.focus(); }, 50);
+
+/* statistiques : relire celles du prénom saisi à l'accueil */
+document.addEventListener('change', e => { if (e.target && e.target.id === 'lname' && !G) { setName(e.target.value); fetchStats(e.target.value); render(); } });
 }</script>
 </body></html>
