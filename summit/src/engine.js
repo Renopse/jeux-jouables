@@ -1,7 +1,7 @@
 /* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.10';
+const VERSION = 'v1.11';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -34,7 +34,7 @@ const HEROES = {
     B: 'Chaque connexion Sherpa/Grimpeur donne aussi +1 relais.', Bc: 'Avoir 3 Sherpas et 3 Grimpeurs dans la cordée',
     tiles: [HT(0, 'ex', 'ex', 'ex'), HT(3, 'ex', 'ex', 'ex'), HT(5, 'sp', 'ex', 'ex'), HT(7, 'ex', 'ex', 'ex'), HT(9, 'ex', 'ex', 'ex'), HT(11, PO, PO, PO), HT(12, PO, PO, PO), HT(13, PO, PO, PO)] },
   junko: { name: 'Junko', title: 'La prévoyante',
-    base: 'Une fois par tour, choisissez un dé d’avalanche : l’alpiniste qu’il emporte de votre cordée est secouru et rejoint votre main, comme une recrue. Gagnez 1 or par Sherpa perdu ce tour.',
+    base: 'Une fois par tour, choisissez un dé d’avalanche : l’alpiniste qu’il emporte, dans n’importe quelle cordée, est secouru et rejoint votre main, comme une recrue. Gagnez 1 or par Sherpa perdu ce tour.',
     A: 'Quand vous secourez un Sherpa : avancez de 2 sur la piste de harnais.', Ac: 'Secourir un Sherpa de votre cordée',
     B: 'Votre secours peut viser l’alpiniste emporté de n’importe quelle cordée : vous le recrutez.', Bc: 'Avoir 3 Sherpas dans la cordée',
     tiles: [HT(2, 'sp'), HT(4, 'sp'), HT(5, 'sp'), HT(7, 'sp', 'sp'), HT(9, 'sp'), HT(11, PO), HT(13, PO), HT(15, PO)] },
@@ -308,11 +308,10 @@ function resolveB(G) {
   }
   resolveC(G);
 }
-/* Junko : alpinistes secourables (le sien, ou de n'importe quelle cordée avec le pouvoir B) */
+/* Junko : alpinistes secourables, dans n'importe quelle cordée (règle confirmée par Renaud, v1.11) */
 function junkoOptions(G, p) {
   const out = [];
   for (const q of G.players) {
-    if (q !== p && p.power !== 'B') continue;
     G.dice.forEach((d, z) => { if (d == null || q.pos < ZONES[z]) return; const c = q.cord[d - 1]; if (!c || isHero(c.t)) return;
       if (!out.some(o => o.pid === q.id && o.t === c.t)) out.push({ pid: q.id, t: c.t, z, i: d - 1 }); });
   }

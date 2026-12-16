@@ -437,7 +437,7 @@ function renderMain() {
     }
     const sel = ui.junko;
     return `<section class="panel act"><h2>Junko : secourir un alpiniste</h2><p>Dés : ${G.dice.map((d, k) => d == null ? '' : `<span class="die" style="background:${ZC[k]}">${E.ZONES[k]}+ : ${d}</span>`).join(' ')}</p>
-      <p class="sub">Choisis un alpiniste emporté : il rejoint ta main comme une recrue.${p.power === 'B' ? ' Pouvoir B : n’importe quelle cordée.' : ''}</p>
+      <p class="sub">Choisis un alpiniste emporté, dans n’importe quelle cordée : il rejoint ta main comme une recrue.</p>
       <div class="hand">${w.opts.map((o, k) => `<div class="resc${sel === k ? ' on' : ''}" data-a="jsel" data-k="${k}" tabindex="0" role="button">${handTile(o.t, 80, '', sel === k)}<small>${esc(G.players[o.pid].name)} · position ${o.i + 1} (dé ${E.ZONES[o.z]}+)</small></div>`).join('')}</div>
       <div class="row"><button class="btn" data-a="junkogo" ${sel != null ? '' : 'disabled'}>Secourir</button><button class="ghost" data-a="junkopass">Ne secourir personne</button></div></section>${boardHtml(p)}`;
   }
