@@ -168,7 +168,7 @@ body.dropout .dghost{opacity:.5;filter:grayscale(.6) drop-shadow(0 8px 14px #000
 <script>/* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.16';
+const VERSION = 'v1.17';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -245,7 +245,7 @@ function newPlayer(G, i, spec) {
   const hero = spec.hero;
   const p = { id: i, name: spec.name, human: !!spec.human, style: spec.style || null, hero, lvl: 0, gold: 0, camp: 0, pos: 0,
     hand: [], cord: [], choice: {}, ready: false, expN: 0, harn: 1, slots: hero === 'kim' ? 5 : 4,
-    tokens: [{ f: ['A', 'A', 'S'], i: 0 }, { f: ['A', 'A', 'A', 'S'], i: 0 }, { f: ['A', 'A', 'A', 'S'], i: 0 }, { f: ['-', 'A', 'S'], i: 0 }, { f: ['-', 'A', 'S'], i: 0 }],
+    tokens: [{ f: ['A', 'A', 'S'], i: 0 }, { f: ['A', 'A', 'A', 'S'], i: 0 }, { f: ['A', 'A', 'A', 'S'], i: 1 } /* v1.17 : la 3e recrue démarre sur le 2e Grimpeur */, { f: ['-', 'A', 'S'], i: 0 }, { f: ['-', 'A', 'S'], i: 0 }],
     power: null, can: { A: false, B: false }, extraSlot: 0, paidAlex: false, lastLost: 0, rescuedSherpa: false, buys: 0 };
   if (hero === 'tashi') p.tokens[0] = { f: ['S'], i: 0 };
   if (spec.token) p.token = spec.token;
@@ -1312,6 +1312,7 @@ function RULES_HTML() {
   <p>À tout moment de la préparation : <b>2 or = 1 activation</b> de la compétence de votre choix.</p>
   <h3>Héros</h3>${E.HERO_IDS.map(h => `<div class="hr"><b>${H[h].name}</b>, ${H[h].title}. ${esc(H[h].base)}<br><small>A (${esc(H[h].Ac)}) : ${esc(H[h].A)} — B (${esc(H[h].Bc)}) : ${esc(H[h].B)}</small></div>`).join('')}
   <h3>Choix provisoires de cette version</h3><ul class="sub">
+  <li>Recrue 3 : elle démarre sur son 2e Grimpeur (deux activations Recrues suffisent pour la passer sur Sherpa).</li>
   <li>Recrues 4 et 5 : face vide au départ, elles s’ouvrent (Grimpeur puis Sherpa) une fois les trois premières sur Sherpa.</li>
   <li>Ordre des couleurs sur les tuiles héros : celui du fichier des plateaux, côtés manquants en blanc.</li>
   <li>Harnais : il faut atteindre le numéro de l’emplacement bloqué suivant (Kim : un de plus).</li>

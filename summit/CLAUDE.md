@@ -5,7 +5,7 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 ## Où c'est
 - Page publique (jeu en ligne + solo) : https://renopse.github.io/jeux-jouables/summit/ — c'est `summit/index.html`, publié par GitHub Pages depuis `main`.
 - Artefact Claude (solo + « Consignes pour Claude ») : slug `6a4ddeba-9dad-4467-b422-e6af114d2160`, déclare la capacité `comments`. Le jeu en ligne n'y marche pas (WebRTC interdit dans l'artefact).
-- Version actuelle : **v1.16** (constante `VERSION` dans `src/engine.js`).
+- Version actuelle : **v1.17** (constante `VERSION` dans `src/engine.js`).
 
 ## Sources (`summit/src/`)
 - `engine.js` : règles pures, état JSON, bots (recherche en faisceau). `__TILES__` remplacé au build par `tiles_compact.json`.
@@ -24,6 +24,7 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 
 ## Décisions validées par Renaud
 - Dés : zone 10 = 2-3-4-2-3-4 ; zone 16 = 2-3-4-5-6-7 ; zone 26 = 1-2-3-1-2-3 ; zone 36 = 1 à 6.
+- Recrue 3 : démarre sur son 2e Grimpeur (2 activations pour un Sherpa ; Akiro, v1.17).
 - Recrues 4 et 5 : face vide au départ, s'ouvrent (Grimpeur puis Sherpa) quand les 3 premières sont sur Sherpa.
 - Junko « secourir » = récupérer dans sa main un alpiniste emporté, comme une recrue ; ne modifie aucun dé. N'importe quelle cordée, une fois par manche : c'est le pouvoir DE BASE (plateau v2, confirmé par Renaud le 2026-12-16).
 - Junko pouvoir B (condition : 3 Sherpas dans la cordée) : une fois par tour, choisir la valeur d'un dé d'avalanche (parmi les faces de ce dé, confirmé par Renaud), et gagner 1 or par Sherpa perdu ce tour dans TOUTES les cordées (confirmé par Renaud). Sans pouvoir B : pas d'or. Moteur : phase `junkodie` (`junkoDie`, `botJunkoDie`) entre le lancer des dés et le secours (`afterDice`).
@@ -55,3 +56,4 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 - 2026-12-16, v1.14 (Akiro/Renaud) : prénom obligatoire pour jouer en solo, créer ou rejoindre (`needName` ; « Toi » refusé, c'était le nom par défaut). Correctif : en v1.13, taper son prénom puis cliquer directement « Jouer » ne lançait rien (l'accueil se redessinait au changement du prénom) ; seul le tableau `#statsbox` est maintenant mis à jour (`refreshStats`). Les 3 parties v1.13 jouées sous « Toi » ont été renommées « Akiro » dans la feuille à la demande de l'utilisateur.
 - 2026-12-16, v1.15 (retours d'Akiro) : nouveau héros **Sami 2** (`sami2`, « Sami bis ») = Sami, mais pouvoir A : +2 harnais par connexion avec un Polyvalent (au lieu de +1 relais) ; `isSami` couvre les deux. Tuiles de Sami et Sami 2 (`SAMI_T`) : ordre Expérience - Polyvalent - Sponsor sur toutes les tuiles, et la tuile niveau 1 a un Sponsor à la place d'un des deux Polyvalents (ex, po, sp). Junko B : le dé est fixé AVANT le lancer (`G.hidden` garde le lancer, `G.dice` montre « ? » pendant la phase `junkodie`) ; l'écran montre pour chaque valeur qui serait emporté (`dieHits`) et les cordées de tous les joueurs. Bot Junko B : choisit sans connaître les autres dés.
 - 2026-12-16, v1.16 (Akiro) : les deux Sherpas de valeur 5 tout blancs (tuiles 97 et 98) étaient une erreur d'extraction ; corrigés d'après les planches PNP envoyées par Akiro : 97 = Recrues / Relais / blanc, 98 = Sponsors / Recrues / Expérience (côtés dans le sens horaire, convention de `tiles_compact.json`). Cause probable : `extract_tiles.py` ne lit pas les formes groupées ; les 44 autres Sherpas correspondent aux planches.
+- 2026-12-16, v1.17 (Akiro) : la 3e recrue démarre sur le 2e Grimpeur (`tokens[2].i = 1`) ; recrues 4 et 5 inchangées (vide > Grimpeur > Sherpa).

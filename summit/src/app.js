@@ -592,6 +592,7 @@ function RULES_HTML() {
   <p>À tout moment de la préparation : <b>2 or = 1 activation</b> de la compétence de votre choix.</p>
   <h3>Héros</h3>${E.HERO_IDS.map(h => `<div class="hr"><b>${H[h].name}</b>, ${H[h].title}. ${esc(H[h].base)}<br><small>A (${esc(H[h].Ac)}) : ${esc(H[h].A)} — B (${esc(H[h].Bc)}) : ${esc(H[h].B)}</small></div>`).join('')}
   <h3>Choix provisoires de cette version</h3><ul class="sub">
+  <li>Recrue 3 : elle démarre sur son 2e Grimpeur (deux activations Recrues suffisent pour la passer sur Sherpa).</li>
   <li>Recrues 4 et 5 : face vide au départ, elles s’ouvrent (Grimpeur puis Sherpa) une fois les trois premières sur Sherpa.</li>
   <li>Ordre des couleurs sur les tuiles héros : celui du fichier des plateaux, côtés manquants en blanc.</li>
   <li>Harnais : il faut atteindre le numéro de l’emplacement bloqué suivant (Kim : un de plus).</li>

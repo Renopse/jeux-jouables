@@ -1,7 +1,7 @@
 /* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.16';
+const VERSION = 'v1.17';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -78,7 +78,7 @@ function newPlayer(G, i, spec) {
   const hero = spec.hero;
   const p = { id: i, name: spec.name, human: !!spec.human, style: spec.style || null, hero, lvl: 0, gold: 0, camp: 0, pos: 0,
     hand: [], cord: [], choice: {}, ready: false, expN: 0, harn: 1, slots: hero === 'kim' ? 5 : 4,
-    tokens: [{ f: ['A', 'A', 'S'], i: 0 }, { f: ['A', 'A', 'A', 'S'], i: 0 }, { f: ['A', 'A', 'A', 'S'], i: 0 }, { f: ['-', 'A', 'S'], i: 0 }, { f: ['-', 'A', 'S'], i: 0 }],
+    tokens: [{ f: ['A', 'A', 'S'], i: 0 }, { f: ['A', 'A', 'A', 'S'], i: 0 }, { f: ['A', 'A', 'A', 'S'], i: 1 } /* v1.17 : la 3e recrue démarre sur le 2e Grimpeur */, { f: ['-', 'A', 'S'], i: 0 }, { f: ['-', 'A', 'S'], i: 0 }],
     power: null, can: { A: false, B: false }, extraSlot: 0, paidAlex: false, lastLost: 0, rescuedSherpa: false, buys: 0 };
   if (hero === 'tashi') p.tokens[0] = { f: ['S'], i: 0 };
   if (spec.token) p.token = spec.token;
