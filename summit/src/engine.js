@@ -1,7 +1,7 @@
 /* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.14';
+const VERSION = 'v1.15';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -12,6 +12,9 @@ const TILES = __TILES__; /* [valeur, 'G'|'S', côté1, côté2, côté3] dans le
 const W = 'w', PO = 'po';
 const pad = e => { e = e.slice(0, 3); while (e.length < 3) e.push(W); return e; };
 const HT = (v, ...e) => ({ v, e: pad(e) });
+/* Sami et Sami 2 : même ordre Expérience - Polyvalent - Sponsor sur toutes les tuiles ; niveau 1 : un Polyvalent remplacé par un Sponsor (v1.15) */
+const SAMI_T = [HT(1, 'ex', PO, 'sp'), HT(2, 'ex', PO, 'sp'), HT(3, 'ex', PO, 'sp'), HT(4, 'ex', PO, 'sp'), HT(5, PO, PO, PO), HT(6, PO, PO, PO), HT(7, PO, PO, PO), HT(8, PO, PO, PO)];
+const isSami = p => p.hero === 'sami' || p.hero === 'sami2';
 const HEROES = {
   alex: { name: 'Alex', title: 'Le copieur',
     base: 'Un voisin peut vous payer 1 or pour avoir un emplacement de cordée en plus ce tour.',
@@ -22,7 +25,12 @@ const HEROES = {
     base: 'Un Polyvalent au début de votre cordée ; un second à la fin quand le harnais est fini et les 8 emplacements occupés.',
     A: 'Chaque connexion avec un Polyvalent : +1 relais.', Ac: 'Relais niveau 5',
     B: '6 connexions de couleurs différentes : +4 relais.', Bc: '6 emplacements de cordée débloqués',
-    tiles: [HT(1, PO, PO, 'ex'), HT(2, PO, 'ex', 'sp'), HT(3, PO, 'sp', 'ex'), HT(4, PO, 'ex', 'sp'), HT(5, PO, PO, PO), HT(6, PO, PO, PO), HT(7, PO, PO, PO), HT(8, PO, PO, PO)] },
+    tiles: SAMI_T },
+  sami2: { name: 'Sami 2', title: 'Le connecteur (variante)',
+    base: 'Un Polyvalent au début de votre cordée ; un second à la fin quand le harnais est fini et les 8 emplacements occupés.',
+    A: 'Chaque connexion avec un Polyvalent : +2 harnais.', Ac: 'Relais niveau 5',
+    B: '6 connexions de couleurs différentes : +4 relais.', Bc: '6 emplacements de cordée débloqués',
+    tiles: SAMI_T },
   kim: { name: 'Kim', title: 'La logisticienne',
     base: 'Mise en place : 5 emplacements de cordée. Il faut 1 harnais de plus pour débloquer le suivant.',
     A: 'Si vous avez 2 connexions identiques : +2 relais.', Ac: 'Dépasser 20 sur la montagne',
@@ -124,9 +132,9 @@ function links(G, p, cord, choice) {
   const pairs = [];
   /* Sami : un Polyvalent au début de la cordée (avant le premier alpiniste) ; celui de la fin
      seulement quand le harnais est fini et que les 8 emplacements sont occupés (retour de Renaud, v1.9) */
-  if (p.hero === 'sami' && idx.length) pairs.push([-1, f, PO, S[f][0]]);
+  if (isSami(p) && idx.length) pairs.push([-1, f, PO, S[f][0]]);
   for (let i = 0; i + 1 < cord.length; i++) if (S[i] && S[i + 1]) pairs.push([i, i + 1, S[i][1], S[i + 1][0]]);
-  if (p.hero === 'sami' && samiEnd(p, cord)) pairs.push([z, z + 1, S[z][1], PO]);
+  if (isSami(p) && samiEnd(p, cord)) pairs.push([z, z + 1, S[z][1], PO]);
   for (const [a, b, l, r] of pairs) {
     let col = null, need = false, kind = '';
     if (l === W && r === W) {
@@ -281,7 +289,8 @@ function resolveB(G) {
     /* bonus de pouvoir */
     const L = links(G, p); const cols = L.filter(l => l.col).map(l => l.col);
     if (p.power === 'A' && p.hero === 'sami') { const n = L.filter(l => l.col && l.poly).length; if (n) { relais(G, p, n); rp.extra.push('Sami A : +' + n + ' relais'); } }
-    if (p.power === 'B' && p.hero === 'sami' && new Set(cols).size >= 6) { relais(G, p, 4); rp.extra.push('Sami B : +4 relais'); }
+    if (p.power === 'A' && p.hero === 'sami2') { const n = L.filter(l => l.col && l.poly).length; if (n) { const u = harness(G, p, 2 * n); rp.extra.push('Sami 2 A : +' + 2 * n + ' harnais' + (u ? ' (' + u + ' emplacement' + (u > 1 ? 's' : '') + ' débloqué' + (u > 1 ? 's' : '') + ')' : '')); } }
+    if (p.power === 'B' && isSami(p) && new Set(cols).size >= 6) { relais(G, p, 4); rp.extra.push('Sami B : +4 relais'); }
     if (p.power === 'A' && p.hero === 'kim') { const c = {}; cols.forEach(x => c[x] = (c[x] || 0) + 1); if (Object.values(c).some(n => n >= 2)) { relais(G, p, 2); rp.extra.push('Kim A : +2 relais'); } }
     if (p.power === 'B' && p.hero === 'kim') { if (L.some(l => l.col && l.a >= 0 && p.cord[l.a] && p.cord[l.b] && tile(G, p.cord[l.a].t).k === 'S' && tile(G, p.cord[l.b].t).k === 'S')) { relais(G, p, 2); rp.extra.push('Kim B : +2 relais'); } }
     if (p.power === 'B' && p.hero === 'tashi') { const n = L.filter(l => l.col && l.a >= 0 && p.cord[l.a] && p.cord[l.b] && [tile(G, p.cord[l.a].t).k, tile(G, p.cord[l.b].t).k].sort().join('') === 'GS').length; if (n) { relais(G, p, n); rp.extra.push('Tashi B : +' + n + ' relais'); } }
@@ -296,34 +305,37 @@ function resolveB(G) {
   for (let i = 0; i < order.length; i++) { if (i > 0 && order[i].pos < order[i - 1].pos) rank = i; const g = tab[rank] || 0; order[i].gold += g; R.P[order[i].id].gold = g; R.P[order[i].id].rank = rank + 1; }
   /* avalanche : lancer */
   const top = Math.max(...G.players.map(p => p.pos));
-  G.dice = ZONES.map((z, k) => top >= z ? DICE[k][ri(G, 6)] : null);
-  /* Junko B : choisit la valeur d'un dé (plateau v2, confirmé par Renaud le 2026-12-16) */
+  const roll = ZONES.map((z, k) => top >= z ? DICE[k][ri(G, 6)] : null);
+  /* Junko B : choisit la valeur d'un dé AVANT le lancer (plateau v2 ; retour d'Akiro v1.15) : les autres dés restent cachés */
   const jb = G.players.find(p => p.hero === 'junko' && p.power === 'B');
-  if (jb && G.dice.some(d => d != null)) {
-    if (jb.human) { G.phase = 'junkodie'; G.wait = { [jb.id]: { kind: 'junkodie' } }; return; }
-    const b = botJunkoDie(G, jb); if (b) setDie(G, jb, b.z, b.v);
-  }
+  if (jb && roll.some(d => d != null)) {
+    if (jb.human) { G.hidden = roll; G.dice = roll.map(d => d == null ? null : '?'); G.phase = 'junkodie'; G.wait = { [jb.id]: { kind: 'junkodie' } }; return; }
+    G.dice = roll; const b = botJunkoDie(G, jb); if (b) setDie(G, jb, b.z, b.v);
+  } else G.dice = roll;
   afterDice(G);
 }
-function setDie(G, p, z, v) { const old = G.dice[z]; G.dice[z] = v; if (old !== v) log(G, p.name + ' (pouvoir B) change le dé de la zone ' + ZONES[z] + ' : ' + old + ' → ' + v + '.', p.id, 'power'); }
+function setDie(G, p, z, v) { G.dice[z] = v; log(G, p.name + ' (pouvoir B) fixe le dé de la zone ' + ZONES[z] + ' sur ' + v + ' avant le lancer.', p.id, 'power'); }
 function junkoDie(G, pid, z, v) {
   const p = G.players[pid], w = G.wait && G.wait[pid];
   if (G.phase !== 'junkodie' || !w) return 'Ce n’est pas le moment.';
-  if (z != null) { z |= 0; v |= 0; if (G.dice[z] == null || !DICE[z].includes(v)) return 'Valeur impossible pour ce dé.'; setDie(G, p, z, v); }
+  const roll = G.hidden || G.dice;
+  if (z != null) { z |= 0; v |= 0; if (roll[z] == null || !DICE[z].includes(v)) return 'Valeur impossible pour ce dé.'; }
+  G.dice = roll; delete G.hidden;
+  if (z != null) setDie(G, p, z, v);
   G.wait = null; G.phase = 'reveal'; afterDice(G); return null;
 }
-/* bot : la valeur qui fait perdre le plus de Sherpas aux autres (or) sans exposer sa propre cordée */
-function junkoDieScore(G, p) {
-  let sc = 0;
-  for (const q of G.players) for (const i of lossesOf(G, q)) { const S = TILES[q.cord[i].t][1] === 'S'; sc += (S ? 1 : 0) + (q === p ? -3 : 0.3); } /* +1 or par Sherpa, -3 par alpiniste perdu chez soi */
-  return sc;
+/* alpinistes qu'emporterait le dé de la zone z s'il valait v (les autres dés sont inconnus) */
+function dieHits(G, z, v) {
+  const out = [];
+  for (const q of G.players) { if (q.pos < ZONES[z]) continue; const c = q.cord[v - 1]; if (c && !isHero(c.t)) out.push({ pid: q.id, t: c.t, S: TILES[c.t][1] === 'S' }); }
+  return out;
 }
+/* bot : +1 par Sherpa emporté (or), -3 par alpiniste perdu chez lui, +0.3 par alpiniste adverse emporté */
 function botJunkoDie(G, p) {
-  let best = { sc: junkoDieScore(G, p) + 0.01 }, cur = null;
+  let best = null;
   G.dice.forEach((d, z) => { if (d == null) return;
-    for (const v of [...new Set(DICE[z])]) { G.dice[z] = v; const sc = junkoDieScore(G, p); if (sc > best.sc) best = { sc, z, v }; }
-    G.dice[z] = d; });
-  return best.z == null ? null : best;
+    for (const v of [...new Set(DICE[z])]) { const sc = dieHits(G, z, v).reduce((a, h) => a + (h.S ? 1 : 0) + (h.pid === p.id ? -3 : 0.3), 0); if (!best || sc > best.sc) best = { sc, z, v }; } });
+  return best;
 }
 function afterDice(G) {
   const junko = G.players.find(p => p.hero === 'junko');
@@ -418,6 +430,7 @@ function checkPowers(G, p, rp) {
   const C = {
     alex: [p.camp >= 5, !!p.flagNoConn],
     sami: [p.camp >= 5, p.slots >= 6],
+    sami2: [p.camp >= 5, p.slots >= 6],
     kim: [(p.best || 0) > 20, nS >= 3],
     tashi: [rp ? rp.lost.length >= 2 : false, nS >= 3 && nG >= 3],
     junko: [!!p.rescuedSherpa, nS >= 3],
@@ -455,7 +468,7 @@ function campGain(G, p, cord, L) {
   const cols = L.filter(l => l.col).map(l => l.col), K = i => cord[i] && tile(G, cord[i].t).k;
   let n = cols.filter(c => c === 'rl').length * (p.hero === 'lynn' && p.power === 'B' ? 2 : 1);
   if (p.hero === 'sami' && p.power === 'A') n += L.filter(l => l.col && l.poly).length;
-  if (p.hero === 'sami' && p.power === 'B' && new Set(cols).size >= 6) n += 4;
+  if (isSami(p) && p.power === 'B' && new Set(cols).size >= 6) n += 4;
   if (p.hero === 'kim' && p.power === 'A') { const c = {}; cols.forEach(x => c[x] = (c[x] || 0) + 1); if (Object.values(c).some(k => k >= 2)) n += 2; }
   if (p.hero === 'kim' && p.power === 'B' && L.some(l => l.col && l.a >= 0 && K(l.a) === 'S' && K(l.b) === 'S')) n += 2;
   if (p.hero === 'tashi' && p.power === 'B') n += L.filter(l => l.col && l.a >= 0 && K(l.a) && K(l.b) && K(l.a) !== K(l.b)).length;
@@ -534,6 +547,6 @@ function runBots(G) {
 }
 
 /* sherpas piochés en cours de manche : déjà ajoutés à la main (rien à faire) */
-return { VERSION, SUMMIT, ZONES, DICE, GOLD, SK, SKN, TILES, HEROES, HERO_IDS, newState, tile, sides, links, climbSum, slotsOf, neighbors, setCord, buy, buyCost, payAlex, setReady, choosePower, chooseAssist, junkoRescue, junkoDie, junkoOptions, assistOptions, botPlan, botTurn, runBots, evalCord, BOTW, harnNeed, lossesOf, isHero };
+return { VERSION, SUMMIT, ZONES, DICE, GOLD, SK, SKN, TILES, HEROES, HERO_IDS, newState, tile, sides, links, climbSum, slotsOf, neighbors, setCord, buy, buyCost, payAlex, setReady, choosePower, chooseAssist, junkoRescue, junkoDie, dieHits, junkoOptions, assistOptions, botPlan, botTurn, runBots, evalCord, BOTW, harnNeed, lossesOf, isHero };
 })();
 if (typeof module !== 'undefined') module.exports = ENGINE;

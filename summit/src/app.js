@@ -298,7 +298,7 @@ function cordSvg(p, cord, s, opts) {
     else if (l.need) out += `<g ${opts.linkAttr ? opts.linkAttr(l) : ''} class="need"><title>Connexion polyvalente : touche pour choisir la couleur</title><circle cx="${x}" cy="${y}" r="${r * 1.15}" fill="url(#poly)" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + r * .4}" class="bt" font-size="${r * 1.1}" fill="#fff">?</text></g>`;
   }
   /* Sami : son Polyvalent de début de cordée reste toujours visible (retour de Renaud, v1.9) */
-  if (p && p.hero === 'sami' && !L.some(l => l.a < 0 && (l.col || l.need))) {
+  if (p && (p.hero === 'sami' || p.hero === 'sami2') && !L.some(l => l.a < 0 && (l.col || l.need))) {
     const f = Math.max(0, cord.findIndex(Boolean)), P = triPts(f, s, 0), r = Math.max(7, s * 0.1);
     const x = (P[0][0] + P[1][0]) / 2 - 6, y = (P[0][1] + P[1][1]) / 2;
     out += `<g class="samipo"><title>Polyvalent de Sami : début de la cordée (vaut n’importe quelle couleur)</title><circle cx="${x}" cy="${y}" r="${r * 0.9}" fill="url(#poly)" stroke="#fff" stroke-width="2" opacity=".85"/><text x="${x}" y="${y + r * .35}" class="bt" font-size="${r * 0.9}" fill="#fff">P</text></g>`;
@@ -482,11 +482,14 @@ function renderMain() {
       <button class="btn" data-a="assistgo" ${cur.length === w.n ? '' : 'disabled'}>Valider</button></section>${boardHtml(p)}`;
     }
     if (w.kind === 'junkodie') {
-      /* Junko B : pour chaque valeur possible, qui serait emporté */
-      const hit = (z, v) => { const old = G.dice[z]; G.dice[z] = v; const out = G.players.map(q => E.lossesOf(G, q).map(i => (q.id === p.id ? 'toi' : q.name) + ' ' + (E.TILES[q.cord[i].t][1] === 'S' ? 'Sherpa' : 'Grimpeur'))).flat(); G.dice[z] = old; return out; };
-      const rows = G.dice.map((d, z) => d == null ? '' : `<div class="jdie"><span class="die" style="background:${ZC[z]}">${E.ZONES[z]}+</span> ${[...new Set(E.DICE[z])].map(v => { const h = hit(z, v); return `<button class="${v === d ? 'btn' : 'ghost'} sm" data-a="jdie" data-z="${z}" data-v="${v}" title="${esc(h.length ? 'Emporte : ' + h.join(', ') : 'N’emporte personne')}">${v}${v === d ? ' (tiré)' : ''}<small> · ${h.length ? esc(h.join(', ')) : 'personne'}</small></button>`; }).join(' ')}</div>`).join('');
-      return `<section class="panel act"><h2>Junko (pouvoir B) : choisir la valeur d’un dé</h2><p class="sub">Tu peux changer la valeur d’un seul dé d’avalanche. Tu gagnes 1 or par Sherpa perdu ce tour, dans toutes les cordées.</p>${rows}
-      <div class="row"><button class="ghost" data-a="jdiepass">Garder les dés tirés</button></div></section>${boardHtml(p)}`;
+      /* Junko B (v1.15) : choix AVANT le lancer ; chaque valeur montre qui serait emporté, et les cordées sont affichées */
+      const who = h => (h.pid === p.id ? 'toi' : G.players[h.pid].name) + ' ' + (h.S ? 'Sherpa' : 'Grimpeur');
+      const rows = G.dice.map((d, z) => d == null ? '' : `<div class="jdie"><span class="die" style="background:${ZC[z]}">${E.ZONES[z]}+</span> ${[...new Set(E.DICE[z])].map(v => { const h = E.dieHits(G, z, v).map(who); return `<button class="ghost sm" data-a="jdie" data-z="${z}" data-v="${v}" title="${esc(h.length ? 'Emporte : ' + h.join(', ') : 'N’emporte personne')}">${v}<small> · ${h.length ? esc(h.join(', ')) : 'personne'}</small></button>`; }).join(' ')}</div>`).join('');
+      const cords = G.players.map(q => { const zs = E.ZONES.filter((z, k) => G.dice[k] != null && q.pos >= z);
+        return `<div class="jcord"><p><b>${esc(q.id === p.id ? 'Ta cordée' : q.name)}</b> <span class="sub">· position ${q.pos} · ${zs.length ? 'touchée par les dés ' + zs.map(z => z + '+').join(', ') : 'hors des zones d’avalanche'}</span></p>${cordSvg(q, q.cord, 58, { slots: E.slotsOf(q) })}</div>`; }).join('');
+      return `<section class="panel act"><h2>Junko (pouvoir B) : choisir la valeur d’un dé</h2><p class="sub">Avant le lancer, fixe la valeur d’un dé d’avalanche ; les autres seront lancés au hasard. Le dé désigne l’emplacement emporté (1 = le plus à gauche). Tu gagnes 1 or par Sherpa perdu ce tour, dans toutes les cordées.</p>${rows}
+      <div class="row"><button class="ghost" data-a="jdiepass">Ne rien fixer : tout au hasard</button></div>
+      <h3>Les cordées</h3><div class="jcords">${cords}</div></section>${boardHtml(p)}`;
     }
     const sel = ui.junko;
     return `<section class="panel act"><h2>Junko : secourir un alpiniste</h2><p>Dés : ${G.dice.map((d, k) => d == null ? '' : `<span class="die" style="background:${ZC[k]}">${E.ZONES[k]}+ : ${d}</span>`).join(' ')}</p>
