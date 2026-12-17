@@ -503,7 +503,7 @@ function renderMain() {
   const slots = E.slotsOf(p), avail = (($('#main') && $('#main').clientWidth) || window.innerWidth) - 72, size = Math.max(84, Math.min(180, Math.floor(avail / ((slots + 1) / 2))));
   const inHand = p.hand.filter(t => !p.cord.some(c => c && c.t === t));
   const zones = E.ZONES.filter(z => pos >= z);
-  const alex = G.players.find(q => q.hero === 'alex' && q !== p);
+  const alex = G.players.find(q => q.hero === 'alex');
   const lock = p.ready;
   return `${lastPanel(G.last && ui.lastOpen && ui.lastOpen[G.last.round] != null ? ui.lastOpen[G.last.round] : ui.revealSeen !== (G.last && G.last.round))}
   <section class="panel act${lock ? ' locked' : ''}"><div class="bh"><h2>Ta cordée <span class="sub">${p.cord.filter(Boolean).length}/${slots} alpinistes</span></h2><div class="climb"><b>${pos}</b><small>camp ${p.camp} + ${sum}</small></div></div>
@@ -514,7 +514,7 @@ function renderMain() {
     <h3>Ta main <span class="sub">${inHand.length}</span></h3>
     <div class="hand" id="handbox">${inHand.map((t, j) => { const o = hOri(t); return `<div class="hcell${ui.deal === G.round ? ' deal' : ''}" style="--d:${j * 90}ms">${handTile(t, size * 0.86, `data-a="add" data-t="${t}" ${lock ? '' : `data-dt="h:${t}"`} tabindex="0" role="button" title="Glisse sur un emplacement, ou touche pour poser au premier emplacement libre"`, false, o.r, o.par)}${lock ? '' : `<div class="hrot"><button class="ghost xs" data-a="hrot" data-t="${t}" data-d="-1" title="Tourner de 60° (touche A)">⟲</button><span>${o.par ? 'pointe en bas' : 'pointe en haut'}</span><button class="ghost xs" data-a="hrot" data-t="${t}" data-d="1" title="Tourner de 60° (touche E)">⟳</button></div>`}</div>`; }).join('') || '<span class="sub">Main vide.</span>'}</div>
     <div class="row buy">${E.SK.filter(c => c !== 'as').map(c => `<button class="chip" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="buy" data-c="${c}" ${p.gold >= E.buyCost(p) ? '' : 'disabled'}>${E.SKN[c]}</button>`).join('')}<span class="sub">Acheter : ${E.buyCost(p)} or</span></div>
-    ${alex && !p.paidAlex ? `<div class="row"><button class="ghost sm" data-a="alex" ${p.gold >= 1 && !lock ? '' : 'disabled'}>Payer 1 or à ${esc(alex.name)} (Alex) : +1 emplacement ce tour</button></div>` : ''}
+    ${alex && !p.paidAlex ? `<div class="row"><button class="ghost sm" data-a="alex" ${p.gold >= 1 && !lock ? '' : 'disabled'}>${alex === p ? 'Payer 1 or à la banque' : 'Payer 1 or à ' + esc(alex.name) + ' (Alex)'} : +1 emplacement ce tour</button></div>` : ''}
     <div class="row end">${lock ? `<span class="okmsg">Cordée validée. En attente des autres…</span><button class="ghost" data-a="unready">Modifier</button>` : `${G.undo && G.undo[NET.myPid] ? `<button class="ghost" data-a="undo" title="Annule ton dernier coup de cette manche (Ctrl+Z)">↶ Annuler le dernier coup</button>` : ''}<button class="btn big" data-a="ready">Valider ma cordée</button>`}</div>
   </section>${boardHtml(p)}`;
 }
