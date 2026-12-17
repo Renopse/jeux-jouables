@@ -607,7 +607,13 @@ function checkPowers(G, p, rp) {
   const was = p.can.A || p.can.B;
   if (C[0]) p.can.A = true; if (C[1]) p.can.B = true;
   if (!was && (p.can.A || p.can.B)) log(G, p.name + ' peut débloquer un pouvoir (' + [p.can.A && 'A', p.can.B && 'B'].filter(Boolean).join(' ou ') + ').', p.id, 'power');
-  if (!p.human && (p.can.A || p.can.B)) choosePower(G, p.id, p.can.A && p.can.B ? (ri(G, 2) ? 'A' : 'B') : p.can.A ? 'A' : 'B');
+  if (!p.human && (p.can.A || p.can.B)) {
+    const m = p.style === 'mvp' && MVP[p.hero];
+    if (m && m.pref) { /* bots MVP : visent leur meilleur pouvoir, et l'attendent jusqu'à la manche m.wait */
+      const o = m.pref === 'A' ? 'B' : 'A';
+      if (p.can[m.pref]) choosePower(G, p.id, m.pref); else if (p.can[o] && G.round >= m.wait) choosePower(G, p.id, o);
+    } else choosePower(G, p.id, p.can.A && p.can.B ? (ri(G, 2) ? 'A' : 'B') : p.can.A ? 'A' : 'B');
+  }
 }
 
 /* ---------- bots ---------- */
@@ -652,7 +658,32 @@ function evalCord(G, p, cord, choice) {
   let s = sum * (BOTW.climb + BOTW.late * prog);
   if (pos >= SUMMIT) s += BOTW.finish + pos * 0.01;
   for (const l of L) if (l.col) s += skillValue(G, p, l.col) + (pos >= SUMMIT && l.col === 'rl' ? BOTW.finRl : 0);
-  cord.forEach((c, i) => { if (c && !isHero(c.t)) s -= hitProb(pos, i) * BOTW.loss; });
+  cord.forEach((c, i) => { if (c && !isHero(c.t)) s -= hitProb(pos, i) * BOTW.loss * (p.style === 'mvp' && MVP.tashiA && p.hero === 'tashi' && p.power === 'A' && tile(G, c.t).k === 'S' ? 0.3 : 1); });
+  if (p.style === 'mvp') s += mvpBonus(G, p, cord, L, pos);
+  return s;
+}
+/* ---------- bots MVP (v1.19) : heuristiques propres à chaque héros ; chaque réglage se coupe à 0 pour les tests ---------- */
+const MVP = {
+  pw: 1,      /* valoriser les relais donnés par les pouvoirs (Kim, Sami, Tashi B) comme des relais de connexion */
+  tashiA: 1,  /* Tashi A : un Sherpa emporté rapporte un relais, moins peur des avalanches */
+  alex: { pref: 'B', wait: 3, nc: 1, ncRound: 2, ncMax: 2, buyRl: 1 },
+  sami: { pref: 'A', wait: 99, unlock: 3 }, sami2: { pref: 'A', wait: 99, unlock: 3, ha: 1 },
+  kim: { pref: 'B', wait: 4, unlock: 3 }, tashi: { pref: 'B', wait: 5, unlock: 3 },
+  junko: { pref: 'B', wait: 4, unlock: 3 }, lynn: { pref: 'B', wait: 99, unlock: 3 },
+};
+function mvpBonus(G, p, cord, L, pos) {
+  const m = MVP[p.hero] || {}; let s = 0;
+  const K = cord.filter(Boolean).map(c => tile(G, c.t).k), nS = K.filter(k => k === 'S').length, nG = K.filter(k => k === 'G').length;
+  if (MVP.pw) { const extra = campGain(G, p, cord, L) - L.filter(l => l.col === 'rl').length; if (extra > 0) s += extra * skillValue(G, p, 'rl'); }
+  if (p.hero === 'sami2' && p.power === 'A' && m.ha) s += 2 * L.filter(l => l.col && l.poly).length * skillValue(G, p, 'ha');
+  if (!p.power && m.unlock) { /* progresser vers la condition du pouvoir visé */
+    const U = m.unlock;
+    if ((p.hero === 'kim' || p.hero === 'junko') && m.pref === 'B' && nS >= 3) s += U;
+    if (p.hero === 'tashi' && m.pref === 'B' && nS >= 3 && nG >= 3) s += U;
+    if (isSami(p) && m.pref === 'A' && p.camp < 5) s += Math.min(5, p.camp + campGain(G, p, cord, L)) * U / 5;
+    if (p.hero === 'lynn' && m.pref === 'B' && (p.best || 0) <= 22 && pos > 22) s += U;
+  }
+  if (p._noConn) s -= 100 * L.filter(l => l.col).length; /* Alex : tour sans connexion pour débloquer B */
   return s;
 }
 /* Recherche en faisceau : gauche → droite, chaque tuile avec ses 3 rotations */
@@ -703,7 +734,11 @@ function botTurn(G, p) {
   const alex = neighbors(G, p).find(q => q.hero === 'alex' && q !== p);
   if (alex && p.gold >= 1 && !p.paidAlex && p.hand.length > slotsOf(p) && slotsOf(p) < 8 && rnd(G) < 0.5) payAlex(G, p.id);
   botBuy(G, p);
-  const b = botPlan(G, p);
+  let b = botPlan(G, p);
+  const ma = p.style === 'mvp' && p.hero === 'alex' && MVP.alex;
+  if (ma && ma.nc && !p.power && !p.flagNoConn && G.round <= ma.ncRound && links(G, p, b.cord, b.ch || {}).filter(l => l.col).length <= ma.ncMax) {
+    p._noConn = true; b = botPlan(G, p); delete p._noConn;
+  }
   p.cord = b.cord; p.choice = b.ch || {};
   setReady(G, p.id, true);
 }
@@ -715,7 +750,7 @@ function runBots(G) {
 }
 
 /* sherpas piochés en cours de manche : déjà ajoutés à la main (rien à faire) */
-return { VERSION, SUMMIT, ZONES, DICE, GOLD, SK, SKN, TILES, HEROES, HERO_IDS, newState, tile, sides, links, climbSum, slotsOf, neighbors, setCord, buy, buyCost, payAlex, setReady, choosePower, chooseAssist, junkoRescue, junkoDie, dieHits, junkoOptions, assistOptions, botPlan, botTurn, runBots, evalCord, BOTW, harnNeed, lossesOf, isHero };
+return { VERSION, SUMMIT, ZONES, DICE, GOLD, SK, SKN, TILES, HEROES, HERO_IDS, newState, tile, sides, links, climbSum, slotsOf, neighbors, setCord, buy, buyCost, payAlex, setReady, choosePower, chooseAssist, junkoRescue, junkoDie, dieHits, junkoOptions, assistOptions, botPlan, botTurn, runBots, evalCord, BOTW, MVP, harnNeed, lossesOf, isHero };
 })();
 if (typeof module !== 'undefined') module.exports = ENGINE;
 </script>
