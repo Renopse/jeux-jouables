@@ -108,8 +108,7 @@ function statsFromGames(games, key) {
     const i = g.players.findIndex(q => q.hum && q.k === key); if (i < 0) continue; const p = g.players[i];
     const k3 = q => [q.pos, q.camp, q.gold], better = q => { const a = k3(q), b = k3(p); for (let j = 0; j < 3; j++) if (a[j] !== b[j]) return a[j] > b[j]; return false; };
     const W = g.win || [], rk = W.includes(i) ? 1 : 1 + g.players.filter((q, j) => q !== p && (W.includes(j) || better(q))).length; /* un gagnant passe toujours devant */
-    const h = st.h[p.h] = st.h[p.h] || { n: 0, w: 0, best: 9, pos: 0 };
-    h.n++; if (rk === 1) h.w++; h.best = Math.min(h.best, rk); h.pos = Math.max(h.pos, p.pos);
+    addGame(st.h[p.h] = st.h[p.h] || { n: 0, w: 0, best: 9, pos: 0 }, rk, p.pos); /* parties dans l'ordre de la feuille (chronologique) */
   }
   return st;
 }
@@ -130,13 +129,14 @@ async function fetchStats(name) {
 function refreshStats() { const el = document.getElementById('statsbox'); if (el && !G) el.innerHTML = statsHtml(); }
 /* ---------- statistiques par personnage (sur cet appareil) ---------- */
 const STATS_KEY = 'summit-stats';
+/* v1.18 : série de victoires (cur = en cours, ser = record) et taux de victoire */
+function addGame(h, rk, pos) { h.n++; if (rk === 1) { h.w++; h.cur = (h.cur || 0) + 1; h.ser = Math.max(h.ser || 0, h.cur); } else h.cur = 0; h.best = Math.min(h.best, rk); h.pos = Math.max(h.pos, pos); }
 function loadStats() { try { return JSON.parse(localStorage.getItem(STATS_KEY)) || { done: [], h: {} }; } catch (e) { return { done: [], h: {} }; } }
 function myRank(p) { const key = q => [q.pos, q.camp, q.gold]; const better = q => { const a = key(q), b = key(p); for (let k = 0; k < 3; k++) if (a[k] !== b[k]) return a[k] > b[k]; return false; }; return G.winners.includes(p.id) ? 1 : 1 + G.players.filter(q => q !== p && better(q)).length; }
 function recordStats() {
   const p = me(); if (!G || !G.over || !p || !G.gid) return;
   const st = loadStats(); if (st.done.includes(G.gid)) return;
-  const h = st.h[p.hero] = st.h[p.hero] || { n: 0, w: 0, best: 9, pos: 0 };
-  const rk = myRank(p); h.n++; if (rk === 1) h.w++; h.best = Math.min(h.best, rk); h.pos = Math.max(h.pos, p.pos);
+  addGame(st.h[p.hero] = st.h[p.hero] || { n: 0, w: 0, best: 9, pos: 0 }, myRank(p), p.pos);
   st.done = st.done.concat(G.gid).slice(-60);
   try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (e) {}
 }
@@ -147,8 +147,8 @@ function statsHtml() {
   const note = on ? `Liées au prénom « ${esc(nm)} », sur tous les navigateurs (parties terminées et envoyées depuis la v1.13).`
     : ONLINE.key === key && ONLINE.busy ? 'Recherche de tes parties en ligne…' : 'Comptées sur cet appareil, en solo et en ligne, à partir de la v1.8.' + (key && ONLINE.err ? ' (Statistiques en ligne indisponibles pour le moment.)' : '');
   if (!Object.keys(st.h).length) return key && ONLINE.busy ? `<section class="panel stats"><p class="sub">${note}</p></section>` : '';
-  return `<section class="panel stats"><h2>Tes statistiques par personnage</h2><table><thead><tr><th>Personnage</th><th>Parties</th><th>Victoires</th><th>Meilleure place</th><th>Plus haut</th></tr></thead><tbody>${E.HERO_IDS.map(k => { const h = st.h[k];
-    return `<tr class="${h && h.w ? 'won' : ''}"><td><b>${E.HEROES[k].name}</b></td>${h ? `<td>${h.n}</td><td>${h.w ? `🏆 ${h.w}` : '0'}</td><td>${h.best === 1 ? '1<sup>re</sup>' : h.best + '<sup>e</sup>'}</td><td>case ${h.pos}</td>` : '<td colspan="4" class="sub">pas encore joué</td>'}</tr>`; }).join('')}</tbody></table><p class="sub">${note}</p></section>`;
+  return `<section class="panel stats"><h2>Tes statistiques par personnage</h2><table><thead><tr><th>Personnage</th><th>Parties</th><th>Victoires</th><th>Taux</th><th>Série</th><th>Meilleure place</th></tr></thead><tbody>${E.HERO_IDS.map(k => { const h = st.h[k];
+    return `<tr class="${h && h.w ? 'won' : ''}"><td><b>${E.HEROES[k].name}</b></td>${h ? `<td>${h.n}</td><td>${h.w ? `🏆 ${h.w}` : '0'}</td><td>${Math.round(100 * h.w / h.n)} %</td><td>${h.cur || 0}${(h.ser || 0) > (h.cur || 0) ? ` <span class="sub">(record ${h.ser})</span>` : ''}</td><td>${h.best === 1 ? '1<sup>re</sup>' : h.best + '<sup>e</sup>'}</td>` : '<td colspan="5" class="sub">pas encore joué</td>'}</tr>`; }).join('')}</tbody></table><p class="sub">${note}</p></section>`;
 }
 function changed() { recordRound(); save(); scheduleBots(); broadcast(); render(); if (G && G.over) sendGame(); }
 function scheduleBots() {

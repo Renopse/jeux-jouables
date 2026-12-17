@@ -5,7 +5,7 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 ## Où c'est
 - Page publique (jeu en ligne + solo) : https://renopse.github.io/jeux-jouables/summit/ — c'est `summit/index.html`, publié par GitHub Pages depuis `main`.
 - Artefact Claude (solo + « Consignes pour Claude ») : slug `6a4ddeba-9dad-4467-b422-e6af114d2160`, déclare la capacité `comments`. Le jeu en ligne n'y marche pas (WebRTC interdit dans l'artefact).
-- Version actuelle : **v1.17** (constante `VERSION` dans `src/engine.js`).
+- Version actuelle : **v1.18** (constante `VERSION` dans `src/engine.js`).
 
 ## Sources (`summit/src/`)
 - `engine.js` : règles pures, état JSON, bots (recherche en faisceau). `__TILES__` remplacé au build par `tiles_compact.json`.
@@ -57,3 +57,4 @@ Jeu de Thibaud Maurel, Pierrick et Renaud Libralesso. Répondre en français.
 - 2026-12-16, v1.15 (retours d'Akiro) : nouveau héros **Sami 2** (`sami2`, « Sami bis ») = Sami, mais pouvoir A : +2 harnais par connexion avec un Polyvalent (au lieu de +1 relais) ; `isSami` couvre les deux. Tuiles de Sami et Sami 2 (`SAMI_T`) : ordre Expérience - Polyvalent - Sponsor sur toutes les tuiles, et la tuile niveau 1 a un Sponsor à la place d'un des deux Polyvalents (ex, po, sp). Junko B : le dé est fixé AVANT le lancer (`G.hidden` garde le lancer, `G.dice` montre « ? » pendant la phase `junkodie`) ; l'écran montre pour chaque valeur qui serait emporté (`dieHits`) et les cordées de tous les joueurs. Bot Junko B : choisit sans connaître les autres dés.
 - 2026-12-16, v1.16 (Akiro) : les deux Sherpas de valeur 5 tout blancs (tuiles 97 et 98) étaient une erreur d'extraction ; corrigés d'après les planches PNP envoyées par Akiro : 97 = Recrues / Relais / blanc, 98 = Sponsors / Recrues / Expérience (côtés dans le sens horaire, convention de `tiles_compact.json`). Cause probable : `extract_tiles.py` ne lit pas les formes groupées ; les 44 autres Sherpas correspondent aux planches.
 - 2026-12-16, v1.17 (Akiro) : la 3e recrue démarre sur le 2e Grimpeur (`tokens[2].i = 1`) ; recrues 4 et 5 inchangées (vide > Grimpeur > Sherpa).
+- 2026-12-17, v1.18 (Akiro) : tableau des statistiques de l'accueil : colonnes « Taux » (victoires / parties) et « Série » (victoires d'affilée en cours, avec le record s'il est plus haut ; `addGame` dans app.js, champs `cur` et `ser`) ; colonne « Plus haut » retirée. Les statistiques en ligne sont recalculées dans l'ordre des lignes de la feuille (chronologique) ; celles de l'appareil n'ont la série que pour les parties jouées depuis la v1.18.
