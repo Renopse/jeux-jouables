@@ -503,7 +503,7 @@ function renderMain() {
   const slots = E.slotsOf(p), avail = (($('#main') && $('#main').clientWidth) || window.innerWidth) - 72, size = Math.max(84, Math.min(180, Math.floor(avail / ((slots + 1) / 2))));
   const inHand = p.hand.filter(t => !p.cord.some(c => c && c.t === t));
   const zones = E.ZONES.filter(z => pos >= z);
-  const alex = E.neighbors(G, p).find(q => q.hero === 'alex' && q !== p);
+  const alex = G.players.find(q => q.hero === 'alex' && q !== p);
   const lock = p.ready;
   return `${lastPanel(G.last && ui.lastOpen && ui.lastOpen[G.last.round] != null ? ui.lastOpen[G.last.round] : ui.revealSeen !== (G.last && G.last.round))}
   <section class="panel act${lock ? ' locked' : ''}"><div class="bh"><h2>Ta cordée <span class="sub">${p.cord.filter(Boolean).length}/${slots} alpinistes</span></h2><div class="climb"><b>${pos}</b><small>camp ${p.camp} + ${sum}</small></div></div>

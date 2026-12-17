@@ -1,7 +1,7 @@
 /* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.19';
+const VERSION = 'v1.20';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -17,7 +17,7 @@ const SAMI_T = [HT(1, 'ex', PO, 'sp'), HT(2, 'ex', PO, 'sp'), HT(3, 'ex', PO, 's
 const isSami = p => p.hero === 'sami' || p.hero === 'sami2';
 const HEROES = {
   alex: { name: 'Alex', title: 'Le copieur',
-    base: 'Un voisin peut vous payer 1 or pour avoir un emplacement de cordée en plus ce tour.',
+    base: 'N’importe quel joueur peut vous payer 1 or pour avoir un emplacement de cordée en plus ce tour.',
     A: 'Quand vous achetez une compétence : +1 relais.', Ac: 'Relais niveau 5',
     B: 'Acheter une compétence ne coûte qu’1 or.', Bc: 'Ne faire aucune connexion pendant un tour',
     tiles: [HT(1, 'ex', 'as'), HT(3, 'ex', 'as', 'as'), HT(4, 'ex', 'as', 'as'), HT(5, 'ex', 'as', 'as'), HT(7, 'ex', 'as', 'as'), HT(9, PO, 'as', 'as'), HT(10, PO, 'as', 'as'), HT(11, PO, 'as', 'as')] },
@@ -189,8 +189,8 @@ function buy(G, pid, col) {
 }
 function payAlex(G, pid) {
   const p = G.players[pid]; if (G.phase !== 'plan' || p.ready) return 'Ce n’est pas le moment.';
-  const alex = neighbors(G, p).find(q => q.hero === 'alex' && q !== p);
-  if (!alex) return 'Alex n’est pas ton voisin.';
+  const alex = G.players.find(q => q.hero === 'alex' && q !== p); /* v1.20 : tout le monde à table, pas seulement les voisins */
+  if (!alex) return 'Alex n’est pas à la table.';
   if (p.paidAlex) return 'Déjà fait ce tour.';
   if (p.gold < 1) return 'Il te faut 1 or.';
   if (slotsOf(p) >= 8) return 'Ta cordée est déjà au maximum.';
@@ -566,7 +566,7 @@ function botBuy(G, p) {
 }
 function botTurn(G, p) {
   if (G.phase !== 'plan' || p.ready) return;
-  const alex = neighbors(G, p).find(q => q.hero === 'alex' && q !== p);
+  const alex = G.players.find(q => q.hero === 'alex' && q !== p);
   if (alex && p.gold >= 1 && !p.paidAlex && p.hand.length > slotsOf(p) && slotsOf(p) < 8 && rnd(G) < 0.5) payAlex(G, p.id);
   botBuy(G, p);
   let b = botPlan(G, p);
