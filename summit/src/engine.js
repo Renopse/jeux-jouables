@@ -490,7 +490,10 @@ function evalCord(G, p, cord, choice) {
   let s = sum * (BOTW.climb + BOTW.late * prog);
   if (pos >= SUMMIT) s += BOTW.finish + pos * 0.01;
   for (const l of L) if (l.col) s += skillValue(G, p, l.col) + (pos >= SUMMIT && l.col === 'rl' ? BOTW.finRl : 0);
-  cord.forEach((c, i) => { if (c && !isHero(c.t)) s -= hitProb(pos, i) * BOTW.loss * (p.style === 'mvp' && MVP.tashiA && p.hero === 'tashi' && p.power === 'A' && tile(G, c.t).k === 'S' ? 0.3 : 1); });
+  const mv = p.style === 'mvp', tA = mv && MVP.tashiA && p.hero === 'tashi' && p.power === 'A';
+  cord.forEach((c, i) => { if (!c || isHero(c.t)) return; const h = hitProb(pos, i), S = tile(G, c.t).k === 'S';
+    if (tA && S && MVP.tashi.expose) s += h * skillValue(G, p, 'rl'); /* Tashi A : un Sherpa emporté = +1 relais, on l'expose exprès */
+    else s -= h * BOTW.loss * (tA && S ? 0.3 : 1) * (mv && p.hero === 'junko' ? MVP.junko.loss : 1); });
   if (p.style === 'mvp') s += mvpBonus(G, p, cord, L, pos);
   return s;
 }
@@ -498,10 +501,10 @@ function evalCord(G, p, cord, choice) {
 const MVP = {
   pw: 1,      /* valoriser les relais donnés par les pouvoirs (Kim, Sami, Tashi B) comme des relais de connexion */
   tashiA: 1,  /* Tashi A : un Sherpa emporté rapporte un relais, moins peur des avalanches */
-  alex: { pref: 'B', wait: 3, nc: 1, ncRound: 2, ncMax: 2, buyRl: 1 },
+  alex: { pref: 'B', wait: 3, nc: 1, ncRound: 1, ncMax: 9 },
   sami: { pref: 'A', wait: 99, unlock: 3 }, sami2: { pref: 'A', wait: 99, unlock: 3, ha: 1 },
-  kim: { pref: 'B', wait: 4, unlock: 3 }, tashi: { pref: 'B', wait: 5, unlock: 3 },
-  junko: { pref: 'B', wait: 4, unlock: 3 }, lynn: { pref: 'B', wait: 99, unlock: 3 },
+  kim: { pref: 'A', wait: 99 }, tashi: { expose: 0 } /* aucune heuristique testée n'aide Tashi */,
+  junko: { pref: 'B', wait: 4, loss: 0.5 }, lynn: { pref: 'B', wait: 99, unlock: 3 },
 };
 function mvpBonus(G, p, cord, L, pos) {
   const m = MVP[p.hero] || {}; let s = 0;

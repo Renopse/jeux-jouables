@@ -164,7 +164,7 @@ function send(a, x) {
 function newSolo(nBots, hero, name) {
   gen++; NET.mode = 'solo'; NET.myPid = 0;
   const specs = [{ name: cleanName(name || 'Toi'), human: true, hero }];
-  for (let i = 0; i < nBots; i++) specs.push({ name: BOTN[i], human: false });
+  for (let i = 0; i < nBots; i++) specs.push({ name: BOTN[i], human: false, style: 'mvp' }); /* v1.19 : bots MVP */
   G = E.newState(specs, (Math.random() * 2 ** 32) >>> 0); G.gid = Math.random().toString(36).slice(2, 10);
   ui = { sel: null, sheet: null, revealSeen: 0, assist: [] }; for (const k in UNDO) delete UNDO[k]; SEQ.played = 0; changed(); dealAnim();
 }
@@ -223,7 +223,7 @@ function broadcastLobby() { for (const k of Object.keys(NET.conns)) try { NET.co
 function broadcast() { if (NET.mode !== 'host' || !G) return; for (const k of Object.keys(NET.conns)) try { NET.conns[k].send({ t: 'state', G, you: G.players.findIndex(p => p.token === k) }); } catch (e) {} }
 function hostStart() {
   const humans = NET.lobby.map(l => ({ name: l.name, human: true, token: l.token, hero: l.hero }));
-  const bots = BOTN.slice(0, Math.max(0, Math.min(NET.bots, 4 - humans.length))).map(n => ({ name: n, human: false }));
+  const bots = BOTN.slice(0, Math.max(0, Math.min(NET.bots, 4 - humans.length))).map(n => ({ name: n, human: false, style: 'mvp' }));
   if (humans.length + bots.length < 2) { toast('Il faut au moins deux joueurs : ajoute un bot ou attends tes co-auteurs.'); return; }
   gen++; G = E.newState(humans.concat(bots), (Math.random() * 2 ** 32) >>> 0); G.gid = Math.random().toString(36).slice(2, 10);
   G.players.forEach((p, i) => { if (humans[i]) p.token = humans[i].token; });
@@ -231,7 +231,7 @@ function hostStart() {
 }
 function replaceByBot(pid) {
   if (NET.mode !== 'host' || !G) return; const p = G.players[pid]; if (!p || !p.human || pid === NET.myPid) return;
-  p.human = false; delete p.token; p.ready = false;
+  p.human = false; p.style = 'mvp'; delete p.token; p.ready = false;
   G.log.unshift({ r: G.round, pid: null, text: p.name + ' est remplacé par un bot.', cls: '' });
   if (G.wait && G.wait[pid]) { if (G.phase === 'assist') E.chooseAssist(G, pid, G.wait[pid].opts.slice(0, G.wait[pid].n)); else if (G.phase === 'junko') E.junkoRescue(G, pid, null); else if (G.phase === 'junkodie') E.junkoDie(G, pid, null); }
   changed();
