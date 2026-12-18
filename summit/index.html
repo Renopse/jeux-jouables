@@ -169,7 +169,7 @@ body.dropout .dghost{opacity:.5;filter:grayscale(.6) drop-shadow(0 8px 14px #000
 <script>/* SUMMIT — moteur (pur, sans DOM, état JSON) */
 const ENGINE = (() => {
 'use strict';
-const VERSION = 'v1.21';
+const VERSION = 'v1.22';
 const SUMMIT = 45, ZONES = [10, 16, 26, 36];
 /* Faces des 4 dés d'avalanche (zones 10, 16, 26, 36) */
 const DICE = [[2, 3, 4, 2, 3, 4], [2, 3, 4, 5, 6, 7], [1, 2, 3, 1, 2, 3], [1, 2, 3, 4, 5, 6]];
@@ -1309,6 +1309,10 @@ function renderSheet() {
     body = `<h2>Il te reste ${p.gold} or</h2><p>Tu peux acheter ${n} activation${n > 1 ? 's' : ''} (${c} or chacune) avant de valider. Veux-tu dépenser ton or ?</p>
       <div class="chips">${E.SK.filter(x => x !== 'as').map(x => `<button class="chip" style="--c:${COL[x]}" title="${esc(skTip(x))}" data-a="buy" data-c="${x}">${E.SKN[x]}</button>`).join('')}</div>
       <div class="row"><button class="btn" data-a="ready" data-force="1">Valider sans dépenser</button><button class="ghost" data-a="close">Revenir à ma cordée</button></div>`; }
+  else if (ui.sheet === 'power') { const p = me(), h = E.HEROES[p.hero], ws = ['A', 'B'].filter(w => p.can[w]);
+    body = `<h2>Pouvoir à débloquer</h2><p>Tu peux débloquer ${ws.length > 1 ? 'un pouvoir (A ou B)' : 'le pouvoir ' + ws[0]} et tu ne l’as pas encore choisi. Veux-tu le faire avant de valider ?</p>
+      ${ws.map(w => `<div class="pw can"><b>${w}</b> <span>${esc(h[w])}</span> <button class="btn sm" data-a="power" data-w="${w}">Choisir ${w}</button></div>`).join('')}
+      <div class="row"><button class="btn" data-a="ready" data-force="p">Valider sans choisir</button><button class="ghost" data-a="close">Revenir à ma cordée</button></div>`; }
   else if (ui.sheet === 'pp') { const k = ui.ppKey; body = `<h2>Connexion polyvalente</h2><p class="sub">Choisis la couleur activée par cette connexion.</p><div class="chips">${E.SK.map(c => `<button class="chip" style="--c:${COL[c]}" title="${esc(skTip(c))}" data-a="ppset" data-c="${c}">${E.SKN[c]}</button>`).join('')}</div>`; }
   el.innerHTML = `<div class="scrim" data-a="close"></div><div class="sh" role="dialog" aria-modal="true"><button class="x" data-a="close" aria-label="Fermer">×</button>${body}</div>`;
   const f = $('#fb'); if (f) f.onsubmit = sendFeedback;
@@ -1403,11 +1407,14 @@ const actions = {
   ppset(d) { const ch = Object.assign({}, me().choice, { [ui.ppKey]: d.c }); ui.sheet = null; renderSheet(); pushCord(myCord(), ch); },
   buy(d) { send('buy', { col: d.c }); if (ui.sheet === 'gold') { const p = me(); if (p && p.gold < Math.max(2, E.buyCost(p))) ui.sheet = null; renderSheet(); } },
   alex() { send('alex'); },
-  ready(d) { const p = me(); if (p && !(d && d.force) && p.gold >= Math.max(2, E.buyCost(p))) { ui.sheet = 'gold'; renderSheet(); return; }
+  ready(d) { const p = me(), f = d && d.force;
+    /* v1.22 : pouvoir A/B débloquable mais pas choisi → vérification, comme pour l'or */
+    if (p && !f && !p.power && (p.can.A || p.can.B)) { ui.sheet = 'power'; renderSheet(); return; }
+    if (p && f !== '1' && p.gold >= Math.max(2, E.buyCost(p))) { ui.sheet = 'gold'; renderSheet(); return; }
     ui.sheet = null; renderSheet(); ui.sel = null; ui.revealSeen = G.last ? G.last.round : 0; send('ready', { v: true }); },
   unready() { send('ready', { v: false }); },
   undo() { ui.sel = null; send('undo'); },
-  power(d) { send('power', { w: d.w }); },
+  power(d) { if (ui.sheet === 'power') { ui.sheet = null; renderSheet(); } send('power', { w: d.w }); },
   asel(d) { const w = G.wait[NET.myPid]; ui.assist = ui.assist.includes(d.c) ? ui.assist.filter(x => x !== d.c) : ui.assist.concat(d.c).slice(-w.n); render(); },
   assistgo() { send('assist', { cols: ui.assist.slice() }); ui.assist = []; },
   jsel(d) { ui.junko = +d.k; render(); },
