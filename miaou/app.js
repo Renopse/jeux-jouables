@@ -30,16 +30,141 @@ let ui = { screen: 'home', nP: 3, seats: [{ name: '', ai: false }, { name: BOTS[
 
 // ---------- sauvegarde ----------
 function save() {
-  try { localStorage.setItem('miaou', JSON.stringify({ G, ui: { nP: ui.nP, seats: ui.seats, opts: ui.opts, pseudo: ui.pseudo, comment: ui.comment, type: ui.type, screen: ui.screen } })); } catch (e) {}
+  if (NET.mode !== 'local') return;
+  try { localStorage.setItem('miaou', JSON.stringify({ G, ui: { v: VER, nP: ui.nP, seats: ui.seats, opts: ui.opts, pseudo: ui.pseudo, comment: ui.comment, type: ui.type, screen: ui.screen } })); } catch (e) {}
 }
 function load(d) {
   if (!d) try { d = JSON.parse(localStorage.getItem('miaou') || 'null'); } catch (e) { d = null; }
   if (!d) return;
-  if (d.ui) Object.assign(ui, d.ui);
+  if (d.ui) { if (d.ui.v !== VER) delete d.ui.opts; Object.assign(ui, d.ui); }
   ui.opts = Object.assign({}, window.DEFAULT_OPTS, ui.opts);
   if (d.G && d.G.v === VER) G = d.G; else if (ui.screen === 'game') ui.screen = 'home';
 }
-window.claude?.hot?.snapshot?.(() => ({ G, ui: { nP: ui.nP, seats: ui.seats, opts: ui.opts, pseudo: ui.pseudo, comment: ui.comment, type: ui.type, screen: ui.screen } }));
+window.claude?.hot?.snapshot?.(() => NET.mode !== 'local' ? {} : ({ G, ui: { nP: ui.nP, seats: ui.seats, opts: ui.opts, pseudo: ui.pseudo, comment: ui.comment, type: ui.type, screen: ui.screen } }));
+
+// ---------- jeu en ligne (PeerJS, comme Summit et Roll 50 : l'hôte fait foi) ----------
+const NET = { mode: 'local', code: null, peer: null, conns: {}, host: null, lobby: [], bots: 1, status: '', err: '' };
+const ONLINE_URL = 'https://renopse.github.io/jeux-jouables/miaou/';
+const PEER_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+const INVITE = ((location.hash.match(/j([A-Z0-9]{5})/i) || [])[1] || '').toUpperCase();
+const TEST_BC = /bctest/.test(location.hash);   // tests : BroadcastChannel entre onglets au lieu de WebRTC
+const ONLINE_OK = STANDALONE || TEST_BC;
+const inviteLink = code => /^https?:$/.test(location.protocol) ? location.origin + location.pathname + '#j' + code : '';
+function loadPeer() { if (window.Peer) return Promise.resolve(window.Peer); return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = PEER_URL; sc.onload = () => window.Peer ? res(window.Peer) : rej(); sc.onerror = rej; document.head.appendChild(sc); }); }
+function mkConnBC(bc, mine, other) { const h = { data: [], close: [] }; return { peer: other, send(d) { bc.postMessage({ k: 'data', from: mine, to: other, d }); }, on(ev, f) { (h[ev] = h[ev] || []).push(f); }, _h: h, close() {} }; }
+async function transportHost(code, onConn, onReady, onFail) {
+  if (TEST_BC) { const bc = new BroadcastChannel('miaou-' + code), conns = {}; bc.onmessage = e => { const m = e.data; if (m.to !== 'host') return;
+      if (m.k === 'hello') { const c = mkConnBC(bc, 'host', m.from); conns[m.from] = c; onConn(c); bc.postMessage({ k: 'welcome', from: 'host', to: m.from }); }
+      else if (m.k === 'data' && conns[m.from]) conns[m.from]._h.data.forEach(f => f(m.d)); }; onReady(); return { destroy() { bc.close(); } }; }
+  let Peer; try { Peer = await loadPeer(); } catch (e) { onFail('La connexion n’a pas pu se charger. Vérifiez votre connexion internet.'); return null; }
+  const peer = new Peer('miaou-' + code.toLowerCase(), { debug: 0 });
+  peer.on('open', () => onReady()); peer.on('connection', c => onConn(c));
+  peer.on('error', e => onFail(e && e.type === 'unavailable-id' ? 'Ce code est déjà pris : recréez la partie.' : 'Connexion au serveur impossible (' + (e && e.type || 'erreur') + ').'));
+  return peer;
+}
+async function transportJoin(code, onOpen, onData, onClose, onFail) {
+  if (TEST_BC) { const id = 'g' + Math.random().toString(36).slice(2, 8), bc = new BroadcastChannel('miaou-' + code), c = mkConnBC(bc, id, 'host');
+    bc.onmessage = e => { const m = e.data; if (m.to !== id) return; if (m.k === 'welcome') onOpen(c); else if (m.k === 'data') onData(m.d); };
+    bc.postMessage({ k: 'hello', from: id, to: 'host' }); return { destroy() { bc.close(); } }; }
+  let Peer; try { Peer = await loadPeer(); } catch (e) { onFail('La connexion n’a pas pu se charger. Vérifiez votre connexion internet.'); return null; }
+  const peer = new Peer({ debug: 0 });
+  peer.on('error', e => onFail(e && e.type === 'peer-unavailable' ? 'Aucune partie avec ce code.' : 'Connexion impossible (' + (e && e.type || 'erreur') + ').'));
+  peer.on('open', () => { const c = peer.connect('miaou-' + code.toLowerCase(), { reliable: true, serialization: 'json' }); c.on('open', () => onOpen(c)); c.on('data', onData); c.on('close', onClose); c.on('error', onClose); });
+  return peer;
+}
+let TOKEN = null;
+function myToken() { if (TOKEN) return TOKEN; try { TOKEN = sessionStorage.getItem('miaou-token'); if (!TOKEN) { TOKEN = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('miaou-token', TOKEN); } } catch (e) { TOKEN = Math.random().toString(36).slice(2, 12); } return TOKEN; }
+const cleanName = n => String(n || '').replace(/[<>]/g, '').trim().slice(0, 20) || 'Joueur';
+function newCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.random() * A.length | 0]; return c; }
+function leaveNet() { try { NET.peer && NET.peer.destroy && NET.peer.destroy(); } catch (e) {} NET.mode = 'local'; NET.peer = null; NET.conns = {}; NET.host = null; NET.lobby = []; NET.err = ''; }
+async function hostGame(name) {
+  leaveNet(); G = null; NET.mode = 'host'; NET.code = newCode(); NET.status = 'Ouverture…';
+  NET.lobby = [{ name: cleanName(name), token: myToken(), host: true, online: true }]; ui.screen = 'lobby'; render();
+  NET.peer = await transportHost(NET.code, onHostConn, () => { NET.status = 'ready'; render(); }, m => { NET.err = m; render(); });
+}
+function onHostConn(c) {
+  c.on('data', m => hostMsg(c, m));
+  c.on('close', () => { for (const k of Object.keys(NET.conns)) if (NET.conns[k] === c) { delete NET.conns[k]; const L = NET.lobby.find(l => l.token === k); if (L) L.online = false; } broadcastLobby(); render(); });
+}
+function hostMsg(c, m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'hello') {
+    const token = String(m.token || '').slice(0, 20); let L = NET.lobby.find(l => l.token === token);
+    if (!L) { if (G) { c.send({ t: 'err', msg: 'La partie a déjà commencé.' }); return; } if (NET.lobby.length >= 5) { c.send({ t: 'err', msg: 'La partie est complète.' }); return; } L = { token }; NET.lobby.push(L); }
+    L.name = cleanName(m.name); L.online = true; NET.conns[token] = c; c._token = token;
+    if (G) c.send({ t: 'state', G });
+    broadcastLobby(); render(); return;
+  }
+  if (!G || G.over) return;
+  const pid = G.P.findIndex(P => P.token === c._token);
+  if (pid < 0 || pid !== G.cur) { c.send({ t: 'err', msg: 'Ce n’est pas votre tour.' }); return; }
+  const err = applyAction(m.t, m.x);
+  if (err) c.send({ t: 'err', msg: err });
+}
+function broadcastLobby() { for (const k of Object.keys(NET.conns)) try { NET.conns[k].send({ t: 'lobby', lobby: NET.lobby.map(l => ({ name: l.name, online: !!l.online, host: !!l.host })), bots: NET.bots, code: NET.code }); } catch (e) {} }
+function broadcast() { if (NET.mode !== 'host' || !G) return; for (const k of Object.keys(NET.conns)) try { NET.conns[k].send({ t: 'state', G }); } catch (e) {} }
+function hostStart() {
+  readHome();
+  const humans = NET.lobby.map(l => ({ name: l.name, ai: false, token: l.token }));
+  const nb = Math.max(0, Math.min(NET.bots, 5 - humans.length));
+  const seats = humans.concat(BOTS.slice(0, nb).map(n => ({ name: n, ai: true })));
+  if (seats.length < 2) { NET.err = 'Il faut au moins deux joueurs : ajoutez une IA ou attendez les autres.'; render(); return; }
+  G = E.newGame(seats, ui.opts);
+  G.online = true; G.P.forEach((P, i) => { if (seats[i].token) P.token = seats[i].token; });
+  G.first = G.cur = Math.random() * G.n | 0;
+  G.log.push({ t: 'auto', msg: `${G.P[G.cur].name} commence.` });
+  ui.screen = 'game'; ui.sel = null; ui.lastCell = null; ui.modal = null; NET.err = '';
+  broadcast(); render();
+}
+function replaceByAI(pid) {
+  if (NET.mode !== 'host' || !G) return; const P = G.P[pid]; if (!P || P.ai || P.token === myToken()) return;
+  P.ai = true; delete P.token; G.log.push({ t: 'auto', msg: `${P.name} est remplacé par une IA.` }); broadcast(); render();
+}
+async function joinGame(name, code) {
+  leaveNet(); G = null; NET.mode = 'guest'; NET.code = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); NET.status = 'Connexion…'; ui.screen = 'lobby'; render();
+  NET.peer = await transportJoin(NET.code, c => { NET.host = c; NET.status = 'ok'; c.send({ t: 'hello', name: cleanName(name), token: myToken() }); render(); },
+    m => guestMsg(m), () => { NET.status = 'lost'; NET.err = 'Connexion perdue avec l’hôte.'; render(); }, m => { NET.err = m; render(); });
+}
+function guestMsg(m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'lobby') { NET.lobby = m.lobby || []; NET.bots = m.bots | 0; render(); }
+  else if (m.t === 'state') {
+    const wasOver = G && G.over, prevMoves = G ? G.moves.length : 0;
+    G = m.G; ui.screen = 'game';
+    if (G.moves.length !== prevMoves) { const l = G.moves[G.moves.length - 1]; ui.lastCell = l && typeof l.dst === 'number' ? l.dst : null; ui.sel = null; }
+    if (!humanTurn()) ui.sel = null;
+    if (G.over && !wasOver) ui.modal = { t: 'end' };
+    render();
+  }
+  else if (m.t === 'err') { NET.err = String(m.msg || 'Coup refusé.'); render(); setTimeout(() => { NET.err = ''; render(); }, 3000); }
+}
+// une action de jeu : jouée ici (local, hôte) ou envoyée à l'hôte (invité)
+function act(t, x) {
+  if (NET.mode === 'guest') { if (NET.host) NET.host.send({ t, x }); return; }
+  const err = applyAction(t, x); if (err) { NET.err = err; render(); }
+}
+function applyAction(t, x) {
+  if (!G || G.over) return 'Partie terminée.';
+  if (t === 'move') { const mv = { src: x && x.src === 'red' ? 'red' : +(x && x.src), dst: x && typeof x.dst === 'number' ? x.dst : String(x && x.dst) }; if (!E.play(G, mv)) return 'Coup impossible.'; after(mv); return ''; }
+  if (t === 'renew') { if (!E.doRenew(G)) return 'Renouvellement impossible.'; ui.sel = null; save(); broadcast(); render(); return ''; }
+  if (t === 'pass') { if (!E.mustPass(G)) return 'Vous pouvez encore jouer.'; E.pass(G); after(null); return ''; }
+  return 'Action inconnue.';
+}
+function lobbyHTML() {
+  const L = NET.lobby, host = NET.mode === 'host';
+  const nH = L.length, maxB = Math.max(0, 5 - nH);
+  return `<div class="card" style="max-width:640px;margin:auto">
+    <h2>Partie en ligne ${NET.code ? esc(NET.code) : ''}</h2>
+    ${NET.err ? `<p style="color:var(--red)"><b>${esc(NET.err)}</b></p>` : ''}
+    ${host ? (NET.status === 'ready' ? `<p>Code à donner : <b style="font-size:28px;letter-spacing:3px">${esc(NET.code)}</b></p>${inviteLink(NET.code) ? `<p class="small">Ou ce lien : <code>${esc(inviteLink(NET.code))}</code> <button class="btn" data-act="copylink">Copier</button></p>` : ''}` : '<p>Ouverture de la partie…</p>')
+      : (NET.status === 'ok' ? '<p>Connecté. L’hôte va lancer la partie.</p>' : NET.status === 'lost' ? '' : '<p>Connexion…</p>')}
+    <h3>Joueurs</h3><ul>${L.map((l, i) => `<li><span style="color:${COLS[i]}">●</span> ${esc(l.name)}${l.host ? ' (hôte)' : ''}${l.online ? '' : ' <span class="muted">· hors ligne</span>'}</li>`).join('')}</ul>
+    ${host ? `<p><b>IA en plus</b> <span class="seg" role="group">${Array.from({ length: maxB + 1 }, (_, n) => `<button data-act="bots" data-n="${n}" aria-pressed="${Math.min(NET.bots, maxB) === n}">${n}</button>`).join('')}</span></p>
+      <p class="small muted">${nH + Math.min(NET.bots, maxB)} joueurs. Les variantes de l’accueil s’appliquent.</p>
+      <div class="acts"><button class="btn go" data-act="hoststart">Lancer la partie</button><button class="btn" data-act="leave">Annuler</button></div>`
+      : `<p class="small muted">IA en plus : ${NET.bots}</p><div class="acts"><button class="btn" data-act="leave">Quitter</button></div>`}
+  </div>`;
+}
 
 // ---------- accueil ----------
 function homeHTML() {
@@ -51,15 +176,22 @@ function homeHTML() {
   return `<div class="home">
   <div class="hero" aria-hidden="true"><div class="g">${heroB.map((b, i) => `<div style="background-image:url(${IMG('b-' + b)})">${heroA[i] ? `<img src="${tokImg(heroA[i], i === 6)}" alt="">` : ''}</div>`).join('')}</div></div>
   <div class="card">
-    <h2>Peuplez le parc ensemble, marquez seul</h2>
+    <h2>Peuplez le parc ensemble, marquez seul</h2>${NET.err ? `<p style="color:var(--red)"><b>${esc(NET.err)}</b></p>` : ''}
     <p class="muted">À tour de rôle, prenez un animal dans la rivière et posez-le dans le paysage ou sur un de vos objectifs. Fin quand le paysage est plein.</p>
     ${resume ? `<p><button class="btn go" data-act="resume">Reprendre la partie en cours</button></p>` : ''}
     <p><b>Joueurs</b> <span class="seg" role="group">${[2, 3, 4, 5].map(n => `<button data-act="np" data-n="${n}" aria-pressed="${ui.nP === n}">${n}</button>`).join('')}</span></p>
     ${ui.seats.slice(0, ui.nP).map((s, i) => `<div class="seat"><input id="seat${i}" maxlength="20" placeholder="${i ? 'Prénom' : 'Votre prénom'}" value="${esc(s.name)}" aria-label="Joueur ${i + 1}" style="border-left:6px solid ${COLS[i]}">
       <span class="seg" role="group"><button data-act="ai" data-i="${i}" data-v="0" aria-pressed="${!s.ai}">Humain</button><button data-act="ai" data-i="${i}" data-v="1" aria-pressed="${s.ai}">IA</button></span></div>`).join('')}
     <p class="small muted">${ui.nP <= 3 ? `À ${ui.nP} joueurs : sans Grenouille ni Plaine. ` : ''}Grille ${window.SETUP[ui.nP].rows} × ${window.SETUP[ui.nP].cols}, ${window.SETUP[ui.nP].tok} jetons par animal.</p>
-    <p><button class="btn go" data-act="start">Jouer</button></p>
-    <details class="var"><summary>Variantes (points de règle à confirmer)</summary>
+    <p><button class="btn go" data-act="start">Jouer sur cet écran</button></p>
+    <div class="card" style="margin-top:12px;background:var(--bg)"><b>Jouer en ligne</b>
+      ${ONLINE_OK ? `<p class="small muted">Chacun sur son appareil : l’hôte crée la partie et donne le code ; les places vides peuvent être des IA. Votre nom est celui du joueur 1.</p>
+      <div class="acts"><button class="btn go" data-act="host">Créer une partie</button>
+      <input id="jcode" maxlength="5" placeholder="CODE" value="${esc(INVITE)}" aria-label="Code de la partie" style="width:110px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 10px;text-transform:uppercase;font-size:16px">
+      <button class="btn" data-act="join">Rejoindre</button></div>`
+      : `<p class="small muted">Le jeu en ligne marche depuis la page publique : <a href="${ONLINE_URL}" target="_blank" rel="noopener">${ONLINE_URL.replace('https://', '')}</a></p>`}
+    </div>
+    <details class="var"><summary>Variantes</summary>
       <label>Forme : biome de la carte ${sel('o-formeBiome', o.formeBiome, [['all', 'toutes les cases dessus'], ['one', 'au moins une case dessus'], ['none', 'ignoré']])}</label>
       <label>Forme à 3 cases ${sel('o-formePV3', o.formePV3, [[4, '4 PV'], [5, '5 PV'], [6, '6 PV'], [8, '8 PV']])}</label>
       <label>Forme à 2 cases ${sel('o-formePV2', o.formePV2, [[2, '2 PV'], [3, '3 PV'], [4, '4 PV']])}</label>
@@ -92,7 +224,8 @@ function start() {
 
 // ---------- partie ----------
 const isAI = i => G.P[i].ai;
-const humanTurn = () => G && !G.over && !isAI(G.cur);
+const mine = i => NET.mode === 'local' ? !G.P[i].ai : G.P[i].token === myToken();
+const humanTurn = () => G && !G.over && mine(G.cur);
 function srcAnimal(src) { return E.animalOfSrc(G, G.cur, src); }
 function gains(src) {
   const p = G.cur, a = srcAnimal(src), isRed = src === 'red', base = E.score(G, p).total, out = {};
@@ -143,14 +276,15 @@ function gameHTML() {
   let status;
   if (G.over) status = `Partie terminée : ${G.winners.map(i => esc(G.P[i].name)).join(' et ')} ${G.winners.length > 1 ? 'gagnent' : 'gagne'} !`;
   else if (isAI(G.cur)) status = `<span class="dot" style="background:${COLS[G.cur]}"></span>${esc(cur.name)} réfléchit…`;
+  else if (!mine(G.cur)) status = `<span class="dot" style="background:${COLS[G.cur]}"></span>${esc(cur.name)} joue…`;
   else if (E.mustPass(G)) status = `<span class="dot" style="background:${COLS[G.cur]}"></span>${esc(cur.name)} : aucun coup possible`;
   else status = `<span class="dot" style="background:${COLS[G.cur]}"></span>${esc(cur.name)} : ${ui.sel === null ? 'choisissez un animal' : 'où le poser ?'}${G.last ? ' (dernier tour : objectifs seulement)' : ''}`;
   const myTurn = humanTurn();
   const river = G.river.map((a, i) => `<button class="tok" data-act="src" data-s="${i}" aria-pressed="${ui.sel === i}" ${myTurn ? '' : 'disabled'} aria-label="${AN(a).n}"><img src="${tokImg(a)}" alt=""></button>`).join('');
-  const red = !G.over && cur.red && !isAI(G.cur) ? `<span class="sep"></span><button class="tok" data-act="src" data-s="red" aria-pressed="${ui.sel === 'red'}" aria-label="Votre jeton rouge (${AN(cur.obj.ani).n})" title="Jeton rouge : une fois par partie"><img src="${tokImg(cur.obj.ani, true)}" alt=""></button>` : '';
+  const red = humanTurn() && cur.red ? `<span class="sep"></span><button class="tok" data-act="src" data-s="red" aria-pressed="${ui.sel === 'red'}" aria-label="Votre jeton rouge (${AN(cur.obj.ani).n})" title="Jeton rouge : une fois par partie"><img src="${tokImg(cur.obj.ani, true)}" alt=""></button>` : '';
   const logs = G.log.slice(-30).map(l => `<li>${esc(logText(l))}</li>`).reverse().join('');
   return `<div class="game">
-  <div><p class="status">${status}</p>
+  <div><p class="status">${status}</p>${NET.err ? `<p style="color:var(--red)"><b>${esc(NET.err)}</b></p>` : ''}
     <div class="card rv"><b>Rivière</b> <span class="bagn">· pioche : ${G.bag.length} jeton${G.bag.length > 1 ? 's' : ''}</span>
       <div class="river" style="margin-top:8px">${river || '<span class="muted">vide</span>'}${red}</div>
       <div class="acts" style="margin-top:10px">
@@ -162,7 +296,7 @@ function gameHTML() {
     <div class="board" style="grid-template-columns:repeat(${G.cols},minmax(0,1fr))">${board}</div>
     <p class="small muted">Les pastilles de couleur indiquent qui a posé chaque jeton. Survolez ou touchez une carte objectif pour voir les cases qui comptent.</p></div>
   <div class="side">
-    <div class="players">${G.P.map((P, i) => `<div class="pl${i === G.cur && !G.over ? ' cur' : ''}" style="--c:${COLS[i]}"><h3><span class="dot"></span>${esc(P.name)}${P.ai ? ' <small class="muted">(IA)</small>' : ''}<span class="sc">${scores[i].total} PV</span></h3>
+    <div class="players">${G.P.map((P, i) => `<div class="pl${i === G.cur && !G.over ? ' cur' : ''}" style="--c:${COLS[i]}"><h3><span class="dot"></span>${esc(P.name)}${P.ai ? ' <small class="muted">(IA)</small>' : ''}${NET.mode === 'host' && !P.ai && P.token !== myToken() && !G.over ? ` <button class="btn" style="min-height:32px;font-size:13px" data-act="toai" data-p="${i}">→ IA</button>` : ''}<span class="sc">${scores[i].total} PV</span></h3>
       <div class="objs">${['forme', 'cote', 'hab', 'ani'].map(k => objHTML(i, k, i === G.cur ? g : null, scores[i])).join('')}</div></div>`).join('')}</div>
     <details class="card"><summary><b>Journal</b></summary><ul class="log">${logs}</ul></details>
   </div></div>`;
@@ -177,7 +311,7 @@ function logText(l) {
 let aiTimer = null;
 function schedule() {
   clearTimeout(aiTimer);
-  if (!G || G.over || ui.screen !== 'game') return;
+  if (!G || G.over || ui.screen !== 'game' || NET.mode === 'guest') return;
   if (isAI(G.cur)) aiTimer = setTimeout(aiStep, 750);
 }
 function aiStep() {
@@ -192,12 +326,11 @@ function after(mv) {
   ui.sel = null; ui.hl = null;
   ui.lastCell = mv && typeof mv.dst === 'number' ? mv.dst : null;
   if (G.over) { sendGame(); ui.modal = { t: 'end' }; }
-  save(); render();
+  save(); broadcast(); render();
 }
 function humanDst(d) {
   if (!humanTurn() || ui.sel === null) return;
-  const mv = { src: ui.sel, dst: typeof d === 'string' && /^\d+$/.test(d) ? +d : d };
-  if (E.play(G, mv)) after(mv);
+  act('move', { src: ui.sel, dst: typeof d === 'string' && /^\d+$/.test(d) ? +d : d });
 }
 
 // ---------- fin ----------
@@ -238,7 +371,7 @@ function rulesHTML() {
 function partieText() {
   if (!G) return `Miaou² ${VER} – pas de partie en cours.`;
   const S = G.P.map((_, i) => E.score(G, i));
-  const L = [`Miaou² ${VER} · ${G.n} joueurs · ${G.over ? 'partie finie' : 'tour ' + G.turn} · options ${JSON.stringify(G.O)}`];
+  const L = [`Miaou² ${VER} · ${G.n} joueurs${G.online ? ' (en ligne)' : ''} · ${G.over ? 'partie finie' : 'tour ' + G.turn} · options ${JSON.stringify(G.O)}`];
   G.P.forEach((P, i) => {
     const o = P.obj, f = E.formeById(o.forme.id);
     L.push(`${P.name}${P.ai ? ' (IA)' : ''} : ${S[i].total} PV — Forme ${f.id} ${f.b} ${f.c.length} cases [${o.forme.a || '-'}] ${S[i].forme.pts} · À côté ${o.cote.p} [${o.cote.a || '-'}] ${S[i].cote.pts} · Habitat ${o.hab.b} [${o.hab.a || '-'}] ${S[i].hab.pts} · Animal ${o.ani} (${P.face}) ${S[i].ani.pts}${P.red ? ' · rouge non utilisé' : ''}`);
@@ -314,7 +447,7 @@ function renderModal() {
 }
 function render() {
   $('#ver').textContent = VER;
-  app.innerHTML = ui.screen === 'game' && G ? gameHTML() : homeHTML();
+  app.innerHTML = ui.screen === 'lobby' && NET.mode !== 'local' ? lobbyHTML() : ui.screen === 'game' && G ? gameHTML() : homeHTML();
   renderModal();
   schedule();
 }
@@ -329,7 +462,14 @@ document.addEventListener('click', e => {
     case 'ai': readHome(); { const s = ui.seats[+t.dataset.i]; s.ai = t.dataset.v === '1'; if (s.ai && !s.name) s.name = BOTS[+t.dataset.i]; } render(); break;
     case 'start': start(); break;
     case 'resume': ui.screen = 'game'; render(); break;
-    case 'home': clearTimeout(aiTimer); ui.screen = 'home'; ui.modal = null; save(); render(); break;
+    case 'home': clearTimeout(aiTimer); if (NET.mode !== 'local') { leaveNet(); G = null; load(); } ui.screen = 'home'; ui.modal = null; save(); render(); break;
+    case 'host': readHome(); hostGame(ui.seats[0].name || 'Hôte'); break;
+    case 'join': { readHome(); const c = ($('#jcode') || {}).value || ''; if (c.trim().length < 5) { alertMsg('Entrez le code à 5 caractères.'); break; } joinGame(ui.seats[0].name || 'Invité', c); } break;
+    case 'leave': leaveNet(); G = null; load(); ui.screen = 'home'; render(); break;
+    case 'bots': NET.bots = +t.dataset.n; broadcastLobby(); render(); break;
+    case 'hoststart': hostStart(); break;
+    case 'toai': replaceByAI(+t.dataset.p); break;
+    case 'copylink': try { navigator.clipboard.writeText(inviteLink(NET.code)).then(() => { t.textContent = 'Copié'; }, () => {}); } catch (e) {} break;
     case 'rules': ui.modal = { t: 'rules' }; renderModal(); break;
     case 'fb': ui.fbMsg = ''; ui.modal = { t: 'fb' }; renderModal(); break;
     case 'end': ui.modal = { t: 'end' }; renderModal(); break;
@@ -338,8 +478,8 @@ document.addEventListener('click', e => {
     case 'src': if (humanTurn()) { const s = t.dataset.s === 'red' ? 'red' : +t.dataset.s; ui.sel = ui.sel === s ? null : s; render(); } break;
     case 'unsel': ui.sel = null; render(); break;
     case 'dst': humanDst(t.dataset.d); break;
-    case 'renew': if (humanTurn() && E.doRenew(G)) { ui.sel = null; save(); render(); } break;
-    case 'pass': if (humanTurn()) { E.pass(G); after(null); } break;
+    case 'renew': if (humanTurn()) act('renew'); break;
+    case 'pass': if (humanTurn()) act('pass'); break;
     case 'zoom': ui.modal = { t: 'zoom', p: +t.dataset.p, k: t.dataset.k }; renderModal(); break;
   }
 });
@@ -356,6 +496,7 @@ document.addEventListener('pointerover', hover);
 document.addEventListener('focusin', hover);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.modal) { ui.modal = null; renderModal(); } });
 
+function alertMsg(m) { NET.err = m; render(); setTimeout(() => { NET.err = ''; render(); }, 3000); }
 const boot = d => { load(d && d.G !== undefined ? d : null); render(); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot();
 }

@@ -1,5 +1,5 @@
 // Miaou² — données du jeu (source : P&P « Miaou² PP à JOUR » et règle « Miaou Regles.docx » du dossier Drive « Miaou² »)
-window.MIAOU_VERSION = 'v1.0';
+window.MIAOU_VERSION = 'v1.1';
 
 window.ANIMALS = [
   { k: 'loup', n: 'Loup', col: '#6b7480' },
@@ -32,11 +32,11 @@ window.PV = {
   cote: n => n <= 1 ? n : 2 * (n - 1)        // 1-2-4-6-8-10…
 };
 
-// Réglages ouverts (interprétations à confirmer, modifiables dans « Variantes » avant une partie)
+// Réglages (validés via le questionnaire le 2026-12-20, modifiables dans « Variantes » avant une partie)
 window.DEFAULT_OPTS = {
-  formeBiome: 'all',      // 'all' : toutes les cases sur le biome de la carte ; 'one' : au moins une ; 'none' : biome ignoré
-  formePV3: 6, formePV2: 3,
-  formeSet: 3,            // 3 : cartes à 3 cases ; 2 : cartes à 2 cases ; 0 : toutes
+  formeBiome: 'one',      // 'one' : au moins une case sur le biome de la carte (choix de l'utilisateur) ; 'all' : toutes ; 'none' : biome ignoré
+  formePV3: 4, formePV2: 2, // choix de l'utilisateur : 4 PV (3 cases), 2 PV (2 cases)
+  formeSet: 2,            // choix de l'utilisateur : les 16 cartes à 2 cases ; 3 : cartes à 3 cases ; 0 : toutes
   animalFace: 'rouge',    // 'rouge' | 'verte' | 'hasard'
   adj: 4,                 // 4 voisins (côtés) ou 8 (avec diagonales)
   discard: 'out',         // jetons défaussés de la rivière : 'out' (hors jeu) ou 'bag' (remélangés)
