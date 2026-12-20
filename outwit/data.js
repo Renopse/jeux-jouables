@@ -1,6 +1,6 @@
 // OUTWIT : Battle of the Gods — données des cartes (source : tableur « Liste des cartes Outwit »)
 // Symboles de lien : o = orange (arrondi), v = violet (triangle), j = jaune (chevron)
-window.OUTWIT_VERSION = 'v1.3';
+window.OUTWIT_VERSION = 'v1.4';
 
 window.CLANS = [
   { k: 'nordique', n: 'Nordique', lk: 'nord', lt: 'Si vous avez perdu le combat précédent : −5 au total de Force adverse', col: '#9fb4c7' },
@@ -35,7 +35,7 @@ window.CARDS = [
   ['svarog', 3, 'Svarog', 5, 2, 'j', 'v', 'shield', 'Bouclier : votre Force ne peut pas être modifiée'],
   ['morana', 3, 'Morana', 3, 1, 'v', 'v', 'morana', 'Carte jouée en attaque : annule le pouvoir adverse'],
   ['domovoy', 3, 'Domovoy', 1, 1, 'o', 'o', 'minus1', '−1 Adv. : l’adversaire inflige 1 dégât de moins'],
-  ['veles', 3, 'Veles', 4, 1, 'o', 'j', 'veles', 'Si vous avez perdu la manche précédente : + Force égale à la Force de la carte adverse'],
+  ['veles', 3, 'Veles', 4, 1, 'o', 'j', 'veles', 'Si vous avez perdu le combat précédent : + Force égale à la Force de la carte adverse'],
   ['perun', 3, 'Perun', 2, 1, 'j', 'v', 'perun', 'Force 3 et dégâts 3 pour les 2 cartes du combat'],
   ['ereshkigal', 4, 'Ereshkigal', 5, 2, 'v', 'o', null, 'Aucun pouvoir'],
   ['gilgamesh', 4, 'Gilgamesh', 6, 2, 'o', 'j', 'shield', 'Bouclier : votre Force ne peut pas être modifiée'],
@@ -72,3 +72,24 @@ window.CARDS = [
 window.CARD = Object.fromEntries(window.CARDS.map(c => [c.id, c]));
 // Cartes dont l'image affiche « ? » à la place de la Force et des dégâts
 window.UNKNOWN_STATS = ['ea', 'ereshkigal', 'ishtar', 'enlil'];
+
+// Pouvoirs bonus draftés entre les manches (onglet « Liste de pouvoirs bonus » du tableur)
+// t : texte du tableur · d : comment la version en ligne l'applique · v : valeur pour l'IA
+window.BONUS = [
+  { k: 'deux_orbes', n: 'Deux orbes', cat: 'Ressources', t: '2 orbes', d: '+2 orbes au début de chaque manche.', v: 5 },
+  { k: 'orbe_rouge', n: 'Orbe rouge', cat: 'Ressources', t: '1 orbe rouge', d: '+1 orbe de puissance au début de chaque manche.', v: 5 },
+  { k: 'abondance', n: 'Abondance', cat: 'Ressources', t: 'Chaque joueur gagne 4 orbes', d: 'Les deux joueurs commencent chaque manche avec 4 orbes de plus.', v: 2 },
+  { k: 'reserve', n: 'Réserve', cat: 'Ressources', t: 'Tu commences avec 12 PV au lieu de 10.', d: '12 PV au début de chaque manche.', v: 6 },
+  { k: 'interets', n: 'Intérêts', cat: 'Ressources', t: 'Chaque combat gagné te rapporte 1 orbe.', d: 'Chaque combat gagné rapporte 1 orbe.', v: 5 },
+  { k: 'econome', n: 'Économe', cat: 'Ressources', t: 'Quand tu mises 0 orbe, tu récupères 1 orbe rouge.', d: 'Si vous misez 0 orbe, vous gagnez 1 orbe de puissance.', v: 4 },
+  { k: 'departage', n: 'Départage', cat: 'Combat', t: 'Gagne toutes les égalités', d: 'En cas d’égalité de Force, vous gagnez le combat.', v: 5 },
+  { k: 'premiere_frappe', n: 'Première frappe', cat: 'Combat', t: '+5 Force à ta première attaque de la manche.', d: '+5 Force à votre première attaque de chaque manche.', v: 4 },
+  { k: 'riposte', n: 'Riposte', cat: 'Combat', t: 'Quand tu perds en défense, tu infliges 1 dégât.', d: 'Quand vous perdez un combat en défense, l’attaquant subit 1 dégât.', v: 4 },
+  { k: 'dernier_souffle', n: 'Dernier souffle', cat: 'Combat', t: 'Sous 4 PV, toutes tes cartes ont +1 Force.', d: 'Sous 4 PV, vos cartes ont +1 Force.', v: 2 },
+  { k: 'liens_renforces', n: 'Liens renforcés', cat: 'Liens', t: 'Les pouvoirs link sont doublés', d: 'Les effets chiffrés de vos liens sont doublés (Force, dégâts, orbes).', v: 4 },
+  { k: 'ermite', n: 'Ermite', cat: 'Liens', t: 'Chaque fois que tu ne fais pas de lien, tu gagnes 1 PV.', d: 'Chaque combat où votre carte ne fait pas de lien : +1 PV.', v: 5 },
+  { k: 'epuration', n: 'Épuration', cat: 'Deck', t: 'Retire une carte de ton deck.', d: 'Choisissez une carte : elle quitte votre deck pour le reste du match.', v: 3 },
+  { k: 'disette', n: 'Disette', cat: 'Deck', t: 'Ton adversaire pioche une carte de moins.', d: 'Votre adversaire commence chaque manche avec 3 cartes en main au lieu de 4.', v: 4 },
+  { k: 'second', n: 'Second', cat: 'Déroulement', t: 'Vous êtes tout le temps deuxième', d: 'Vous misez toujours après avoir vu la mise adverse.', v: 7 },
+  { k: 'prolongation', n: 'Prolongation', cat: 'Déroulement', t: 'La manche se joue en un tour de plus.', d: 'Les manches suivantes durent 6 tours au lieu de 5.', v: 2 },
+];

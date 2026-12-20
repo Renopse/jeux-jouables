@@ -28,10 +28,13 @@
     for (const i of [0, 1]) if (lk[i] && lc[i] === 'yor' && s.prev[i] === 'lose' && pa[o(i)]) { pa[o(i)] = false; notes.push(`Lien Yoruba : pouvoir de ${nm(o(i))} annulé`); }
     const P = (i, k) => pa[i] && c[i].pw === k;
     const L = (i, k) => lk[i] && lc[i] === k;
+    const bp = s.bp || [[], []];
+    const B = (i, k) => bp[i].includes(k);
+    const lm = [B(0, 'liens_renforces') ? 2 : 1, B(1, 'liens_renforces') ? 2 : 1];
 
     const E = [s.n[0], s.n[1]];
     for (const i of [0, 1]) {
-      if (L(i, 'bonus1')) { E[i]++; notes.push(`Lien Celte : +1 orbe pour ${nm(i)}`); }
+      if (L(i, 'bonus1')) { E[i] += lm[i]; notes.push(`Lien Celte : +${lm[i]} orbe pour ${nm(i)}`); }
       if (P(i, 'morrigan') && s.n[i] === 2) { E[i] += 2; notes.push('Morrigan : +2 orbes'); }
     }
     for (const i of [0, 1]) if (P(i, 'kitsune') && E[o(i)] > 0) { E[o(i)]--; E[i]++; notes.push('Kitsune vole 1 orbe de la mise adverse'); }
@@ -47,11 +50,13 @@
       if (P(i, 'ogun') && s.hp[i] < 5) mod[i] += 3;
       if (P(i, 'shango')) mod[i] += 2 * s.linksTot[i];
       if (s.eshu[i]) mod[i] += 3;
-      if (L(i, 'f1')) mod[i] += 1;
+      if (L(i, 'f1')) mod[i] += lm[i];
       if (P(i, 'mamaquilla') && s.role[i] === 'att') mod[i] += 6;
       if (P(i, 'anubis') && s.role[i] === 'att') mod[j] -= 6;
       if (P(i, 'inti') && s.role[i] === 'att') mod[j] -= 1;
-      if (L(i, 'nord') && s.prev[i] === 'lose') mod[j] -= 5;
+      if (L(i, 'nord') && s.prev[i] === 'lose') mod[j] -= 5 * lm[i];
+      if (s.firstAtt && s.firstAtt[i] && B(i, 'premiere_frappe')) { mod[i] += 5; notes.push(`Première frappe : +5 Force pour ${nm(i)}`); }
+      if (B(i, 'dernier_souffle') && s.hp[i] < 4) { mod[i] += 1; notes.push(`Dernier souffle : +1 Force pour ${nm(i)}`); }
       if (P(i, 'seth') && s.n[j]) { mod[i] -= s.n[j]; notes.push(`Seth : −${s.n[j]} Force (orbes adverses)`); }
       if (P(i, 'veles') && s.prev[i] === 'lose') { mod[i] += bf[j]; notes.push(`Veles : +${bf[j]} Force (Force de ${nm(j)})`); }
     }
@@ -60,18 +65,19 @@
       if (shield && mod[i]) notes.push(`${nm(i)} : bouclier, Force non modifiée`);
       return Math.max(0, bf[i] * E[i] + (shield ? 0 : mod[i]));
     });
-    const w = F[0] > F[1] ? 0 : F[1] > F[0] ? 1 : -1;
+    let w = F[0] > F[1] ? 0 : F[1] > F[0] ? 1 : -1;
+    if (w < 0) for (const i of [0, 1]) if (B(i, 'departage') && !B(o(i), 'departage')) { w = i; notes.push(`Départage : ${nm(i)} gagne l’égalité`); }
     const hp = [0, 0], orb = [0, 0], pw = [0, 0], D = [0, 0];
     const fx = { fenrir: false, obatala: false, eshu: [0, 0] };
     if (w >= 0) {
       const l = o(w);
       let d = bd[w] + 2 * s.p[w];
-      if (L(w, 'd1')) d++;
+      if (L(w, 'd1')) d += lm[w];
       if (P(w, 'zeus') && F[w] >= 14) { d += 2; notes.push('Zeus : +2 dégâts'); }
       if (P(w, 'nuwa') && s.n[w] === s.n[l]) { d += 2; notes.push('Nuwa : +2 dégâts'); }
       if (P(w, 'dagda') && s.n[w] > 0 && s.n[w] % 2 === 0) { d += 2; notes.push('Dagda : +2 dégâts'); }
       if (P(l, 'minus1')) d--;
-      if (L(l, 'm1')) d--;
+      if (L(l, 'm1')) d -= lm[l];
       if (P(w, 'seth')) d -= s.n[l];
       d = Math.max(0, d); D[w] = d; hp[l] -= d;
       if (P(l, 'thor')) { hp[w] -= 2; notes.push('Thor perd mais inflige 2 dégâts'); }
@@ -84,8 +90,10 @@
       if (P(w, 'isis')) { hp[w] += 3; notes.push('Isis : +3 PV'); }
       if (P(w, 'izanami')) { hp[w] += 1; hp[l] -= 1; notes.push('Izanami : +1 PV, −1 PV adverse'); }
       if (P(w, 'obatala')) { fx.obatala = true; notes.push('Obatala : 3 dégâts pour tous au prochain tour'); }
-      if (L(w, 'orb2')) { orb[w] += 2; notes.push('Lien Inca : +2 orbes'); }
-      if (L(w, 'pw')) { pw[w] += 1; orb[w] -= 1; notes.push('Lien Japonais : 1 orbe échangé contre 1 orbe de puissance'); }
+      if (L(w, 'orb2')) { orb[w] += 2 * lm[w]; notes.push(`Lien Inca : +${2 * lm[w]} orbes`); }
+      if (L(w, 'pw')) { pw[w] += lm[w]; orb[w] -= lm[w]; notes.push(`Lien Japonais : ${lm[w]} orbe(s) échangé(s) contre autant d’orbes de puissance`); }
+      if (B(w, 'interets')) { orb[w] += 1; notes.push(`Intérêts : +1 orbe pour ${nm(w)}`); }
+      if (B(l, 'riposte') && s.role[l] === 'def') { hp[w] -= 1; notes.push(`Riposte : ${nm(w)} subit 1 dégât`); }
     }
     for (const i of [0, 1]) {
       const j = o(i);
@@ -93,6 +101,8 @@
       if (P(i, 'taranis')) { hp[i] += 1; notes.push('Taranis : +1 PV'); }
       if (P(i, 'susanoo') && F[j] >= 20) { orb[i] += 1; orb[j] -= 1; notes.push('Susanoo vole 1 orbe'); }
       if (c[i].clan === 4 && !s.link[i]) { hp[i] -= 1; notes.push(`${nm(i)} sans lien : −1 PV`); }
+      if (B(i, 'ermite') && !s.link[i]) { hp[i] += 1; notes.push(`Ermite : +1 PV pour ${nm(i)}`); }
+      if (B(i, 'econome') && s.n[i] === 0) { pw[i] += 1; notes.push(`Économe : +1 orbe de puissance pour ${nm(i)}`); }
     }
     return { F, D, E, w, hp, orb, pw, fx, pa, lk, notes };
   }
@@ -113,7 +123,8 @@
       n: bets.map(x => x[0]), p: bets.map(x => x[1]),
       prev: G.P.map(p => p.prev), hp: G.P.map(p => p.hp),
       link: links, linksTot: G.P.map((p, i) => p.links + (links[i] ? 1 : 0)),
-      eshu: G.P.map(p => p.eshu), obatala: G.obatala
+      eshu: G.P.map(p => p.eshu), obatala: G.obatala,
+      bp: G.P.map(p => p.bonus || []), firstAtt: G.P.map((p, i) => i === att && !p.attacked)
     };
   }
   function value(G, me, r, bets) {

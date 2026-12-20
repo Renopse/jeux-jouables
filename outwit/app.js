@@ -20,11 +20,12 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.r
 const SYMN = { o: 'orange', v: 'violet', j: 'jaune' };
 
 let G = null;
-let cfg = { mode: 'ai', n0: 'Vous', n1: 'Joueur 2', first: '0', clans: 'draft' };
+let cfg = { mode: 'ai', n0: 'Vous', n1: 'Joueur 2', first: '0', clans: 'draft', match: 'match' };
 const ui = { sel: null, n: 0, q: 0, modal: null, comment: '', pseudo: '', type: 'Règle ou équilibrage', aiTimer: null, fbMsg: '' };
 
 // ---------- sauvegarde ----------
 function save() {
+  if (!G) return; // le menu ne doit pas effacer la partie sauvegardée (bouton « Reprendre »)
   try { localStorage.setItem('outwit-save', JSON.stringify({ G, cfg, comment: ui.comment, pseudo: ui.pseudo })); } catch (e) { }
 }
 function loadSaved() {
@@ -42,9 +43,11 @@ function newGame() {
   const first = cfg.first === 'r' ? (Math.random() * 2 | 0) : +cfg.first;
   G = {
     mode, names, first, phase: 'draft', viewer: 0, pass: null,
-    P: [0, 1].map(() => ({ clans: [], deck: [], hand: [], orbs: 10, pw: 2, hp: 10, prev: null, links: 0, eshu: 0 })),
+    P: [0, 1].map(() => ({ clans: [], deck: [], hand: [], orbs: 10, pw: 2, hp: 10, prev: null, links: 0, eshu: 0, bonus: [], removed: [], attacked: false })),
     row: [], round: 1, maxRound: 5, att: first, cur: null, fenrir: false, obatala: false, log: [], winner: null,
-    draft: null, started: new Date().toLocaleString('fr-FR')
+    draft: null, started: new Date().toLocaleString('fr-FR'),
+    // Match en 3 manches : 2 manches gagnantes, pouvoirs bonus draftés entre les manches
+    match: (cfg.match || 'match') === 'match' ? { need: 2, maxN: 5, n: 1, wins: [0, 0], results: [], taken: [], offer: null, last: null } : null
   };
   const pool = shuffle([...Array(10).keys()]);
   if (cfg.clans === 'random') {
@@ -72,19 +75,39 @@ function aiDraft() {
   const best = d.pool.slice().sort((a, b) => score(b) - score(a))[0];
   draftPick(best);
 }
+const hasB = (i, k) => (G.P[i].bonus || []).includes(k);
+const anyB = k => hasB(0, k) || hasB(1, k);
 function startMatch() {
-  for (const p of G.P) {
-    p.deck = shuffle(window.CARDS.filter(c => p.clans.includes(c.clan)).map(c => c.id));
-    p.hand = p.deck.splice(0, 4);
-  }
-  G.phase = 'play';
   G.P.forEach((p, i) => log(`${nameOf(i)} joue ${p.clans.map(ci => window.CLANS[ci].n).join(' + ')}`));
+  startManche();
+}
+// Remet les compteurs à zéro pour une manche (et applique les pouvoirs bonus de début de manche)
+function startManche() {
+  const M = G.match;
+  G.P.forEach((p, i) => {
+    p.deck = shuffle(window.CARDS.filter(c => p.clans.includes(c.clan) && !(p.removed || []).includes(c.id)).map(c => c.id));
+    p.hand = p.deck.splice(0, hasB(o(i), 'disette') ? 3 : 4);
+    p.hp = hasB(i, 'reserve') ? 12 : 10;
+    p.orbs = 10 + (hasB(i, 'deux_orbes') ? 2 : 0) + (anyB('abondance') ? 4 : 0);
+    p.pw = 2 + (hasB(i, 'orbe_rouge') ? 1 : 0);
+    p.prev = null; p.links = 0; p.eshu = 0; p.attacked = false;
+  });
+  G.row = []; G.round = 1; G.fenrir = false; G.obatala = false; G.sent = false; G.winner = null;
+  G.maxRound = anyB('prolongation') ? 6 : 5;
+  G.att = M && M.n % 2 === 0 ? o(G.first) : G.first;
+  G.att0 = G.att;
+  G.phase = 'play';
+  if (M) {
+    log(`═ Manche ${M.n} · score ${M.wins[0]}–${M.wins[1]}`);
+    G.P.forEach((p, i) => p.bonus.length && log(`${nameOf(i)} : pouvoirs ${p.bonus.map(k => BON(k).n).join(', ')}`));
+  }
   newRound();
 }
+const BON = k => window.BONUS.find(b => b.k === k);
 function newRound() {
   G.cur = { sub: 'att', c: [null, null], side: null, link: [false, false], bet: [null, null], order: null, bi: 0, reveal: false, adjq: [], res: null };
   ui.sel = null;
-  log(`— Manche ${G.round}${G.round > G.maxRound ? ' (combat décisif)' : ''} : ${nameOf(G.att)} attaque`);
+  log(`— Tour ${G.round}${G.round > G.maxRound ? ' (combat décisif)' : ''} : ${nameOf(G.att)} attaque`);
   needPass(G.att);
 }
 function needPass(i) {
@@ -130,9 +153,15 @@ function enterBet() {
     enterAdjust();
     return;
   }
+  // qui doit révéler sa mise en premier : Odin (carte) et Second (pouvoir bonus) ; deux effets contraires s'annulent
   const odin = [0, 1].filter(i => C(c.c[i]).pw === 'odin' && G.P[i].prev === 'win');
-  if (odin.length === 1) { c.order = [o(odin[0]), odin[0]]; c.reveal = true; log(`Odin : ${nameOf(o(odin[0]))} doit révéler sa mise en premier`); }
-  else c.order = [G.att, o(G.att)];
+  const sec = [0, 1].filter(i => hasB(i, 'second'));
+  const firsts = new Set([...(odin.length === 1 ? [o(odin[0])] : []), ...(sec.length === 1 ? [o(sec[0])] : [])]);
+  if (firsts.size === 1) {
+    const f = [...firsts][0];
+    c.order = [f, o(f)]; c.reveal = true;
+    log(`${odin.length === 1 && o(odin[0]) === f ? 'Odin' : 'Second'} : ${nameOf(f)} doit révéler sa mise en premier`);
+  } else c.order = [G.att, o(G.att)];
   needPass(c.order[0]);
 }
 function placeBet(i, n, q) {
@@ -185,6 +214,7 @@ function doResolve() {
     if (p.orbs + r.orb[i] < 0) { const miss = -(p.orbs + r.orb[i]); r.orb[i] += miss; r.orb[j] -= miss; }
   }
   for (const i of [0, 1]) { G.P[i].orbs += r.orb[i]; G.P[i].pw += r.pw[i]; }
+  G.P[G.att].attacked = true;
   for (const i of [0, 1]) {
     const p = G.P[i];
     if (c.link[i]) p.links++;
@@ -216,10 +246,66 @@ function nextRound() {
   update();
 }
 function finish(w) {
-  G.phase = 'over'; G.winner = w; G.pass = null;
-  log(w < 0 ? 'Partie nulle.' : `${nameOf(w)} remporte la partie !`);
+  G.winner = w; G.pass = null;
+  const M = G.match;
+  if (!M) {
+    G.phase = 'over';
+    log(w < 0 ? 'Partie nulle.' : `${nameOf(w)} remporte la partie !`);
+    sendGame(); update(); return;
+  }
+  if (w >= 0) M.wins[w]++;
+  M.results.push({ n: M.n, w, hp: G.P.map(p => p.hp) });
+  M.last = w;
+  log(w < 0 ? `Manche ${M.n} nulle.` : `${nameOf(w)} remporte la manche ${M.n} (${M.wins[0]}–${M.wins[1]}).`);
   sendGame();
+  if (M.wins.some(x => x >= M.need) || M.n >= M.maxN) {
+    G.phase = 'over';
+    G.winner = M.wins[0] === M.wins[1] ? -1 : (M.wins[0] > M.wins[1] ? 0 : 1);
+    log(G.winner < 0 ? 'Match nul.' : `${nameOf(G.winner)} remporte le match !`);
+  } else G.phase = 'between';
   update();
+}
+// ---------- draft des pouvoirs bonus entre deux manches ----------
+function startPowers() {
+  const M = G.match, w = M.last;
+  const pool = shuffle(window.BONUS.map(b => b.k).filter(k => !M.taken.includes(k)));
+  // le perdant de la manche choisit en premier ; après une manche nulle, celui qui n'a pas commencé
+  const firstPick = w >= 0 ? o(w) : o(G.att0 ?? G.first);
+  M.offer = { cards: pool.slice(0, 3), order: [firstPick, o(firstPick)], step: 0, purge: null };
+  G.phase = 'powers';
+  if (G.mode === 'hot') G.viewer = firstPick;
+  update();
+}
+function powerPick(k) {
+  const M = G.match, of = M.offer, who = of.order[of.step];
+  G.P[who].bonus.push(k); M.taken.push(k);
+  of.cards = of.cards.filter(x => x !== k);
+  log(`${nameOf(who)} prend le pouvoir « ${BON(k).n} »`);
+  if (k === 'epuration') { of.purge = who; update(); return; }
+  powerNext();
+}
+function purgeCard(id) {
+  const M = G.match, who = M.offer.purge;
+  G.P[who].removed.push(id); M.offer.purge = null;
+  log(`${nameOf(who)} retire ${C(id).n} de son deck`);
+  powerNext();
+}
+function powerNext() {
+  const M = G.match, of = M.offer;
+  of.step++;
+  if (of.step >= 2 || !of.cards.length) { M.offer = null; M.n++; startManche(); update(); return; }
+  if (G.mode === 'hot') G.viewer = of.order[of.step];
+  update();
+}
+const cardScore = c => c.f * 2.6 + c.d + (c.pw ? 1.2 : 0);
+function aiPowers() {
+  const of = G.match.offer;
+  if (of.purge !== null) {
+    const mine = window.CARDS.filter(c => G.P[1].clans.includes(c.clan) && !G.P[1].removed.includes(c.id));
+    return purgeCard(mine.sort((a, b) => cardScore(a) - cardScore(b))[0].id);
+  }
+  const best = of.cards.slice().sort((a, b) => (BON(b).v + Math.random() * 2) - (BON(a).v + Math.random() * 2))[0];
+  powerPick(best);
 }
 
 // ---------- IA ----------
@@ -227,6 +313,7 @@ function aiAct() {
   ui.aiTimer = null;
   if (!G) return;
   if (G.phase === 'draft') { if (isAI(G.draft.order[G.draft.step])) aiDraft(); return; }
+  if (G.phase === 'powers') { if (powerActor() === 1 && isAI(1)) aiPowers(); return; }
   const a = actor();
   if (a === null || !isAI(a)) return;
   const c = G.cur;
@@ -234,7 +321,7 @@ function aiAct() {
     const ch = E.aiChooseCard(G, 1);
     playCard(1, ch.id, ch.side);
   } else if (c.sub === 'bet') {
-    const known = c.reveal && c.bi === 1 ? c.bet[0] : null;
+    const known = c.reveal && c.bi === 1 ? c.bet[c.order[0]] : null;
     const b = E.aiBet(G, 1, known);
     placeBet(1, b[0], b[1]);
   } else if (c.sub === 'adjust') {
@@ -243,7 +330,7 @@ function aiAct() {
 }
 function schedule() {
   if (ui.aiTimer || !G || G.mode !== 'ai') return;
-  const draftAI = G.phase === 'draft' && isAI(G.draft.order[G.draft.step]);
+  const draftAI = (G.phase === 'draft' && isAI(G.draft.order[G.draft.step])) || (G.phase === 'powers' && isAI(powerActor()));
   const a = actor();
   if (draftAI || (a !== null && isAI(a))) ui.aiTimer = setTimeout(aiAct, 750);
 }
@@ -259,10 +346,35 @@ const hearts = hp => `<span class="hp" aria-label="${hp} PV"><b>${Math.max(0, hp
 const orbs = (n, q) => `<span class="orbs"><span class="orb"></span>${n}<span class="orb pw"></span>${q}</span>`;
 const clanChips = cl => cl.map(ci => `<span class="chip" style="--c:${window.CLANS[ci].col}">${window.CLANS[ci].n}</span>`).join('');
 
+function powerActor() { const of = G.match && G.match.offer; return of ? (of.purge !== null ? of.purge : of.order[of.step]) : null; }
 function render() {
   if (!G) return renderMenu();
   if (G.phase === 'draft') return renderDraft();
+  if (G.phase === 'powers') return renderPowers();
   renderBoard();
+}
+const bonusChips = i => (G.P[i].bonus || []).map(k => `<span class="chip bonus" title="${esc(BON(k).d)}">${esc(BON(k).n)}</span>`).join('');
+function bonusCard(k, act) {
+  const b = BON(k);
+  return `<article class="bcard"><span class="cat">${esc(b.cat)}</span><h3>${esc(b.n)}</h3><p class="bt">${esc(b.t)}</p><p class="muted small">${esc(b.d)}</p>${act ? `<button class="btn gold" data-act="bonus" data-k="${k}">Prendre</button>` : ''}</article>`;
+}
+function renderPowers() {
+  const M = G.match, of = M.offer, who = powerActor();
+  const mine = G.mode === 'hot' || who === 0;
+  const head = `<p class="score">Score ${esc(nameOf(0))} <b>${M.wins[0]}</b> – <b>${M.wins[1]}</b> ${esc(nameOf(1))} · manche ${M.n + 1} à venir</p>
+    <div class="picked">${[0, 1].map(i => `<div><b>${esc(nameOf(i))}</b> ${bonusChips(i) || '<span class="muted">aucun pouvoir</span>'}</div>`).join('')}</div>`;
+  if (of.purge !== null) {
+    const p = G.P[who];
+    const cards = window.CARDS.filter(c => p.clans.includes(c.clan) && !p.removed.includes(c.id));
+    app.innerHTML = `<section class="draft"><h2>Épuration</h2>${head}
+      <p class="lead"><b>${esc(nameOf(who))}</b> retire une carte de son deck pour le reste du match${mine ? ' : touchez la carte à retirer.' : '…'}</p>
+      <div class="row5 purge">${cards.map(c => cardHTML(c.id, 'thumb', mine ? 'data-act="purge"' : 'data-act="zoom"')).join('')}</div></section>`;
+    return;
+  }
+  app.innerHTML = `<section class="draft"><h2>Draft des pouvoirs</h2>${head}
+    <p class="lead"><b>${esc(nameOf(who))}</b> ${of.step === 0 ? (M.last >= 0 ? 'a perdu la manche et choisit en premier' : 'choisit en premier') : 'choisit parmi les pouvoirs restants'}${mine ? '' : '…'}</p>
+    <div class="bonuses">${of.cards.map(k => bonusCard(k, mine)).join('')}</div>
+    <p class="muted small">Le pouvoir qui reste est défaussé. Les pouvoirs restent acquis jusqu’à la fin du match.</p></section>`;
 }
 
 function renderMenu() {
@@ -275,7 +387,7 @@ function renderMenu() {
       <div class="fanbox">${fan}</div>
       <div class="intro">
         <h1>Outwit<small>Battle of the Gods</small></h1>
-        <p>Deux clans divins, cinq manches, des mises secrètes d’orbes. Posez vos dieux côte à côte pour former des liens, misez plus malin que l’adversaire et réduisez ses PV à zéro.</p>
+        <p>Deux clans divins, des mises secrètes d’orbes, un match en 3 manches. Posez vos dieux côte à côte pour former des liens, misez plus malin que l’adversaire et réduisez ses PV à zéro. Entre les manches, draftez des pouvoirs bonus.</p>
         <form id="setup" class="setup">
           <fieldset><legend>Mode</legend>
             <label class="opt"><input type="radio" name="mode" value="ai" ${cfg.mode === 'ai' ? 'checked' : ''}> Contre l’IA</label>
@@ -285,6 +397,10 @@ function renderMenu() {
             <label>Joueur 1<input id="n0" value="${esc(cfg.n0)}" maxlength="18"></label>
             <label class="${cfg.mode === 'ai' ? 'dim' : ''}">Joueur 2<input id="n1" value="${esc(cfg.n1)}" maxlength="18" ${cfg.mode === 'ai' ? 'disabled' : ''}></label>
           </div>
+          <fieldset><legend>Format</legend>
+            <label class="opt"><input type="radio" name="match" value="match" ${cfg.match !== 'single' ? 'checked' : ''}> Match en 3 manches (pouvoirs bonus)</label>
+            <label class="opt"><input type="radio" name="match" value="single" ${cfg.match === 'single' ? 'checked' : ''}> Partie simple</label>
+          </fieldset>
           <fieldset><legend>Clans</legend>
             <label class="opt"><input type="radio" name="clans" value="draft" ${cfg.clans === 'draft' ? 'checked' : ''}> Draft (4 clans tirés)</label>
             <label class="opt"><input type="radio" name="clans" value="random" ${cfg.clans === 'random' ? 'checked' : ''}> Au hasard (1re partie)</label>
@@ -348,7 +464,7 @@ function renderBoard() {
       const chips = r ? `<div class="res"><span class="f">${r.F[i]}</span>${win ? `<span class="d">−${r.D[i]}</span>` : ''}<span class="b">${fmtBetShort(r.bet[i])}</span></div>` : '';
       return `<div class="cell ${win ? 'win' : ''} ${lose ? 'lose' : ''} ${col.link[i] ? 'linked' : ''}">${cardHTML(id, 'onb', 'data-act="zoom"')}${chips}<span class="role">${col.att === i ? 'Attaque' : 'Défense'}${col.link[i] ? ' · lien' : ''}</span></div>`;
     };
-    return `<div class="col ${col.live ? 'live' : ''}"><span class="rn">M${col.round}</span>${cell(op)}${cell(me)}</div>`;
+    return `<div class="col ${col.live ? 'live' : ''}"><span class="rn">T${col.round}</span>${cell(op)}${cell(me)}</div>`;
   };
   const showSlots = sel && c.sub === 'att';
   const board = `<div class="board" id="board">
@@ -362,22 +478,23 @@ function renderBoard() {
   app.innerHTML = `
   <section class="game">
     <div class="pbar opp">
-      <div class="who"><b>${esc(nameOf(op))}</b>${clanChips(P[op].clans)}</div>
+      <div class="who"><b>${esc(nameOf(op))}</b>${clanChips(P[op].clans)}${bonusChips(op)}</div>
       <div class="stats">${hearts(P[op].hp)}${orbs(P[op].orbs, P[op].pw)}<span class="deck">${P[op].deck.length} en pioche</span></div>
       <div class="ohand">${opHand}</div>
     </div>
-    <div class="round"><span>Manche ${Math.min(G.round, 99)}${G.round > G.maxRound ? ' · décisive' : ` / ${G.maxRound}`}</span>${flags()}</div>
+    <div class="round">${G.match ? `<span class="mscore">Manche ${G.match.n} · ${G.match.wins[0]}–${G.match.wins[1]}</span>` : ''}<span>Tour ${Math.min(G.round, 99)}${G.round > G.maxRound ? ' · décisif' : ` / ${G.maxRound}`}</span>${flags()}</div>
     ${board}
     <div class="prompt">${promptHTML(me, myTurn)}</div>
     <div class="pbar me">
-      <div class="who"><b>${esc(nameOf(me))}</b>${clanChips(P[me].clans)}</div>
+      <div class="who"><b>${esc(nameOf(me))}</b>${clanChips(P[me].clans)}${bonusChips(me)}</div>
       <div class="stats">${hearts(P[me].hp)}${orbs(P[me].orbs, P[me].pw)}<span class="deck">${P[me].deck.length} en pioche</span></div>
     </div>
     <div class="hand">${myHand}</div>
     <details class="log"><summary>Journal de la partie</summary><ol>${G.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join('')}</ol></details>
   </section>
   ${G.pass !== null && G.phase === 'play' ? passHTML() : ''}
-  ${G.phase === 'over' ? overHTML() : ''}`;
+  ${G.phase === 'over' ? overHTML() : ''}
+  ${G.phase === 'between' ? betweenHTML() : ''}`;
   const b = $('#board');
   if (b && live) { b.scrollLeft = c.side === 'L' ? 0 : b.scrollWidth; }
   else if (b && showSlots) b.scrollLeft = b.scrollWidth;
@@ -391,7 +508,7 @@ function flags() {
   return f.map(t => `<span class="flag">${esc(t)}</span>`).join('');
 }
 function promptHTML(me, myTurn) {
-  if (G.phase === 'over') return '';
+  if (G.phase === 'over' || G.phase === 'between') return '';
   const c = G.cur, a = actor(), op = o(me);
   if (c.sub === 'result') {
     const r = c.res, w = r.w;
@@ -402,7 +519,7 @@ function promptHTML(me, myTurn) {
       <p class="big">${line}</p>
       <p class="muted">${esc(cards[0].n)} : ${fmtBet(r.bet[0])} → Force ${r.F[0]} · ${esc(cards[1].n)} : ${fmtBet(r.bet[1])} → Force ${r.F[1]}</p>
       ${r.notes.length ? `<ul class="notes">${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
-      <button class="btn gold" data-act="next">${end ? 'Voir le résultat' : 'Manche suivante'}</button>
+      <button class="btn gold" data-act="next">${end ? 'Voir le résultat' : 'Tour suivant'}</button>
     </div>`;
   }
   if (!myTurn) {
@@ -446,12 +563,22 @@ function passHTML() {
   const i = G.pass;
   return `<div class="overlay pass"><div class="panel"><h2>Au tour de ${esc(nameOf(i))}</h2><p>Passez l’appareil à ${esc(nameOf(i))}. L’autre joueur détourne les yeux : la main et la mise sont secrètes.</p><button class="btn gold" data-act="iam">Je suis ${esc(nameOf(i))}</button></div></div>`;
 }
-function overHTML() {
-  const w = G.winner;
-  const t = w < 0 ? 'Partie nulle' : (G.mode === 'ai' ? (w === 0 ? 'Victoire !' : 'Défaite…') : `${esc(nameOf(w))} gagne !`);
+function betweenHTML() {
+  const M = G.match, w = M.last;
+  const t = w < 0 ? `Manche ${M.n} nulle` : (G.mode === 'ai' && w === 0 ? `Vous remportez la manche ${M.n}` : `${esc(nameOf(w))} remporte la manche ${M.n}`);
   return `<div class="overlay"><div class="panel end">
     <h2>${t}</h2>
-    <p class="big">${esc(nameOf(0))} ${Math.max(0, G.P[0].hp)} PV · ${esc(nameOf(1))} ${Math.max(0, G.P[1].hp)} PV</p>
+    <p class="big">Score ${esc(nameOf(0))} ${M.wins[0]} – ${M.wins[1]} ${esc(nameOf(1))}</p>
+    <p class="muted">PV en fin de manche : ${esc(nameOf(0))} ${Math.max(0, G.P[0].hp)} · ${esc(nameOf(1))} ${Math.max(0, G.P[1].hp)}. Premier à 2 manches gagnées.</p>
+    <div class="btns center"><button class="btn gold" data-act="powers">Draft des pouvoirs</button></div>
+  </div></div>`;
+}
+function overHTML() {
+  const w = G.winner, M = G.match;
+  const t = w < 0 ? (M ? 'Match nul' : 'Partie nulle') : (G.mode === 'ai' ? (w === 0 ? 'Victoire !' : 'Défaite…') : `${esc(nameOf(w))} gagne${M ? ' le match' : ''} !`);
+  return `<div class="overlay"><div class="panel end">
+    <h2>${t}</h2>
+    <p class="big">${M ? `Manches ${esc(nameOf(0))} ${M.wins[0]} – ${M.wins[1]} ${esc(nameOf(1))}` : `${esc(nameOf(0))} ${Math.max(0, G.P[0].hp)} PV · ${esc(nameOf(1))} ${Math.max(0, G.P[1].hp)} PV`}</p>
     <div class="btns center"><button class="btn gold" data-act="again">Rejouer</button><button class="btn" data-act="menu">Menu</button></div>
     <p class="small muted">${STANDALONE ? 'La partie a été enregistrée dans la feuille « Parties – Jeux jouables ».' : `<a href="${esc(gamesURL())}" target="_blank" rel="noopener">Enregistrer cette partie</a> dans la feuille « Parties – Jeux jouables ».`}</p>
     <details class="fbend"><summary>Donner mon avis</summary>${fbFields('fbend')}</details>
@@ -465,10 +592,11 @@ function partieText() {
   if (G && G.P[0].clans.length) {
     L.push(`Mode : ${G.mode === 'ai' ? 'contre l’IA' : '2 joueurs même écran'} · début ${G.started}`);
     G.P.forEach((p, i) => L.push(`${nameOf(i)} : ${p.clans.map(ci => window.CLANS[ci].n).join(' + ')} · ${Math.max(0, p.hp)} PV · ${p.orbs} orbes`));
-    L.push(G.phase === 'over' ? `Résultat : ${G.winner < 0 ? 'nul' : nameOf(G.winner) + ' gagne'}` : `En cours : manche ${G.round}`);
+    if (G.match) L.push(`Match : manche ${G.match.n}, score ${G.match.wins[0]}–${G.match.wins[1]} · pouvoirs : ${G.P.map((p, i) => nameOf(i) + ' ' + (p.bonus.map(k => BON(k).n).join(', ') || 'aucun')).join(' / ')}`);
+    L.push(G.phase === 'over' ? `Résultat : ${G.winner < 0 ? 'nul' : nameOf(G.winner) + ' gagne'}` : `En cours : tour ${G.round}`);
     G.row.slice().sort((a, b) => a.round - b.round).forEach(col => {
       const r = col.res;
-      L.push(`M${col.round} ${C(col.c[0]).n} ${fmtBetShort(r.bet[0])}→${r.F[0]} vs ${C(col.c[1]).n} ${fmtBetShort(r.bet[1])}→${r.F[1]} : ${r.w < 0 ? 'égalité' : nameOf(r.w) + ' −' + r.D[r.w]}`);
+      L.push(`T${col.round} ${C(col.c[0]).n} ${fmtBetShort(r.bet[0])}→${r.F[0]} vs ${C(col.c[1]).n} ${fmtBetShort(r.bet[1])}→${r.F[1]} : ${r.w < 0 ? 'égalité' : nameOf(r.w) + ' −' + r.D[r.w]}`);
     });
   }
   let t = L.join('\n');
@@ -478,8 +606,9 @@ function partieText() {
 // Partie complète en JSON pour la feuille « Parties – Jeux jouables » (sert à améliorer l'IA)
 function gameJSON() {
   return JSON.stringify({
-    v: window.OUTWIT_VERSION, mode: G.mode, started: G.started, first: G.first, winner: G.winner,
-    players: G.P.map((p, i) => ({ n: nameOf(i), ai: isAI(i), clans: p.clans.map(ci => window.CLANS[ci].k), hp: p.hp, orbs: p.orbs, pw: p.pw })),
+    v: window.OUTWIT_VERSION, mode: G.mode, started: G.started, first: G.att0 ?? G.first, winner: G.match ? G.match.last : G.winner,
+    match: G.match ? { manche: G.match.n, wins: G.match.wins } : null,
+    players: G.P.map((p, i) => ({ n: nameOf(i), ai: isAI(i), clans: p.clans.map(ci => window.CLANS[ci].k), hp: p.hp, orbs: p.orbs, pw: p.pw, bonus: p.bonus, removed: p.removed })),
     rounds: G.row.slice().sort((a, b) => a.round - b.round).map(col => ({ r: col.round, att: col.att, c: col.c, link: col.link, bet: col.res.bet, F: col.res.F, D: col.res.D, w: col.res.w }))
   });
 }
@@ -546,27 +675,39 @@ function modalHTML() {
   return `<div class="overlay modal" data-act="close"><div class="panel ${m.t}" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button>${body}</div></div>`;
 }
 function rulesHTML() {
+  const cats = [...new Set(window.BONUS.map(b => b.cat))];
   return `<h2>Règles</h2>
-  <p><b>Objectif :</b> réduire l’adversaire à 0 PV, ou avoir le plus de PV après 5 manches (en cas d’égalité, combats décisifs jusqu’à un vainqueur).</p>
+  <p><b>Objectif d’une manche :</b> réduire l’adversaire à 0 PV, ou avoir le plus de PV après 5 tours (en cas d’égalité, tours décisifs jusqu’à un vainqueur).</p>
   <p><b>Mise en place :</b> chaque joueur joue 2 clans mélangés (10 cartes), pioche 4 cartes, reçoit 10 PV, 10 orbes et 2 orbes de puissance. Draft : le joueur 1 choisit un clan, le joueur 2 en choisit deux, le joueur 1 prend le dernier.</p>
-  <h3>Une manche</h3>
+  <h3>Un tour</h3>
   <ol>
     <li><b>Jeu :</b> l’attaquant pose une carte, à gauche ou à droite de la ligne. Le défenseur répond en face.</li>
     <li><b>Pari divin :</b> chacun mise en secret des orbes, puis révélation. Force finale = Force de la carte × orbes misés, modifiée par pouvoirs et liens. Un orbe de puissance n’ajoute pas de Force mais +2 dégâts en cas de victoire.</li>
     <li><b>Résolution :</b> pouvoirs, puis liens. La plus haute Force inflige ses dégâts. Égalité : aucun dégât. Les orbes misés sont perdus.</li>
-    <li><b>Fin de manche :</b> chacun pioche une carte, l’attaquant change.</li>
+    <li><b>Fin du tour :</b> chacun pioche une carte, l’attaquant change.</li>
   </ol>
   <h3>Les liens</h3>
-  <p>Chaque carte porte deux demi-symboles (orange arrondi, violet triangle, jaune chevron). Quand une carte touche sa voisine par un demi-symbole identique, l’effet de lien de son clan s’active.</p>
-  <h3>Choix d’interprétation de cette version</h3>
+  <p>Chaque carte porte deux demi-symboles (orange arrondi, violet triangle, jaune chevron). Seul compte le lien fait par la carte jouée : si le demi-symbole du côté où elle est posée est identique à celui de la carte voisine de son joueur, l’effet de lien de son clan s’active. Le défenseur peut aussi lier.</p>
+  <h3>Match en 3 manches</h3>
+  <ul>
+    <li>Le premier joueur à remporter 2 manches gagne le match. Les clans restent les mêmes pendant tout le match.</li>
+    <li>Chaque manche repart de zéro : PV, orbes, deck mélangé et main de 4 cartes. Le joueur qui attaque en premier alterne d’une manche à l’autre.</li>
+    <li><b>Draft des pouvoirs :</b> entre deux manches, 3 pouvoirs bonus sont révélés. Le perdant de la manche en choisit un, puis le gagnant en choisit un parmi les deux restants. Le dernier est défaussé.</li>
+    <li>Les pouvoirs s’accumulent jusqu’à la fin du match. Chaque pouvoir n’apparaît qu’une fois par match.</li>
+  </ul>
+  <h3>Pouvoirs bonus</h3>
+  ${cats.map(cat => `<p class="small"><b>${esc(cat)} :</b> ${window.BONUS.filter(b => b.cat === cat).map(b => `<b>${esc(b.n)}</b> (${esc(b.d)})`).join(' · ')}</p>`).join('')}
+  <h3>Précisions de cette version</h3>
   <ul class="small">
-    <li>Données des cartes : tableur « Liste des cartes Outwit » (plus récent que les images en cas d’écart).</li>
-    <li>Lien : on compare les demi-symboles qui se touchent, du côté où la carte est posée, dans la ligne de son propre joueur.</li>
-    <li>Thor / Freyja battus : l’adversaire subit quand même 2 / 1 dégât(s). Veles : 1 dégât à l’adversaire.</li>
+    <li>Données des cartes : tableur « Liste des cartes Outwit » (il fait foi sur les images).</li>
+    <li>Thor / Freyja battus : l’adversaire subit quand même 2 / 1 dégât(s).</li>
+    <li>Veles : si vous avez perdu le combat précédent, + Force égale à la Force de la carte adverse.</li>
+    <li>Seth : −1 Force et −1 dégât pour Seth par orbe misé par l’adversaire.</li>
     <li>Mésopotamiens « Si pas de lien : −1 PV » : c’est le propriétaire de la carte qui perd 1 PV.</li>
     <li>Orbes « gratuits » (lien Celte, Morrigan) : comptent dans la Force mais ne sortent pas de la réserve.</li>
-    <li>Bouclier : ignore tous les bonus et malus de Force (pas le nombre d’orbes).</li>
-    <li>Les PV ne dépassent pas 10. Fenrir : mise forcée de 2 orbes, sans orbe de puissance.</li>
+    <li>Bouclier : la Force du porteur ne peut pas être modifiée (le nombre d’orbes compte toujours).</li>
+    <li>Les PV ne sont pas plafonnés. Fenrir : mise forcée de 2 orbes, sans orbe de puissance.</li>
+    <li>Second et Odin : si les deux obligent des joueurs différents à révéler en premier, ils s’annulent.</li>
   </ul>`;
 }
 
@@ -598,6 +739,13 @@ document.addEventListener('click', e => {
   if (!G) return;
   const me = G.mode === 'hot' ? G.viewer : 0;
   if (act === 'pick') { draftPick(+t.dataset.ci); return; }
+  if (G.phase === 'powers') {
+    if (G.mode === 'ai' && powerActor() !== 0) return;
+    if (act === 'bonus') { powerPick(t.dataset.k); return; }
+    if (act === 'purge') { const id = t.closest('.card')?.dataset.id || t.dataset.id; if (id) purgeCard(id); return; }
+    return;
+  }
+  if (act === 'powers' && G.phase === 'between') { startPowers(); return; }
   if (act === 'iam') { G.viewer = G.pass; G.pass = null; ui.sel = null; update(); return; }
   if (actor() !== me && act !== 'next') return;
   if (act === 'sel') {
@@ -625,7 +773,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const f = e.target.form;
   if (!f || f.id !== 'setup') return;
-  cfg.mode = f.mode.value; cfg.clans = f.clans.value; cfg.first = f.first.value;
+  cfg.mode = f.mode.value; cfg.clans = f.clans.value; cfg.first = f.first.value; cfg.match = f.match.value;
   cfg.n0 = $('#n0').value; cfg.n1 = $('#n1').value;
   render();
 });
@@ -633,7 +781,7 @@ document.addEventListener('submit', e => {
   if (e.target.id !== 'setup') return;
   e.preventDefault();
   const f = e.target;
-  cfg = { mode: f.mode.value, clans: f.clans.value, first: f.first.value, n0: $('#n0').value, n1: $('#n1').value };
+  cfg = { mode: f.mode.value, clans: f.clans.value, first: f.first.value, match: f.match.value, n0: $('#n0').value, n1: $('#n1').value };
   newGame();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.modal) { ui.modal = null; renderModal(); } });
