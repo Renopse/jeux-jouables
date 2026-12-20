@@ -4,7 +4,7 @@ Jeu de Yoël Sayada, Enguerran Meurisse, Renaud et Pierrick Libralesso (2 à 5 j
 
 ## Où c'est
 - Page publique : https://renopse.github.io/jeux-jouables/miaou/ (`miaou/index.html`, GitHub Pages depuis `main`).
-- Artefact Claude du jeu : voir README (mêmes fichiers, publiés avec publish_files). Dans l'artefact, les envois vers Google Forms sont bloqués : liens pré-remplis à la place.
+- Artefact Claude du jeu : slug `d2abc5d2-4279-4ec8-a466-fef8bcb19abf` (mêmes fichiers, publiés avec publish_files). Dans l'artefact, les envois vers Google Forms sont bloqués : liens pré-remplis à la place.
 - Questionnaire des points de règle : artefact `11860990-6f67-494b-aaf2-a8d23dfec622` (réponses dans sa base, collection `reponses`, lire avec db_list).
 - Version : constante `MIAOU_VERSION` dans `data.js` (v1.0).
 
