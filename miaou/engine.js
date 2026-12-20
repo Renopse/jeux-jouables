@@ -4,6 +4,7 @@ const W = typeof window !== 'undefined' ? window : globalThis;
 const shuffle = (a, rnd = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = (a, rnd = Math.random) => a[rnd() * a.length | 0];
 const OBJ = ['cote', 'hab', 'forme']; // objectifs sur lesquels on pose un jeton (la carte Animal est toujours active)
+const NEWOBJ = ['cote', 'hab'];          // objectifs gagnés en cours de partie (règle « progressifs »)
 
 // ---------- symétries des formes ----------
 function norm(cells) {
@@ -37,6 +38,7 @@ function newGame(players, opts = {}, rnd = Math.random) {
   const grid = tiles.map(b => ({ b, t: null }));
   const bag = shuffle(animals.flatMap(a => Array(S.tok).fill(a)), rnd);
   // objectifs : un de chaque type, tous différents entre joueurs pour Animal / À côté / Habitat (5 cartes de chaque)
+  const prog = O.objectifs === 'progressifs';
   const ani = shuffle(animals.slice(), rnd), cote = shuffle(animals.slice(), rnd), hab = shuffle(biomes.slice(), rnd);
   let formes = W.FORMES.filter(f => biomes.includes(f.b) && (O.formeSet === 0 || f.c.length === O.formeSet));
   formes = shuffle(formes, rnd);
@@ -47,15 +49,27 @@ function newGame(players, opts = {}, rnd = Math.random) {
     if (fi < 0) fi = 0;
     const f = formes.splice(fi, 1)[0]; usedShape.add(JSON.stringify(variants(f)[0]));
     const face = O.animalFace === 'hasard' ? (rnd() < .5 ? 'rouge' : 'verte') : O.animalFace;
-    return { name: p.name, ai: !!p.ai, red: true, face,
-      obj: { ani: ani[i % ani.length], cote: { p: cote[i % cote.length], a: null, red: false }, hab: { b: hab[i % hab.length], a: null, red: false }, forme: { id: f.id, a: null, red: false } } };
+    return { name: p.name, ai: !!p.ai, red: true, face, rew: { forme: false, pv5: false }, pending: 0,
+      obj: { ani: ani[i % ani.length], forme: { id: f.id, a: null, red: false },
+        cote: prog ? null : { p: cote[i % cote.length], a: null, red: false }, hab: prog ? null : { b: hab[i % hab.length], a: null, red: false } } };
   });
-  const G = { v: W.MIAOU_VERSION, n, rows: S.rows, cols: S.cols, grid, bag, river: [], discard: [], P, O,
+  // paysage caché : seules les 4 tuiles centrales sont visibles au départ
+  const vis = grid.map(() => !O.brouillard);
+  if (O.brouillard) { const r0 = (S.rows - 2) >> 1, c0 = (S.cols - 2) >> 1; for (const [dr, dc] of [[0, 0], [0, 1], [1, 0], [1, 1]]) vis[(r0 + dr) * S.cols + c0 + dc] = true; }
+  const G = { v: W.MIAOU_VERSION, n, rows: S.rows, cols: S.cols, grid, vis, bag, river: [], discard: [], P, O,
+    objDeck: prog ? { cote, hab } : null, objRiver: { cote: [], hab: [] }, pick: null,
     first: 0, cur: 0, turn: 1, last: false, over: false, passes: 0, log: [], moves: [], refreshedThisTurn: false, started: Date.now() };
+  refillObj(G);
   refill(G, rnd);
   return G;
 }
+function refillObj(G) {
+  if (!G.objDeck) return;
+  for (const k of NEWOBJ) while (G.objRiver[k].length < G.O.objRiver && G.objDeck[k].length) G.objRiver[k].push(G.objDeck[k].pop());
+}
 function refill(G, rnd = Math.random) {
+  // règle « 3 types » : on révèle jusqu'à avoir 3 animaux différents (les identiques s'empilent)
+  if (G.O.riviere === '3types') { while (new Set(G.river).size < 3 && G.bag.length) G.river.push(G.bag.pop()); return; }
   while (G.river.length < 4 && G.bag.length) G.river.push(G.bag.pop());
   // 4 identiques : on doit renouveler
   let guard = 0;
@@ -69,7 +83,7 @@ function renew(G, rnd = Math.random) {
   if (G.O.discard === 'bag') { G.bag.push(...old); shuffle(G.bag, rnd); } else G.discard.push(...old);
   while (G.river.length < 4 && G.bag.length) G.river.push(G.bag.pop());
 }
-const canRenew = G => !G.over && !G.refreshedThisTurn && G.river.length === 4 && Math.max(...countBy(G.river)) >= 3 && G.bag.length > 0;
+const canRenew = G => G.O.riviere !== '3types' && G.pick === null && !G.over && !G.refreshedThisTurn && G.river.length === 4 && Math.max(...countBy(G.river)) >= 3 && G.bag.length > 0;
 function countBy(arr) { const m = {}; arr.forEach(x => m[x] = (m[x] || 0) + 1); return Object.values(m); }
 function doRenew(G, rnd) { if (!canRenew(G)) return false; renew(G, rnd); G.refreshedThisTurn = true; G.log.push({ t: 'renew', p: G.cur, msg: `${G.P[G.cur].name} renouvelle la rivière.` }); refill(G, rnd); return true; }
 
@@ -79,10 +93,10 @@ const animalOfSrc = (G, p, src) => src === 'red' ? G.P[p].obj.ani : G.river[src]
 const boardFull = G => G.grid.every(c => c.t);
 function legalDst(G, p, a, isRed) {
   const out = [];
-  if (!G.last) G.grid.forEach((c, i) => { if (!c.t) out.push(i); });
+  if (!G.last) G.grid.forEach((c, i) => { if (!c.t && G.vis[i]) out.push(i); });
   if (!isRed || G.O.redOnObj) for (const k of OBJ) {
     const o = G.P[p].obj[k];
-    if (o.a) continue;
+    if (!o || o.a) continue;
     if (k === 'cote' && o.p === a) continue;
     out.push(k);
   }
@@ -91,6 +105,7 @@ function legalDst(G, p, a, isRed) {
 function legalMoves(G, p = G.cur) {
   const mv = [], seen = new Set();
   G.river.forEach((a, i) => { if (seen.has(a)) return; seen.add(a); for (const d of legalDst(G, p, a, false)) mv.push({ src: i, dst: d }); });
+  if (G.pick !== null) return mv;
   if (G.P[p].red) for (const d of legalDst(G, p, G.P[p].obj.ani, true)) mv.push({ src: 'red', dst: d });
   return mv;
 }
@@ -101,17 +116,44 @@ function play(G, mv, rnd = Math.random) {
   const tok = { a, red: isRed, p, turn: G.turn };
   if (typeof mv.dst === 'number') G.grid[mv.dst].t = tok;
   else { P.obj[mv.dst].a = a; P.obj[mv.dst].red = isRed; }
+  if (typeof mv.dst === 'number' && G.O.brouillard) for (const j of neighbors(G, mv.dst, 4)) G.vis[j] = true;
   G.moves.push({ p, a, red: isRed, dst: mv.dst, turn: G.turn });
   G.log.push({ t: 'move', p, a, red: isRed, dst: mv.dst });
   G.passes = 0;
   refill(G, rnd);
-  endTurn(G);
+  rewardsOrEnd(G);
   return true;
 }
 function pass(G) {
   G.log.push({ t: 'pass', p: G.cur, msg: `${G.P[G.cur].name} passe.` });
   G.passes++;
+  rewardsOrEnd(G);
+}
+// objectifs gagnés : forme réalisée, puis 5 PV atteints (vérifié à la fin de son propre tour)
+const pickable = (G, p) => G.objDeck ? NEWOBJ.filter(k => !G.P[p].obj[k] && G.objRiver[k].length) : [];
+function rewardsOrEnd(G) {
+  const p = G.cur, P = G.P[p];
+  if (G.objDeck) {
+    const s = score(G, p);
+    if (!P.rew.forme && s.forme.pts > 0) { P.rew.forme = true; P.pending++; G.log.push({ t: 'auto', msg: `${P.name} réalise sa forme : nouvel objectif.` }); }
+    if (!P.rew.pv5 && s.total >= 5) { P.rew.pv5 = true; P.pending++; G.log.push({ t: 'auto', msg: `${P.name} atteint 5 PV : nouvel objectif.` }); }
+    if (P.pending > 0 && pickable(G, p).length) { G.pick = p; return; }
+    P.pending = 0;
+  }
+  G.pick = null;
   endTurn(G);
+}
+function pickObj(G, k, i) {
+  const p = G.cur, P = G.P[p];
+  if (G.pick !== p || !pickable(G, p).includes(k) || !(i >= 0 && i < G.objRiver[k].length)) return false;
+  const card = G.objRiver[k].splice(i, 1)[0];
+  P.obj[k] = k === 'cote' ? { p: card, a: null, red: false } : { b: card, a: null, red: false };
+  G.log.push({ t: 'pick', p, k, card });
+  refillObj(G);
+  P.pending--;
+  if (P.pending > 0 && pickable(G, p).length) return true;
+  P.pending = 0; G.pick = null; endTurn(G);
+  return true;
 }
 function endTurn(G) {
   G.refreshedThisTurn = false;
@@ -123,7 +165,7 @@ function endTurn(G) {
   // aucun jeton nulle part : on passe automatiquement
 }
 function finish(G) { G.over = true; G.scores = G.P.map((_, i) => score(G, i)); const best = Math.max(...G.scores.map(s => s.total)); G.winners = G.scores.map((s, i) => s.total === best ? i : -1).filter(i => i >= 0); }
-const mustPass = G => !G.over && legalMoves(G).length === 0;
+const mustPass = G => !G.over && G.pick === null && legalMoves(G).length === 0;
 
 // ---------- décompte ----------
 const tokA = c => c.t ? c.t.a : null;
@@ -146,12 +188,15 @@ function scoreAnimal(G, p) {
   const bs = new Set(cells.map(([c]) => c.b));
   return { pts: W.PV.animal[Math.min(bs.size, 5)], n: bs.size, cells: cells.map(([, i]) => i), detail: `${bs.size} biome(s) différent(s)` };
 }
-function scoreHab(G, p, a = G.P[p].obj.hab.a) {
+const NONE = { pts: 0, n: 0, cells: [], detail: 'objectif pas encore gagné' };
+function scoreHab(G, p, a = G.P[p].obj.hab && G.P[p].obj.hab.a) {
+  if (!G.P[p].obj.hab) return NONE;
   const b = G.P[p].obj.hab.b; if (!a) return { pts: 0, n: 0, cells: [], detail: 'pas d’animal posé' };
   const cells = G.grid.map((c, i) => [c, i]).filter(([c]) => c.b === b && tokA(c) === a).map(([, i]) => i);
   return { pts: W.PV.habitat(cells.length), n: cells.length, cells, detail: `${cells.length} dans le biome` };
 }
-function scoreCote(G, p, a = G.P[p].obj.cote.a) {
+function scoreCote(G, p, a = G.P[p].obj.cote && G.P[p].obj.cote.a) {
+  if (!G.P[p].obj.cote) return NONE;
   const pr = G.P[p].obj.cote.p; if (!a) return { pts: 0, n: 0, cells: [], detail: 'pas d’animal posé' };
   const cells = [];
   G.grid.forEach((c, i) => { if (tokA(c) === a && neighbors(G, i, G.O.adj).some(j => tokA(G.grid[j]) === pr)) cells.push(i); });
@@ -200,14 +245,14 @@ function potential(G, p) {
     if (P.face === 'verte') v += 0.9 * left * Math.min(avail(P.obj.ani), 4);
     else {
       const bs = new Set(sa.cells.map(i => G.grid[i].b));
-      const missing = new Set(G.grid.filter(c => !c.t && !bs.has(c.b)).map(c => c.b)).size;
+      const missing = new Set(G.grid.filter((c, i) => !c.t && G.vis[i] && !bs.has(c.b)).map(c => c.b)).size;
       const nxt = Math.min(bs.size + 1, 5); v += 0.7 * left * (W.PV.animal[nxt] - W.PV.animal[bs.size]) * (missing ? 1 : 0) * Math.min(1, avail(P.obj.ani) / 2);
     }
   }
   // Habitat
   const habVal = a => {
     const s = scoreHab(G, p, a); let x = s.pts;
-    const free = G.grid.filter(c => !c.t && c.b === P.obj.hab.b).length;
+    const free = G.grid.filter((c, i) => !c.t && G.vis[i] && c.b === P.obj.hab.b).length;
     if (left > 0 && free && avail(a)) x += 0.6 * Math.min(free, 2) * (W.PV.habitat(s.n + 1) - s.pts) / 2;
     return x;
   };
@@ -215,7 +260,7 @@ function potential(G, p) {
   const coteVal = a => {
     const s = scoreCote(G, p, a); let x = s.pts;
     if (left > 0 && avail(a)) {
-      let spots = 0; G.grid.forEach((c, i) => { if (!c.t && neighbors(G, i, G.O.adj).some(j => tokA(G.grid[j]) === P.obj.cote.p)) spots++; });
+      let spots = 0; G.grid.forEach((c, i) => { if (!c.t && G.vis[i] && neighbors(G, i, G.O.adj).some(j => tokA(G.grid[j]) === P.obj.cote.p)) spots++; });
       x += 0.5 * Math.min(spots, 2) * (W.PV.cote(s.n + 1) - s.pts) / 2 + 0.3 * left;
     }
     return x;
@@ -239,6 +284,7 @@ function potential(G, p) {
   const fn = { hab: habVal, cote: coteVal, forme: formeVal };
   for (const k of OBJ) {
     const o = P.obj[k];
+    if (!o) continue;
     if (o.a) v += fn[k](o.a);
     else if (!G.over) {
       // objectif libre : meilleur animal possible, décoté (il faudra un tour pour le poser)
@@ -246,13 +292,27 @@ function potential(G, p) {
       v += best * (G.last ? 0.9 : 0.75);
     }
   }
+  // objectifs à gagner (règle progressive) : la forme réalisée et les 5 PV rapportent une carte
+  if (G.objDeck && !G.over) {
+    const tot = score(G, p).total;
+    if (!P.rew.forme) v += scoreForme(G, p).pts > 0 ? 4 : 0;
+    if (!P.rew.pv5) v += tot >= 5 ? 4 : 0.5 * Math.min(tot, 5);
+  }
   return v;
+}
+function aiPick(G) {
+  const p = G.cur; let best = null, bv = -1e9;
+  for (const k of pickable(G, p)) G.objRiver[k].forEach((card, i) => {
+    const H = light(G); H.P[p].obj[k] = k === 'cote' ? { p: card, a: null } : { b: card, a: null };
+    const v = potential(H, p) + Math.random() * 0.01; if (v > bv) { bv = v; best = { k, i }; }
+  });
+  return best;
 }
 function clone(G) { return JSON.parse(JSON.stringify(G)); }
 // copie légère pour l'IA : seuls la grille, la rivière et les objectifs changent
 function light(G) {
   return Object.assign({}, G, { grid: G.grid.map(c => ({ b: c.b, t: c.t })), river: G.river.slice(),
-    P: G.P.map(p => Object.assign({}, p, { obj: { ani: p.obj.ani, cote: Object.assign({}, p.obj.cote), hab: Object.assign({}, p.obj.hab), forme: Object.assign({}, p.obj.forme) } })) });
+    P: G.P.map(p => Object.assign({}, p, { obj: { ani: p.obj.ani, cote: p.obj.cote && Object.assign({}, p.obj.cote), hab: p.obj.hab && Object.assign({}, p.obj.hab), forme: Object.assign({}, p.obj.forme) } })) });
 }
 function aiChoose(G, rnd = Math.random) {
   const p = G.cur, moves = legalMoves(G, p);
@@ -282,5 +342,5 @@ function aiWantsRenew(G) {
   return potential(H, p) - base < 0.5;
 }
 
-W.ENGINE = { light, newGame, legalMoves, legalDst, play, pass, mustPass, score, doRenew, canRenew, aiChoose, aiWantsRenew, neighbors, variants, formeById, formePV, animalOfSrc, potential, OBJ };
+W.ENGINE = { light, pickObj, aiPick, pickable, NEWOBJ, newGame, legalMoves, legalDst, play, pass, mustPass, score, doRenew, canRenew, aiChoose, aiWantsRenew, neighbors, variants, formeById, formePV, animalOfSrc, potential, OBJ };
 })();

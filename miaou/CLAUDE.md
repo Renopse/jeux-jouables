@@ -6,7 +6,7 @@ Jeu de Yoël Sayada, Enguerran Meurisse, Renaud et Pierrick Libralesso (2 à 5 j
 - Page publique : https://renopse.github.io/jeux-jouables/miaou/ (`miaou/index.html`, GitHub Pages depuis `main`).
 - Artefact Claude du jeu : slug `d2abc5d2-4279-4ec8-a466-fef8bcb19abf` (mêmes fichiers, publiés avec publish_files). Dans l'artefact, les envois vers Google Forms sont bloqués : liens pré-remplis à la place.
 - Questionnaire des points de règle : artefact `11860990-6f67-494b-aaf2-a8d23dfec622` (réponses dans sa base, collection `reponses`, lire avec db_list).
-- Version : constante `MIAOU_VERSION` dans `data.js` (v1.1).
+- Version : constante `MIAOU_VERSION` dans `data.js` (v1.2).
 
 ## Sources
 - `data.js` : animaux, biomes, mise en place par nombre de joueurs, barèmes, 41 cartes Forme (biome + cases), options par défaut `DEFAULT_OPTS`.
@@ -36,3 +36,11 @@ Jeu de Yoël Sayada, Enguerran Meurisse, Renaud et Pierrick Libralesso (2 à 5 j
 - Fin : paysage plein → on finit le tour (derniers joueurs : objectifs seulement, sinon passer) ; égalité partagée.
 - Nom : « Miaou² ». Modes : IA, même écran, et en ligne (ajouté en v1.1).
 - Les autres options restent dans « Variantes » sur l'accueil.
+
+## v1.2 : retours de Renaud et Pierrick (formulaire commun)
+- Rivière : on pioche jusqu'à 3 animaux différents ; les identiques sont empilés (badge ×n). Pas de renouvellement dans ce mode. Ancienne rivière (4 jetons) en variante.
+- Brouillard : seuls les 4 paysages du centre sont visibles au départ ; poser un animal révèle ses 4 voisins (côtés). Variante pour tout voir.
+- Objectifs progressifs : on commence avec Forme + Animal. Deux rivières de 3 cartes (À côté, Habitat). En fin de son propre tour, on gagne un objectif quand la forme est réalisée, et un autre à 5 PV au total (une fois chacun) ; les deux doivent être de types différents. Ancienne distribution en variante.
+- Jetons animaux recadrés plus serrés ; plus d'animation de pose ni de pastilles de couleur (contour sur la dernière case posée).
+- Bug corrigé : la variable locale `act` masquait la fonction `act()` dans le gestionnaire de clics (boutons Passer / Renouveler cassés en v1.1).
+- Statut des retours : colonne « Statut » de la feuille « Retours – Jeux jouables (réponses) » (« Fait v1.2 »).

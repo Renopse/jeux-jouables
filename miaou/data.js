@@ -1,5 +1,5 @@
 // Miaou² — données du jeu (source : P&P « Miaou² PP à JOUR » et règle « Miaou Regles.docx » du dossier Drive « Miaou² »)
-window.MIAOU_VERSION = 'v1.1';
+window.MIAOU_VERSION = 'v1.2';
 
 window.ANIMALS = [
   { k: 'loup', n: 'Loup', col: '#6b7480' },
@@ -40,7 +40,12 @@ window.DEFAULT_OPTS = {
   animalFace: 'rouge',    // 'rouge' | 'verte' | 'hasard'
   adj: 4,                 // 4 voisins (côtés) ou 8 (avec diagonales)
   discard: 'out',         // jetons défaussés de la rivière : 'out' (hors jeu) ou 'bag' (remélangés)
-  redOnObj: true          // le jeton rouge peut aller sur un objectif
+  redOnObj: true,         // le jeton rouge peut aller sur un objectif
+  // Retours de Renaud (2026-12-20, v1.2) :
+  riviere: '3types',      // '3types' : on révèle jusqu'à 3 animaux différents, les identiques s'empilent ; '4' : rivière de 4 (règle v1)
+  brouillard: true,       // paysage caché sauf les 4 tuiles centrales ; poser un animal révèle les tuiles voisines (côtés)
+  objectifs: 'progressifs', // départ avec Forme + Animal ; À côté et Habitat se gagnent (forme réalisée, 5 PV) ; 'tous' : les 4 au départ
+  objRiver: 3             // cartes visibles dans chaque rivière d'objectifs
 };
 
 // Cartes Forme (lues sur le P&P) : biome + cases [ligne, colonne]. La forme peut être pivotée et retournée.

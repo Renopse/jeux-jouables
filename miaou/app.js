@@ -147,6 +147,7 @@ function applyAction(t, x) {
   if (!G || G.over) return 'Partie terminée.';
   if (t === 'move') { const mv = { src: x && x.src === 'red' ? 'red' : +(x && x.src), dst: x && typeof x.dst === 'number' ? x.dst : String(x && x.dst) }; if (!E.play(G, mv)) return 'Coup impossible.'; after(mv); return ''; }
   if (t === 'renew') { if (!E.doRenew(G)) return 'Renouvellement impossible.'; ui.sel = null; save(); broadcast(); render(); return ''; }
+  if (t === 'pick') { if (!E.pickObj(G, String(x && x.k), +(x && x.i))) return 'Objectif impossible à prendre.'; after(null); return ''; }
   if (t === 'pass') { if (!E.mustPass(G)) return 'Vous pouvez encore jouer.'; E.pass(G); after(null); return ''; }
   return 'Action inconnue.';
 }
@@ -199,6 +200,9 @@ function homeHTML() {
       <label>Carte Animal ${sel('o-animalFace', o.animalFace, [['rouge', 'face rouge (biomes)'], ['verte', 'face verte (lignes/colonnes)'], ['hasard', 'au hasard']])}</label>
       <label>« À côté » ${sel('o-adj', o.adj, [[4, 'côtés (4 voisins)'], [8, 'avec diagonales (8)']])}</label>
       <label>Rivière renouvelée ${sel('o-discard', o.discard, [['out', 'jetons hors jeu'], ['bag', 'jetons remélangés']])}</label>
+      <label>Rivière ${sel('o-riviere', o.riviere, [['3types', 'jusqu’à 3 animaux différents (piles)'], ['4', '4 jetons (règle v1)']])}</label>
+      <label>Paysage ${sel('o-brouillard', o.brouillard, [[true, 'caché, révélé autour des animaux'], [false, 'tout visible']])}</label>
+      <label>Objectifs ${sel('o-objectifs', o.objectifs, [['progressifs', 'Forme + Animal, puis 2 à gagner'], ['tous', 'les 4 dès le départ']])}</label>
       <label>Jeton rouge ${sel('o-redOnObj', o.redOnObj, [[true, 'paysage ou objectif'], [false, 'paysage seulement']])}</label>
     </details>
   </div></div>`;
@@ -208,7 +212,7 @@ function readHome() {
   const num = ['formePV3', 'formePV2', 'formeSet', 'adj'];
   for (const k of Object.keys(window.DEFAULT_OPTS)) {
     const el = $('#o-' + k); if (!el) continue;
-    ui.opts[k] = k === 'redOnObj' ? el.value === 'true' : num.includes(k) ? +el.value : el.value;
+    ui.opts[k] = (k === 'redOnObj' || k === 'brouillard') ? el.value === 'true' : num.includes(k) ? +el.value : el.value;
   }
 }
 function start() {
@@ -254,7 +258,12 @@ function objText(p, k) {
   return `Posez un animal : réalisez cette forme (pivotée ou retournée) avec cet animal${bm === 'all' ? `, toutes les cases en ${BI(f.b).n}` : bm === 'one' ? `, au moins une case en ${BI(f.b).n}` : ''}. ${E.formePV(G, f)} PV, une seule fois. ${a ? `Animal posé : ${a}.` : 'Aucun animal posé.'}`;
 }
 function objHTML(p, k, g, S) {
-  const P = G.P[p], o = P.obj, img = cardImg(p, k), spot = SPOT[k === 'ani' ? (P.face === 'verte' ? 'lig' : 'ani') : k];
+  const P = G.P[p], o = P.obj;
+  if (!o[k]) {
+    const done = [P.rew.forme ? '' : 'forme réalisée', P.rew.pv5 ? '' : '5 PV'].filter(Boolean);
+    return `<div class="ob slot"><span>${OBJN[k]}</span><small>${done.length ? 'à gagner : ' + done.join(' ou ') : 'plus de carte'}</small></div>`;
+  }
+  const img = cardImg(p, k), spot = SPOT[k === 'ani' ? (P.face === 'verte' ? 'lig' : 'ani') : k];
   let tok = '';
   if (k === 'ani') { if (P.red) tok = `<img class="tk" src="${tokImg(o.ani, true)}" alt="jeton rouge" style="left:${spot[0]}%;top:${spot[1]}%">`; }
   else if (o[k].a) tok = `<img class="tk" src="${tokImg(o[k].a, o[k].red)}" alt="${AN(o[k].a).n}" style="left:${spot[0]}%;top:${spot[1]}%">`;
@@ -269,19 +278,26 @@ function gameHTML() {
   const hl = new Set(ui.hl || []);
   const board = G.grid.map((c, i) => {
     const can = g && i in g;
-    return `<button class="cell${can ? ' can' : ''}${hl.has(i) ? ' hl' : ''}" style="background-image:url(${IMG('b-' + c.b)})" ${can ? `data-act="dst" data-d="${i}"` : 'tabindex="-1"'} aria-label="${BI(c.b).n}${c.t ? ', ' + AN(c.t.a).n : ''}">
-      ${c.t ? `<img class="tk${ui.lastCell === i ? ' new' : ''}" src="${tokImg(c.t.a, c.t.red)}" alt="">${c.t.red ? '' : `<span class="own" style="background:${COLS[c.t.p]}" title="posé par ${esc(G.P[c.t.p].name)}"></span>`}` : ''}
+    if (!G.vis[i]) return `<div class="cell hid" aria-label="paysage caché"></div>`;
+    return `<button class="cell${can ? ' can' : ''}${hl.has(i) ? ' hl' : ''}${ui.lastCell === i ? ' last' : ''}" style="background-image:url(${IMG('b-' + c.b)})" ${can ? `data-act="dst" data-d="${i}"` : 'tabindex="-1"'} aria-label="${BI(c.b).n}${c.t ? ', ' + AN(c.t.a).n : ''}">
+      ${c.t ? `<img class="tk" src="${tokImg(c.t.a, c.t.red)}" alt="">` : ''}
       ${can ? `<span class="gain">${g[i] ? '+' + g[i] : '0'}</span>` : ''}</button>`;
   }).join('');
   let status;
   if (G.over) status = `Partie terminée : ${G.winners.map(i => esc(G.P[i].name)).join(' et ')} ${G.winners.length > 1 ? 'gagnent' : 'gagne'} !`;
   else if (isAI(G.cur)) status = `<span class="dot" style="background:${COLS[G.cur]}"></span>${esc(cur.name)} réfléchit…`;
   else if (!mine(G.cur)) status = `<span class="dot" style="background:${COLS[G.cur]}"></span>${esc(cur.name)} joue…`;
+  else if (G.pick !== null) status = `<span class="dot" style="background:${COLS[G.cur]}"></span>${esc(cur.name)} : choisissez un nouvel objectif ${E.pickable(G, G.cur).map(k => OBJN[k]).join(' ou ')}`;
   else if (E.mustPass(G)) status = `<span class="dot" style="background:${COLS[G.cur]}"></span>${esc(cur.name)} : aucun coup possible`;
   else status = `<span class="dot" style="background:${COLS[G.cur]}"></span>${esc(cur.name)} : ${ui.sel === null ? 'choisissez un animal' : 'où le poser ?'}${G.last ? ' (dernier tour : objectifs seulement)' : ''}`;
   const myTurn = humanTurn();
-  const river = G.river.map((a, i) => `<button class="tok" data-act="src" data-s="${i}" aria-pressed="${ui.sel === i}" ${myTurn ? '' : 'disabled'} aria-label="${AN(a).n}"><img src="${tokImg(a)}" alt=""></button>`).join('');
-  const red = humanTurn() && cur.red ? `<span class="sep"></span><button class="tok" data-act="src" data-s="red" aria-pressed="${ui.sel === 'red'}" aria-label="Votre jeton rouge (${AN(cur.obj.ani).n})" title="Jeton rouge : une fois par partie"><img src="${tokImg(cur.obj.ani, true)}" alt=""></button>` : '';
+  const canTake = myTurn && G.pick === null;
+  const stacks = []; G.river.forEach((a, i) => { const st = stacks.find(x => x.a === a); if (st) st.n++; else stacks.push({ a, i, n: 1 }); });
+  const river = stacks.map(({ a, i, n }) => `<button class="tok${n > 1 ? ' stack' : ''}" data-act="src" data-s="${i}" aria-pressed="${ui.sel === i}" ${canTake ? '' : 'disabled'} aria-label="${AN(a).n}${n > 1 ? ' ×' + n : ''}"><img src="${tokImg(a)}" alt="">${n > 1 ? `<span class="nb">×${n}</span>` : ''}</button>`).join('');
+  const pk = myTurn && G.pick !== null ? E.pickable(G, G.cur) : [];
+  const objRivers = G.objDeck ? `<div class="card rv orv">${E.NEWOBJ.map(k => `<div><b>${OBJN[k]}</b> <span class="bagn">· ${G.objDeck[k].length} en réserve</span>
+      <div class="orow">${G.objRiver[k].map((c, j) => `<button class="oc${pk.includes(k) ? ' can' : ''}" data-act="${pk.includes(k) ? 'pick' : 'zoomc'}" data-k="${k}" data-i="${j}" aria-label="${OBJN[k]} ${k === 'cote' ? AN(c).n : BI(c).n}"><img src="${IMG((k === 'cote' ? 'cote-' : 'hab-') + c)}" alt=""></button>`).join('') || '<span class="muted small">plus de carte</span>'}</div></div>`).join('')}</div>` : '';
+  const red = canTake && cur.red ? `<span class="sep"></span><button class="tok" data-act="src" data-s="red" aria-pressed="${ui.sel === 'red'}" aria-label="Votre jeton rouge (${AN(cur.obj.ani).n})" title="Jeton rouge : une fois par partie"><img src="${tokImg(cur.obj.ani, true)}" alt=""></button>` : '';
   const logs = G.log.slice(-30).map(l => `<li>${esc(logText(l))}</li>`).reverse().join('');
   return `<div class="game">
   <div><p class="status">${status}</p>${NET.err ? `<p style="color:var(--red)"><b>${esc(NET.err)}</b></p>` : ''}
@@ -294,7 +310,8 @@ function gameHTML() {
         ${G.over ? '<button class="btn go" data-act="end">Voir les scores</button><button class="btn" data-act="home">Nouvelle partie</button>' : ''}
       </div></div>
     <div class="board" style="grid-template-columns:repeat(${G.cols},minmax(0,1fr))">${board}</div>
-    <p class="small muted">Les pastilles de couleur indiquent qui a posé chaque jeton. Survolez ou touchez une carte objectif pour voir les cases qui comptent.</p></div>
+    <p class="small muted">${G.O.brouillard ? 'Poser un animal révèle les paysages voisins. ' : ''}Survolez ou touchez une carte objectif pour voir les cases qui comptent.</p>
+    ${objRivers}</div>
   <div class="side">
     <div class="players">${G.P.map((P, i) => `<div class="pl${i === G.cur && !G.over ? ' cur' : ''}" style="--c:${COLS[i]}"><h3><span class="dot"></span>${esc(P.name)}${P.ai ? ' <small class="muted">(IA)</small>' : ''}${NET.mode === 'host' && !P.ai && P.token !== myToken() && !G.over ? ` <button class="btn" style="min-height:32px;font-size:13px" data-act="toai" data-p="${i}">→ IA</button>` : ''}<span class="sc">${scores[i].total} PV</span></h3>
       <div class="objs">${['forme', 'cote', 'hab', 'ani'].map(k => objHTML(i, k, i === G.cur ? g : null, scores[i])).join('')}</div></div>`).join('')}</div>
@@ -303,6 +320,7 @@ function gameHTML() {
 }
 function dstName(p, d) { return typeof d === 'number' ? `en ${BI(G.grid[d].b).n} (ligne ${(d / G.cols | 0) + 1}, colonne ${d % G.cols + 1})` : `sur son objectif ${OBJN[d]}`; }
 function logText(l) {
+  if (l.t === 'pick') return `${G.P[l.p].name} prend l’objectif ${OBJN[l.k]} (${l.k === 'cote' ? AN(l.card).n : BI(l.card).n}).`;
   if (l.t === 'move') return `${G.P[l.p].name} pose ${l.red ? 'son jeton rouge (' + AN(l.a).n + ')' : 'un ' + AN(l.a).n} ${dstName(l.p, l.dst)}.`;
   return l.msg || '';
 }
@@ -316,6 +334,7 @@ function schedule() {
 }
 function aiStep() {
   if (!G || G.over || !isAI(G.cur)) return;
+  if (G.pick !== null) { const pk = E.aiPick(G); if (pk) E.pickObj(G, pk.k, pk.i); return after(null); }
   if (E.mustPass(G)) { E.pass(G); return after(null); }
   if (E.aiWantsRenew(G)) E.doRenew(G);
   const mv = E.aiChoose(G);
@@ -350,11 +369,11 @@ function rulesHTML() {
   return `<h2>Règles de Miaou²</h2>
   <p>De 2 à 5 joueurs, 15 minutes. Vous peuplez ensemble un paysage d’animaux, mais chacun marque des points avec ses propres objectifs.</p>
   <h3>Mise en place</h3>
-  <p>Paysage de 4×4 (2 joueurs), 4×5 (3), 5×5 (4) ou 5×6 (5) tuiles biomes. À 2 et 3 joueurs, ni Grenouille ni Plaine. Chaque joueur reçoit 4 objectifs : Forme, À côté, Habitat et Animal, et le jeton rouge de l’animal de sa carte Animal. Rivière de 4 jetons.</p>
+  <p>Paysage de 4×4 (2 joueurs), 4×5 (3), 5×5 (4) ou 5×6 (5) tuiles biomes${o.brouillard ? ', faces cachées sauf les 4 tuiles centrales' : ''}. À 2 et 3 joueurs, ni Grenouille ni Plaine. ${o.objectifs === 'progressifs' ? 'Chaque joueur reçoit 2 objectifs : Forme et Animal (avec le jeton rouge de cet animal). Deux rivières d’objectifs sont révélées : À côté et Habitat.' : 'Chaque joueur reçoit 4 objectifs : Forme, À côté, Habitat et Animal, et le jeton rouge de l’animal de sa carte Animal.'} ${o.riviere === '3types' ? 'On révèle des jetons jusqu’à avoir 3 animaux différents ; les animaux identiques s’empilent.' : 'Rivière de 4 jetons.'}</p>
   <h3>Tour de jeu</h3>
-  <p>1. Prenez un jeton de la rivière, ou une fois par partie votre jeton rouge. S’il y a 3 animaux identiques dans la rivière, vous pouvez d’abord la renouveler ; à 4 identiques, elle est renouvelée d’office.<br>
-  2. Posez-le sur une case libre du paysage, ou sur un de vos objectifs libres : il fixe alors l’animal de cet objectif (sur « À côté », il doit être différent de l’animal imprimé).<br>
-  3. La rivière est complétée.</p>
+  <p>1. Prenez un jeton de la rivière, ou une fois par partie votre jeton rouge.${o.riviere === '3types' ? '' : ' S’il y a 3 animaux identiques dans la rivière, vous pouvez d’abord la renouveler ; à 4 identiques, elle est renouvelée d’office.'}<br>
+  2. Posez-le sur une case libre${o.brouillard ? ' et visible' : ''} du paysage, ou sur un de vos objectifs libres : il fixe alors l’animal de cet objectif (sur « À côté », il doit être différent de l’animal imprimé).${o.brouillard ? ' Poser un animal révèle les tuiles voisines (côtés).' : ''}<br>
+  3. La rivière est complétée.${o.objectifs === 'progressifs' ? '<br>4. À la fin de votre tour, si votre forme est réalisée, puis quand vous atteignez 5 PV, prenez un nouvel objectif dans une rivière d’objectifs : un À côté et un Habitat (deux types différents).' : ''}</p>
   <h3>Fin et décompte</h3>
   <p>Quand le paysage est plein, on termine le tour (les derniers joueurs ne peuvent plus que poser sur leurs objectifs). Seuls les objectifs avec un jeton comptent, sauf Animal, toujours actif. Le jeton rouge compte comme son animal.</p>
   <ul>
@@ -374,9 +393,9 @@ function partieText() {
   const L = [`Miaou² ${VER} · ${G.n} joueurs${G.online ? ' (en ligne)' : ''} · ${G.over ? 'partie finie' : 'tour ' + G.turn} · options ${JSON.stringify(G.O)}`];
   G.P.forEach((P, i) => {
     const o = P.obj, f = E.formeById(o.forme.id);
-    L.push(`${P.name}${P.ai ? ' (IA)' : ''} : ${S[i].total} PV — Forme ${f.id} ${f.b} ${f.c.length} cases [${o.forme.a || '-'}] ${S[i].forme.pts} · À côté ${o.cote.p} [${o.cote.a || '-'}] ${S[i].cote.pts} · Habitat ${o.hab.b} [${o.hab.a || '-'}] ${S[i].hab.pts} · Animal ${o.ani} (${P.face}) ${S[i].ani.pts}${P.red ? ' · rouge non utilisé' : ''}`);
+    L.push(`${P.name}${P.ai ? ' (IA)' : ''} : ${S[i].total} PV — Forme ${f.id} ${f.b} ${f.c.length} cases [${o.forme.a || '-'}] ${S[i].forme.pts} · À côté ${o.cote ? o.cote.p + ' [' + (o.cote.a || '-') + ']' : '(pas gagné)'} ${S[i].cote.pts} · Habitat ${o.hab ? o.hab.b + ' [' + (o.hab.a || '-') + ']' : '(pas gagné)'} ${S[i].hab.pts} · Animal ${o.ani} (${P.face}) ${S[i].ani.pts}${P.red ? ' · rouge non utilisé' : ''}`);
   });
-  L.push('Paysage : ' + Array.from({ length: G.rows }, (_, r) => G.grid.slice(r * G.cols, (r + 1) * G.cols).map(c => c.b.slice(0, 3) + (c.t ? ':' + c.t.a.slice(0, 3) + (c.t.red ? '*' : '') : '')).join(' ')).join(' / '));
+  L.push('Paysage : ' + Array.from({ length: G.rows }, (_, r) => G.grid.slice(r * G.cols, (r + 1) * G.cols).map(c => (G.vis && !G.vis[G.grid.indexOf(c)] ? '?' : '') + c.b.slice(0, 3) + (c.t ? ':' + c.t.a.slice(0, 3) + (c.t.red ? '*' : '') : '')).join(' ')).join(' / '));
   let t = L.join('\n');
   if (t.length > 1500) t = t.slice(0, 1490) + '…';
   return t;
@@ -442,6 +461,7 @@ function renderModal() {
   if (m.t === 'rules') body = rulesHTML();
   else if (m.t === 'fb') body = fbHTML();
   else if (m.t === 'end') body = endHTML();
+  else if (m.t === 'card') body = `<h2>${OBJN[m.k]}</h2><img class="zoomc" src="${IMG((m.k === 'cote' ? 'cote-' : 'hab-') + m.c)}" alt=""><p>${m.k === 'cote' ? `Chaque jeton de l’animal posé qui touche au moins un ${AN(m.c).n} : 1-2-4-6-8-10 PV…` : `Chaque jeton de l’animal posé en ${BI(m.c).n} : 1-4-9-16-25-36 PV.`} On gagne une carte en réalisant sa forme, puis en atteignant 5 PV (une À côté et une Habitat).</p>`;
   else if (m.t === 'zoom') body = `<h2>${esc(G.P[m.p].name)} · ${OBJN[m.k]}</h2><img class="zoomc" src="${IMG(cardImg(m.p, m.k))}" alt=""><p>${esc(objText(m.p, m.k))}</p><p><b>${E.score(G, m.p)[m.k].pts} PV</b> · ${esc(E.score(G, m.p)[m.k].detail)}</p>`;
   modal.innerHTML = `<div class="overlay" data-act="close"><div class="panel" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button>${body}</div></div>`;
 }
@@ -455,9 +475,9 @@ function render() {
 // ---------- événements ----------
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
-  const act = t.dataset.act;
-  if (act === 'close' && t.classList.contains('overlay') && e.target !== t) return;
-  switch (act) {
+  const what = t.dataset.act;
+  if (what === 'close' && t.classList.contains('overlay') && e.target !== t) return;
+  switch (what) {
     case 'np': readHome(); ui.nP = +t.dataset.n; render(); break;
     case 'ai': readHome(); { const s = ui.seats[+t.dataset.i]; s.ai = t.dataset.v === '1'; if (s.ai && !s.name) s.name = BOTS[+t.dataset.i]; } render(); break;
     case 'start': start(); break;
@@ -480,6 +500,8 @@ document.addEventListener('click', e => {
     case 'dst': humanDst(t.dataset.d); break;
     case 'renew': if (humanTurn()) act('renew'); break;
     case 'pass': if (humanTurn()) act('pass'); break;
+    case 'pick': if (humanTurn()) act('pick', { k: t.dataset.k, i: +t.dataset.i }); break;
+    case 'zoomc': ui.modal = { t: 'card', k: t.dataset.k, c: G.objRiver[t.dataset.k][+t.dataset.i] }; renderModal(); break;
     case 'zoom': ui.modal = { t: 'zoom', p: +t.dataset.p, k: t.dataset.k }; renderModal(); break;
   }
 });
