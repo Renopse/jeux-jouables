@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miaou²</title>
+<meta name="claude:search" content="Jeu de société jouable Miaou² (Jeju) : de 2 à 5 joueurs, on peuple ensemble un paysage de forêts, montagnes, déserts, mers et plaines avec des loups, tigres, aigles, pandas et grenouilles, et chacun marque des points avec ses objectifs Forme, À côté, Habitat et Animal. Contre des IA ou à plusieurs sur le même écran, avec les illustrations du jeu et un formulaire de retours.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6efdc,#142016);--panel:light-dark(#fffaf0,#1d2e21);--ink:light-dark(#1f2a1f,#eef2e6);--mut:light-dark(#66705f,#a7b5a3);--line:light-dark(#e3d8bd,#34503a);--grn:#3f7d2c;--red:#e2443a;--org:#f08a24;--sel:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn.go{background:var(--grn);border-color:var(--grn);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+header{background:var(--grn);color:#fff;display:flex;align-items:center;gap:10px;padding:8px 14px;flex-wrap:wrap}
+header h1{font:800 30px/1 'Baloo 2',sans-serif;margin:0}
+header .v{opacity:.8;font-size:13px}
+header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+header .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff;min-height:40px}
+#app{max-width:1400px;margin:auto;padding:12px}
+/* accueil */
+.home{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+.hero{position:relative;border-radius:20px;overflow:hidden;background:#2c5d22;aspect-ratio:4/3}
+.hero .g{display:grid;grid-template-columns:repeat(5,1fr);height:100%}
+.hero .g div{background-size:cover;position:relative}
+.hero .g img{position:absolute;inset:16%;width:68%;border-radius:50%;box-shadow:0 3px 8px #0006}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.card h2{font:800 26px/1.1 'Baloo 2',sans-serif;margin:0 0 8px}
+.seat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:6px 0}
+.seat input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);font-size:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--ink);font-weight:800;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--grn);color:#fff}
+details.var{margin-top:12px}details.var summary{cursor:pointer;font-weight:800;min-height:32px}
+.var label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin:6px 0;font-size:15px}
+.var select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 6px}
+.muted{color:var(--mut)}.small{font-size:14px}
+/* partie */
+.game{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:14px;align-items:start}
+.rv{margin-bottom:10px;padding:10px 14px}
+.status{font:800 20px/1.2 'Baloo 2',sans-serif;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.status .dot{width:16px;height:16px;border-radius:50%}
+.board{display:grid;gap:4px;background:#2d4a26;padding:6px;border-radius:14px;touch-action:manipulation}
+.cell{position:relative;aspect-ratio:1;border-radius:8px;background-size:cover;background-position:center;border:0;padding:0;cursor:default}
+.cell.can{cursor:pointer;box-shadow:inset 0 0 0 3px var(--sel)}
+.cell.can:hover{filter:brightness(1.12)}
+.cell .tk{position:absolute;inset:9%;width:82%;height:82%;border-radius:50%;box-shadow:0 3px 7px #0007;transition:transform .25s}
+.cell .tk.new{animation:drop .45s ease-out}
+@keyframes drop{from{transform:translateY(-30%) scale(1.3);opacity:0}to{transform:none;opacity:1}}
+.cell .gain{position:absolute;right:4%;top:4%;background:var(--sel);color:#222;font-weight:800;font-size:13px;border-radius:9px;padding:0 6px;pointer-events:none}
+.cell.hl{box-shadow:inset 0 0 0 4px #fff}
+.cell .own{position:absolute;left:5%;bottom:5%;width:22%;height:22%;border-radius:50%;border:2px solid #fff}
+.side>*+*{margin-top:12px}
+.river{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.river .tok{width:72px;height:72px;border-radius:50%;border:0;padding:0;background:#fff;cursor:pointer;box-shadow:0 3px 7px #0004;transition:transform .15s}
+.river .tok img{width:100%;height:100%;border-radius:50%;display:block}
+.river .tok[aria-pressed=true]{outline:5px solid var(--sel);transform:translateY(-4px)}
+.river .tok:disabled{cursor:default;opacity:1}
+.river .sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.bagn{font-size:14px;color:var(--mut)}
+.players{display:grid;gap:10px}
+.pl{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px}
+.pl.cur{border-color:var(--c)}
+.pl h3{margin:0 0 6px;display:flex;gap:8px;align-items:center;font:800 19px/1.1 'Baloo 2',sans-serif}
+.pl h3 .dot{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.pl h3 .sc{margin-left:auto;font-size:22px}
+.objs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ob{position:relative;border:0;padding:0;background:none;border-radius:8px;cursor:default;text-align:left;color:inherit}
+.ob img.c{width:100%;display:block;border-radius:8px}
+.ob .tk{position:absolute;width:40%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 2px 5px #0006}
+.ob .pts{position:absolute;left:4px;bottom:4px;background:#000b;color:#fff;font-weight:800;font-size:12px;border-radius:7px;padding:0 5px}
+.ob.can{cursor:pointer;outline:3px solid var(--sel)}
+.ob .gain{position:absolute;right:3px;top:3px;background:var(--sel);color:#222;font-weight:800;font-size:12px;border-radius:7px;padding:0 5px}
+.ob.used{opacity:.55}
+.ob .lbl{font-size:12px;color:var(--mut);display:block;margin-top:2px}
+.log{max-height:160px;overflow:auto;font-size:14px;color:var(--mut);margin:0;padding-left:18px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+/* fenêtres */
+.overlay{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:20;padding:12px}
+.panel{background:var(--panel);color:var(--ink);border-radius:18px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:20px;position:relative}
+.panel h2{font:800 28px/1.1 'Baloo 2',sans-serif;margin:0 0 10px}
+.panel h3{margin:16px 0 4px}
+.x{position:absolute;right:10px;top:8px;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:28px;cursor:pointer}
+.fbl{display:block;margin:8px 0;font-weight:700}
+.fbl input,.fbl select,.fbl textarea{display:block;width:100%;margin-top:4px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+pre{white-space:pre-wrap;font-size:13px;background:var(--bg);padding:8px;border-radius:8px}
+table.sc{width:100%;border-collapse:collapse;margin:8px 0}
+table.sc td,table.sc th{padding:6px;border-bottom:1px solid var(--line);text-align:center}
+table.sc th:first-child,table.sc td:first-child{text-align:left}
+table.sc tr.win td{font-weight:800;color:var(--grn)}
+.zoomc{width:100%;max-width:520px;display:block;margin:auto;border-radius:12px}
+@media(max-width:900px){.game,.home{grid-template-columns:minmax(0,1fr)}.river .tok{width:56px;height:56px}.river{gap:7px}}
+@media(max-width:420px){.river .tok{width:50px;height:50px}.river .sep{margin:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Miaou²</h1><span class="v" id="ver"></span>
+  <nav>
+    <button class="btn" data-act="rules">Règles</button>
+    <button class="btn" data-act="fb">Retours</button>
+    <button class="btn" data-act="home">Nouvelle partie</button>
+  </nav>
+</header>
+<div id="app"><p>Chargement…</p></div>
+<div id="modal"></div>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
