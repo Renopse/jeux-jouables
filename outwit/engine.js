@@ -52,7 +52,8 @@
       if (P(i, 'anubis') && s.role[i] === 'att') mod[j] -= 6;
       if (P(i, 'inti') && s.role[i] === 'att') mod[j] -= 1;
       if (L(i, 'nord') && s.prev[i] === 'lose') mod[j] -= 5;
-      if (P(i, 'seth')) mod[j] -= E[j];
+      if (P(i, 'seth') && s.n[j]) { mod[i] -= s.n[j]; notes.push(`Seth : −${s.n[j]} Force (orbes adverses)`); }
+      if (P(i, 'veles') && s.prev[i] === 'lose') { mod[i] += bf[j]; notes.push(`Veles : +${bf[j]} Force (Force de ${nm(j)})`); }
     }
     const F = [0, 1].map(i => {
       const shield = P(i, 'shield');
@@ -71,7 +72,7 @@
       if (P(w, 'dagda') && s.n[w] > 0 && s.n[w] % 2 === 0) { d += 2; notes.push('Dagda : +2 dégâts'); }
       if (P(l, 'minus1')) d--;
       if (L(l, 'm1')) d--;
-      if (P(l, 'seth')) d -= E[w];
+      if (P(w, 'seth')) d -= s.n[l];
       d = Math.max(0, d); D[w] = d; hp[l] -= d;
       if (P(l, 'thor')) { hp[w] -= 2; notes.push('Thor perd mais inflige 2 dégâts'); }
       if (P(l, 'freyja')) { hp[w] -= 1; notes.push('Freyja perd mais inflige 1 dégât'); }
@@ -90,7 +91,6 @@
       const j = o(i);
       if (P(i, 'meduse') && s.n[i] >= 4) { hp[i] += 2; notes.push('Méduse : +2 PV'); }
       if (P(i, 'taranis')) { hp[i] += 1; notes.push('Taranis : +1 PV'); }
-      if (P(i, 'veles') && s.prev[i] === 'lose') { hp[j] -= 1; notes.push('Veles : 1 dégât à l’adversaire'); }
       if (P(i, 'susanoo') && F[j] >= 20) { orb[i] += 1; orb[j] -= 1; notes.push('Susanoo vole 1 orbe'); }
       if (c[i].clan === 4 && !s.link[i]) { hp[i] -= 1; notes.push(`${nm(i)} sans lien : −1 PV`); }
     }

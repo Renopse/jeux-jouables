@@ -5,7 +5,7 @@ Jeu de Yoel Sayada, Renaud et Pierrick Libralesso (2 joueurs, 15 min). Répondre
 ## Où c'est
 - Page publique : https://renopse.github.io/jeux-jouables/outwit/ (`outwit/index.html`, GitHub Pages depuis `main`).
 - Artefact Claude : slug `6a0c9a54-6e23-41fd-ae66-d33c09450738` (mêmes fichiers, publiés avec publish_files). Dans l'artefact, les envois vers Google Forms sont bloqués : liens pré-remplis à la place.
-- Version : constante `OUTWIT_VERSION` dans `data.js` (v1.2).
+- Version : constante `OUTWIT_VERSION` dans `data.js` (v1.3).
 
 ## Sources
 - `data.js` : 10 clans, 50 cartes (Force, dégâts, demi-symboles G/D, code de pouvoir).
@@ -27,7 +27,5 @@ Jeu de Yoel Sayada, Renaud et Pierrick Libralesso (2 joueurs, 15 min). Répondre
 - Orbes gratuits (Celte, Morrigan) hors réserve ; Fenrir : 2 orbes forcés, sans puissance.
 - Draft : 4 clans tirés au hasard.
 - Pas d'autre couverture (celle du Drive n'est pas utilisée).
-
-## Encore à confirmer
-- Veles (image : icône cycle + « + Adv. ») : codé « si vous avez perdu le combat précédent, 1 dégât à l'adversaire ».
-- Seth : −1 Force et −1 dégât à l'adversaire par orbe qu'il mise.
+- Veles : si son joueur a perdu la manche précédente, + Force égale à la Force (imprimée) de la carte adverse.
+- Seth : −1 Force et −1 dégât pour Seth lui-même par orbe misé par l'adversaire.

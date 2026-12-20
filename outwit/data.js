@@ -1,6 +1,6 @@
 // OUTWIT : Battle of the Gods — données des cartes (source : tableur « Liste des cartes Outwit »)
 // Symboles de lien : o = orange (arrondi), v = violet (triangle), j = jaune (chevron)
-window.OUTWIT_VERSION = 'v1.2';
+window.OUTWIT_VERSION = 'v1.3';
 
 window.CLANS = [
   { k: 'nordique', n: 'Nordique', lk: 'nord', lt: 'Si vous avez perdu le combat précédent : −5 au total de Force adverse', col: '#9fb4c7' },
@@ -31,11 +31,11 @@ window.CARDS = [
   ['bastet', 2, 'Bastet', 2, 4, 'j', 'v', 'bastet', 'Si vous avez gagné le combat précédent : +1 Force'],
   ['isis', 2, 'Isis', 5, 0, 'o', 'o', 'isis', 'Si vous gagnez le combat : +3 PV'],
   ['ra', 2, 'Râ', 3, 1, 'o', 'j', 'cancelLink', 'Annule le lien adverse'],
-  ['seth', 2, 'Seth', 5, 5, 'v', 'j', 'seth', 'L’adversaire a −1 Force et −1 dégât par orbe qu’il mise'],
+  ['seth', 2, 'Seth', 5, 5, 'v', 'j', 'seth', 'Seth a −1 Force et −1 dégât par orbe misé par l’adversaire'],
   ['svarog', 3, 'Svarog', 5, 2, 'j', 'v', 'shield', 'Bouclier : votre Force ne peut pas être modifiée'],
   ['morana', 3, 'Morana', 3, 1, 'v', 'v', 'morana', 'Carte jouée en attaque : annule le pouvoir adverse'],
   ['domovoy', 3, 'Domovoy', 1, 1, 'o', 'o', 'minus1', '−1 Adv. : l’adversaire inflige 1 dégât de moins'],
-  ['veles', 3, 'Veles', 4, 1, 'o', 'j', 'veles', 'Si vous avez perdu le combat précédent : l’adversaire subit 1 dégât'],
+  ['veles', 3, 'Veles', 4, 1, 'o', 'j', 'veles', 'Si vous avez perdu la manche précédente : + Force égale à la Force de la carte adverse'],
   ['perun', 3, 'Perun', 2, 1, 'j', 'v', 'perun', 'Force 3 et dégâts 3 pour les 2 cartes du combat'],
   ['ereshkigal', 4, 'Ereshkigal', 5, 2, 'v', 'o', null, 'Aucun pouvoir'],
   ['gilgamesh', 4, 'Gilgamesh', 6, 2, 'o', 'j', 'shield', 'Bouclier : votre Force ne peut pas être modifiée'],
