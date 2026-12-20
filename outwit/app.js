@@ -173,7 +173,7 @@ function doResolve() {
   const r = E.resolve(st);
   for (const i of [0, 1]) {
     const p = G.P[i];
-    p.hp = Math.min(10, p.hp + r.hp[i]);
+    p.hp = p.hp + r.hp[i];
   }
   // orbes : vols et échanges bornés par la réserve
   for (const i of [0, 1]) {

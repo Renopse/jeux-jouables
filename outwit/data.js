@@ -1,6 +1,6 @@
 // OUTWIT : Battle of the Gods — données des cartes (source : tableur « Liste des cartes Outwit »)
 // Symboles de lien : o = orange (arrondi), v = violet (triangle), j = jaune (chevron)
-window.OUTWIT_VERSION = 'v1.1';
+window.OUTWIT_VERSION = 'v1.2';
 
 window.CLANS = [
   { k: 'nordique', n: 'Nordique', lk: 'nord', lt: 'Si vous avez perdu le combat précédent : −5 au total de Force adverse', col: '#9fb4c7' },
