@@ -310,9 +310,10 @@ $("#combineGo").onclick = () => {
 };
 
 /* ---------------- modale ---------------- */
-function openModal(html, onClose) { $("#modalBody").innerHTML = html; $("#modal").hidden = false; $("#modal")._onClose = onClose; $("#modalClose").focus(); }
+let viewing = null; // carte affichée dans la vue agrandie (pour l'avis et le retour à la carte)
+function openModal(html, onClose) { viewing = null; document.body.classList.remove("viewing"); $("#modalBody").innerHTML = html; $("#modal").hidden = false; $("#modal")._onClose = onClose; $("#modalClose").focus(); }
 let pendingTakes = []; // numéros touchés sur une carte : ouverts à la fermeture de la carte actuelle
-function closeModal() { const m = $("#modal"); if (m.hidden) return; m.hidden = true; $("#modalBody").innerHTML = ""; const f = m._onClose; m._onClose = null; if (f) f();
+function closeModal() { const m = $("#modal"); if (m.hidden) return; m.hidden = true; document.body.classList.remove("viewing"); $("#modalBody").innerHTML = ""; const f = m._onClose; m._onClose = null; if (f) f();
   if (pendingTakes.length) setTimeout(() => { const t = pendingTakes.shift(); if (!S || !guardStarted()) { pendingTakes = []; return; } if (has(t)) showCard(t); else take(t); }, 80); }
 $("#modalClose").onclick = closeModal;
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
@@ -343,8 +344,15 @@ function showCard(id, fresh) {
           ${inPlay && !fresh && id !== "0" ? `<button class="btn ghost" id="discardBtn">Défausser</button>` : ""}
           ${S.discard.includes(id) ? `<button class="btn" id="backBtn">Remettre en jeu</button>` : ""}
         </div>
+        ${S.startedAt ? `<form id="viewTake" class="take view-take"><label for="viewTakeIn" class="sr">Numéro ou lettre de carte</label><input id="viewTakeIn" maxlength="3" placeholder="ex. 33" autocomplete="off" autocapitalize="characters"><button class="btn btn-gold" type="submit">Révéler</button><button class="btn ghost" type="button" data-open="feedback">✎ Avis</button></form>` : ""}
       </div>
     </div>`);
+  viewing = id; document.body.classList.toggle("viewing", !!$("#viewTake"));
+  const vt = $("#viewTake");
+  if (vt) vt.onsubmit = e => { e.preventDefault(); const t = norm($("#viewTakeIn").value); if (!t || !guardStarted()) return;
+    $("#viewTakeIn").value = "";
+    if (["no", "gone"].includes(evaluate(t))) return take(t); // refus : la carte actuelle reste ouverte, avec le message
+    closeModal(); take(t); };
   const on = (s, f) => { const el = $(s); if (el) el.onclick = f; };
   on("#backsBtn", () => { placePenaltyBacks(); closeModal(); });
   on("#hintThis", () => showHint(id));
@@ -741,6 +749,7 @@ function showRules() {
 
 /* ---------------- commentaires (formulaire Google) ---------------- */
 function showFeedback() {
+  const back = viewing; // avis donné depuis une carte : on la note et on y revient ensuite
   const f = G.feedback, ready = f.formAction && f.entries.commentaire;
   const ctx = (S ? `Partie ${room} · temps ${fmt(elapsed())} · restant ${fmt(remaining())} · cartes en jeu : ${S.inPlay.join(", ")} · défausse : ${S.discard.length} · pénalités : ${S.penalties.join(", ") || "aucune"} · indices : ${S.hints} · joueurs : ${players.size || 1}` : "Accueil").slice(0, 1500);
   const pre = new URLSearchParams({ usp: "pp_url" });
@@ -750,11 +759,12 @@ function showFeedback() {
     <form id="fbForm" class="form-grid">
       <label for="fbName">Pseudo<input id="fbName" value="${esc(myName)}" maxlength="40"></label>
       <label for="fbType">Type<select id="fbType">${f.types.map(t => `<option>${esc(t)}</option>`).join("")}</select></label>
-      <label for="fbCard">Carte ou moment concerné (facultatif)<input id="fbCard" placeholder="ex. carte 73, la Palette" maxlength="80"></label>
+      <label for="fbCard">Carte ou moment concerné (facultatif)<input id="fbCard" placeholder="ex. carte 73, la Palette" maxlength="80" value="${back ? "carte " + esc(label(back)) : ""}"></label>
       <label for="fbText">Commentaire<textarea id="fbText" rows="5" required></textarea></label>
       <p class="small muted">Ajouté automatiquement : jeu, version et état de la partie (${esc(ctx.slice(0, 140))}…)</p>
-      <div class="btn-row"><button class="btn btn-gold" type="submit">Envoyer</button>${f.formViewUrl ? `<a class="btn ghost" href="${esc(f.formViewUrl + "?" + pre)}" target="_blank" rel="noopener">Ouvrir le formulaire Google</a>` : ""}</div>
-    </form>`);
+      <div class="btn-row"><button class="btn btn-gold" type="submit">Envoyer</button>${back ? `<button class="btn" type="button" id="fbBack">Revenir à la carte ${esc(label(back))}</button>` : ""}${f.formViewUrl ? `<a class="btn ghost" href="${esc(f.formViewUrl + "?" + pre)}" target="_blank" rel="noopener">Ouvrir le formulaire Google</a>` : ""}</div>
+    </form>`, back ? () => setTimeout(() => { if ($("#modal").hidden && S && has(back)) showCard(back); }, 60) : undefined);
+  if (back) $("#fbBack").onclick = closeModal;
   $("#fbForm").onsubmit = async e => {
     e.preventDefault();
     const text = $("#fbText").value.trim(); if (!text) return;

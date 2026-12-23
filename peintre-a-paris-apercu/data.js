@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.9-apercu",
+  version: "v1.9-apercu2",
   durationMin: 60,
   penaltyMin: 3,
 
