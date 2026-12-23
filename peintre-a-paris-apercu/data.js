@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.9-apercu4",
+  version: "v1.9-apercu5",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -46,10 +46,10 @@ window.GAME = {
             hint: ["Théophile vous attend à sa galerie, rue Lepic. Posez le mot sur le plan (13), le viseur sur la galerie.",
                    "Les rues visibles forment 22 : prenez la carte 22."] },
     "57": { title: "La danseuse", color: "gray", shows: ["29"], discards: ["51"],
-            hint: ["Émile Varenne est parti avec une toile… et deux agents sur les talons. Sa carte indique son adresse.",
+            hint: ["Émile Varenne est parti avec une toile. Sa carte est restée sur la table.",
                    "Prenez la carte 29, puis posez-la sur le plan : rue des Saules (21) et poste de police (27)."] },
     "29": { title: "La carte d'Émile Varenne", color: "gray", shows: [], overlay: true, discards: ["57"],
-            hint: ["Deux pistes : l'adresse d'Émile, et les agents qui le suivaient. Posez sa carte sur le plan (13), le viseur sur chacun des deux lieux.",
+            hint: ["Posez la carte d'Émile sur le plan (13) : elle mène à deux lieux, chez lui et au poste de police.",
                    "Rue des Saules → carte 21 ; poste de police → carte 27."] },
     "21": { title: "L'atelier d'Émile", color: "gray", shows: ["17"],
             hint: ["Émile n'est pas là, mais sa porte n'est pas vide.", "Prenez l'affiche : carte 17."] },
