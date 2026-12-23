@@ -1,9 +1,9 @@
 /* Numéros cliquables sur les cartes (v1.6) : position du numéro imprimé, en fraction de la largeur / hauteur
    de l'image. Toucher le numéro dans la vue d'une carte ferme la vue et prend la carte (si elle est accessible). */
 window.HOTSPOTS = {
-  "63": [["13", 0.644, 0.781], ["51", 0.198, 0.806], ["39", 0.819, 0.808]],
+  "63": [["13", 0.629, 0.777], ["51", 0.198, 0.806], ["39", 0.819, 0.808]],
   "57": [["29", 0.842, 0.849]],
-  "18": [["26", 0.215, 0.679]],
+  "18": [["26", 0.638, 0.375]],
   "21": [["17", 0.635, 0.497]],
   "0":  [["33", .565, .865]],
   "33": [["i", .27, .605]],

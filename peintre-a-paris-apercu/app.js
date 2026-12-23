@@ -242,6 +242,7 @@ $("#takeForm").onsubmit = e => {
   take(id);
 };
 function take(id) {
+  if (PLAN && id === "14" && has(PLAN.id)) { toast("La carte 14 est la moitié droite du plan de Paris (13), déjà en jeu."); return showCard(PLAN.id); } // plan sur deux cartes
   const r = evaluate(id);
   if (r === "ok" || r === "pen") return grant(id);
   if (r === "vpen") return virtualPenalty(id);
@@ -348,6 +349,8 @@ function showCard(id, fresh) {
       </div>
     </div>`);
   viewing = id; document.body.classList.toggle("viewing", !!$("#viewTake"));
+  // curseur prêt pour la carte suivante (pas sur écran tactile : le clavier cacherait la carte)
+  if ($("#viewTakeIn") && matchMedia("(pointer: fine)").matches) setTimeout(() => $("#viewTakeIn") && $("#viewTakeIn").focus({ preventScroll: true }), 30);
   const vt = $("#viewTake");
   if (vt) vt.onsubmit = e => { e.preventDefault(); const t = norm($("#viewTakeIn").value); if (!t || !guardStarted()) return;
     $("#viewTakeIn").value = "";

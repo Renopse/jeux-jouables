@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.9-apercu5",
+  version: "v1.9-apercu6",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -159,7 +159,7 @@ window.GAME = {
 
     /* Pénalités */
     "8":  { title: "Pénalité", color: "pen", text: "Ce n'est pas vraiment la 8 que vous voyez, mais seulement un morceau." },
-    "14": { title: "Pénalité", color: "pen", text: "Vous n'avez pas assez d'argent !" },
+    "15": { title: "Pénalité", color: "pen", text: "Vous n'avez pas assez d'argent !" },
     "34": { title: "Pénalité", color: "pen", text: "Vous n'aurez jamais assez d'argent pour acheter toute la peinture qu'il vous faut !" },
     "W":  { title: "Pénalité", color: "pen", text: "On vous dit que ce n'est pas W !" },
     "23": { title: "Pénalité", color: "pen", text: "Il faut être précis, la réception commence à 23h05 ! Comment pourrait-on représenter 23h05 ?" },
@@ -179,7 +179,7 @@ window.GAME = {
     { needs: ["70", "17"], gives: "87" },
     { needs: ["4", "77"], gives: "44" },
     { needs: ["4", "77"], gives: "54" },
-    { needs: ["4", "77"], gives: "14" },
+    { needs: ["4", "77"], gives: "15" },
     { needs: ["4", "77"], gives: "34" },
     { needs: ["4", "77"], gives: "24" },
     { needs: ["87", "54", "5"], gives: "98" },
@@ -214,14 +214,14 @@ window.GAME = {
     "2":  { all: ["88"] }
   },
 
-  /* Plan de Paris (v1.9) : lieux (px de l'image du plan, 2080 × 1387) où une carte posée s'aimante, viseur des cartes à poser (px de carte 520 × 896) */
-  plan: { id: "13", w: 600, h: 400, img: [2080, 1387], visor: [260, 330],
-    places: [[330, 215], [800, 175], [1250, 235], [1720, 300], [190, 640], [640, 600], [1110, 620], [1640, 690], [330, 930], [780, 960], [1230, 990], [1720, 1040]] },
+  /* Plan de Paris (v1.9) : lieux (px de l'image du plan, 1040 × 896 : deux cartes, 13 et 14) où une carte posée s'aimante, viseur des cartes à poser (px de carte 520 × 896) */
+  plan: { id: "13", w: 300, h: 258, img: [1040, 896], visor: [260, 330],
+    places: [[170, 170], [520, 118], [862, 186], [296, 516], [742, 560], [548, 420], [960, 470], [72, 600]] },
 
   /* Cartes données uniquement par une machine */
   machineOnly: ["18", "7", "89", "37", "5", "D"],
 
-  penaltyIds: ["W", "8", "14", "34", "23", "93", "28", "92"]
+  penaltyIds: ["W", "8", "15", "34", "23", "93", "28", "92"]
 };
 
 /* Meilleur indice, carte par carte (v1.3) : niveau 1 = l'indice le plus juste entre celui de l'auteur
