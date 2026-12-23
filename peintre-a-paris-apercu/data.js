@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.9-apercu6",
+  version: "v1.9-apercu7",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -36,14 +36,16 @@ window.GAME = {
     "63": { title: "Un grand coup d'eau", color: "gray", shows: ["51", "13", "39"], discards: ["30", "33"],
             hint: ["Sur la table : un ticket, un plan et un mot.", "Prenez les cartes 51, 13 et 39."] },
     /* v1.9 : acte I « La toile disparue » — déplacements sur le plan de Paris (13) */
-    "13": { title: "Plan de Paris", color: "gray", shows: [], plan: true,
+    "13": { title: "Plan de Paris (ouest)", color: "gray", shows: ["14"], plan: true,
             hint: ["Posez une carte sur le plan (dans la zone de jeu), son viseur rond sur le lieu dont elle parle. Lisez les rues visibles dans les fentes.",
                    "Ticket 51 sur le Moulin de la Galette → 57 ; mot 39 sur la galerie, rue Lepic → 22 ; carte d'Émile 29 sur la rue des Saules → 21 et sur le poste de police → 27 ; carte 26 sur Windsor & Newton → 77."] },
+    "14": { title: "Plan de Paris (est)", color: "gray", shows: [], plan: true,
+            hint: ["La moitié est du plan : la galerie de Théophile et la boutique Windsor & Newton.", null] },
     "51": { title: "Ticket du Moulin de la Galette", color: "gray", shows: [], overlay: true,
             hint: ["Où mène ce ticket ? Posez-le sur le plan (13), le viseur sur le Moulin de la Galette.",
                    "Les rues visibles dans les fentes forment 57 : prenez la carte 57."] },
     "39": { title: "Un mot de Théophile", color: "gray", shows: [], overlay: true,
-            hint: ["Théophile vous attend à sa galerie, rue Lepic. Posez le mot sur le plan (13), le viseur sur la galerie.",
+            hint: ["Théophile vous attend à sa galerie, rue Lepic. Posez le mot sur le plan (14), le viseur sur la galerie.",
                    "Les rues visibles forment 22 : prenez la carte 22."] },
     "57": { title: "La danseuse", color: "gray", shows: ["29"], discards: ["51"],
             hint: ["Émile Varenne est parti avec une toile. Sa carte est restée sur la table.",
@@ -75,9 +77,9 @@ window.GAME = {
                    "Avec le livre (44 à 47), ouvrez la machine Cuisine et suivez la recette du rouge : betterave, eau, sel, vinaigre blanc, feu et passoire → carte 5."] },
     "18": { title: "Théophile veut son portrait", color: "blue", shows: ["26"], discards: ["22", "63", "17"],
             hint: ["Théophile veut un portrait avec un meilleur teint. Il vous manque du rouge : allez chez Windsor & Newton avec leur carte (26).",
-                   "Prenez la carte 26 et posez-la sur le plan (13), le viseur sur Windsor & Newton : carte 77."] },
+                   "Prenez la carte 26 et posez-la sur le plan (14), le viseur sur Windsor & Newton : carte 77."] },
     "26": { title: "Carte de Windsor & Newton", color: "gray", shows: [], overlay: true,
-            hint: ["Posez la carte de la boutique sur le plan (13), le viseur sur Windsor & Newton.",
+            hint: ["Posez la carte de la boutique sur le plan (14), le viseur sur Windsor & Newton.",
                    "Les rues visibles forment 77 : prenez la carte 77."] },
     "77": { title: "Boutique Windsor & Newton", color: "gray", shows: [], discards: ["26"],
             mods: [{ v: 10, l: "Peinture bleue (50 F)" }, { v: 20, l: "Peinture rouge (50 F)" }, { v: 30, l: "Peinture jaune (50 F)" },
@@ -103,7 +105,7 @@ window.GAME = {
                    "Palette → carte 18, cliquez sur le visage, peignez le teint en rouge → carte 7."] },
     "7":  { title: "Portrait de Théophile", color: "red", shows: [],
             hint: ["Offrez ce portrait à Théophile.", "7 + 18 = 25."] },
-    "25": { title: "Un coin sombre de la galerie", color: "gray", shows: [], discards: ["13", "7", "18", "77", "i"],
+    "25": { title: "Un coin sombre de la galerie", color: "gray", shows: [], discards: ["13", "14", "7", "18", "77", "i"],
             hint: ["Il faut trouver la carte de Madame de Liseul.", "Ses initiales : prenez la carte ML."] },
     "ML": { title: "Madame de Liseul", color: "gray", shows: ["10"], discards: ["25"],
             hint: ["Elle vous invite à entrer.", "Prenez la carte 10."] },
@@ -197,10 +199,10 @@ window.GAME = {
 
   hidden: {
     "57": { all: ["51", "13"] },
-    "22": { all: ["39", "13"] },
+    "22": { all: ["39", "14"] },
     "21": { all: ["29", "13"] },
     "27": { all: ["29", "13"] },
-    "77": { all: ["26", "13"] },
+    "77": { all: ["26", "14"] },
     "ML": { all: ["25"] },
     "M":  { all: ["91"] },
     "W":  { all: ["91"] },
@@ -214,9 +216,10 @@ window.GAME = {
     "2":  { all: ["88"] }
   },
 
-  /* Plan de Paris (v1.9) : lieux (px de l'image du plan, 1040 × 896 : deux cartes, 13 et 14) où une carte posée s'aimante, viseur des cartes à poser (px de carte 520 × 896) */
-  plan: { id: "13", w: 300, h: 258, img: [1040, 896], visor: [260, 330],
-    places: [[170, 170], [520, 118], [862, 186], [296, 516], [742, 560], [548, 420], [960, 470], [72, 600]] },
+  /* Plan de Paris (v1.9) : lieux (px de chaque carte du plan, 13 et 14) où une carte posée s'aimante, viseur des cartes à poser (px de carte 520 × 896) */
+  plan: { visor: [260, 330], cards: {
+    "13": [[186, 196], [392, 360], [204, 566], [64, 440]],
+    "14": [[330, 196], [204, 520], [410, 620], [140, 330]] } },
 
   /* Cartes données uniquement par une machine */
   machineOnly: ["18", "7", "89", "37", "5", "D"],

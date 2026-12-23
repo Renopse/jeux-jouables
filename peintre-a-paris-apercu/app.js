@@ -8,7 +8,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const rid = (n = 6) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 const LAND = new Set(["V", "72", "71"]);
 const PLAN = G.plan || null; // plan de Paris (v1.9) : grande carte paysage
-const isWide = id => LAND.has(id) || (PLAN && id === PLAN.id);
+const isWide = id => LAND.has(id);
 const PEN_MS = G.penaltyMin * 60000, DUR_MS = G.durationMin * 60000;
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -100,7 +100,7 @@ const nameInput = $("#nameInput"); nameInput.value = myName;
 $("#versionTag").textContent = G.version;
 /* Raccourci de test (v1.6) : 5 clics rapides sur le numéro de version → aller directement à un acte. */
 const JUMPS = (() => {
-  const a2 = ["33", "i", "30", "63", "51", "13", "39", "57", "29", "21", "17", "27", "22", "70", "87", "66", "4", "18", "26", "77", "44", "54", "45", "46", "47", "5", "98", "7", "25", "ML", "10"];
+  const a2 = ["33", "i", "30", "63", "51", "13", "14", "39", "57", "29", "21", "17", "27", "22", "70", "87", "66", "4", "18", "26", "77", "44", "54", "45", "46", "47", "5", "98", "7", "25", "ML", "10"];
   const a3 = a2.concat(["90", "N", "C", "89", "91", "G", "F", "M", "T", "Z", "V"]);
   const fin = a3.concat(["6", "99", "42", "71", "72", "73", "81", "37", "43", "D", "88"]);
   return [["Acte I · la toile disparue", []], ["Acte II · le château de Madame de Liseul", a2], ["Acte III · la réception", a3],
@@ -132,7 +132,14 @@ function needName() { myName = nameInput.value.trim().slice(0, 24); if (!myName)
 $("#createBtn").onclick = () => { if (!needName()) return; enter(rid(5).toUpperCase(), true); };
 $("#joinBtn").onclick = () => { if (!needName()) return; const c = $("#codeInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c.length < 4) { toast("Entrez le code donné par l'hôte (5 caractères).", true); return; } enter(c, false); };
 const hashCode = location.hash.replace("#", "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-if (hashCode.length >= 4) { $("#codeInput").value = hashCode; if (myName) setTimeout(() => enter(hashCode, false), 50); }
+/* Lien d'aperçu : ?acte=2 (ou 3, ou fin) lance une nouvelle partie directement à cet acte, avec les bonnes cartes en jeu et défaussées. */
+const startAct = (() => { const v = (new URLSearchParams(location.search).get("acte") || "").toLowerCase(); return { "1": 0, "2": 1, "3": 2, "fin": 3 }[v]; })();
+if (startAct !== undefined) {
+  if (!myName) { myName = "Testeur"; nameInput.value = myName; store.set("pap.name", myName); }
+  const code = rid(5).toUpperCase();
+  history.replaceState(null, "", location.pathname + "#" + code); // un rechargement reprend la partie au lieu d'en recréer une
+  setTimeout(() => { enter(code, true); if (startAct > 0) setTimeout(() => jumpTo(startAct), 300); }, 50);
+} else if (hashCode.length >= 4) { $("#codeInput").value = hashCode; if (myName) setTimeout(() => enter(hashCode, false), 50); }
 
 function enter(code, creating) {
   room = code; location.hash = code;
@@ -242,7 +249,6 @@ $("#takeForm").onsubmit = e => {
   take(id);
 };
 function take(id) {
-  if (PLAN && id === "14" && has(PLAN.id)) { toast("La carte 14 est la moitié droite du plan de Paris (13), déjà en jeu."); return showCard(PLAN.id); } // plan sur deux cartes
   const r = evaluate(id);
   if (r === "ok" || r === "pen") return grant(id);
   if (r === "vpen") return virtualPenalty(id);
@@ -630,7 +636,7 @@ function openPiano() {
 const BW = 1000, CWD = 150, CHT = 258, SX = 164, SY = 272, PAD = 12;
 let lastDrag = 0, boardScale = 1;
 const isPiece = k => k.startsWith("p:");
-const sizeOf = k => isPiece(k) ? [150, 199] : PLAN && k === PLAN.id ? [PLAN.w, PLAN.h] : LAND.has(k) ? [CHT, CWD] : [CWD, CHT];
+const sizeOf = k => isPiece(k) ? [150, 199] : LAND.has(k) ? [CHT, CWD] : [CWD, CHT];
 const spanOf = k => { const [w, h] = sizeOf(k); return [Math.max(1, Math.ceil((w + 14) / SX)), Math.max(1, Math.ceil((h + 14) / SY))]; };
 function boardLayout() {
   const cols = Math.floor((BW - PAD) / SX), pos = {}, used = new Set();
@@ -648,15 +654,17 @@ function boardLayout() {
   return { keys, pos };
 }
 /* Une carte à poser lâchée près d'un lieu du plan s'aimante : son viseur se centre sur le lieu (v1.9). */
-function snapToPlan(k, x, y, p, pos) {
+function snapToPlan(k, x, y, p, pos) { // plan de Paris en deux cartes (13 et 14) : la carte posée s'aimante au lieu le plus proche
   if (!PLAN || !C[k] || !C[k].overlay || (p.r || 0) % 360 || p.f) return null;
-  const P = pos[PLAN.id]; if (!P || (P.r || 0) % 360 || P.f) return null;
   const vx = PLAN.visor[0] * CWD / 520, vy = PLAN.visor[1] * CHT / 896;
   let best = null, bd = 34;
-  for (const [px, py] of PLAN.places) {
-    const lx = P.x + px * PLAN.w / PLAN.img[0], ly = P.y + py * PLAN.h / PLAN.img[1];
-    const dd = Math.hypot(x + vx - lx, y + vy - ly);
-    if (dd < bd) { bd = dd; best = [Math.round(lx - vx), Math.round(ly - vy)]; }
+  for (const id in PLAN.cards) {
+    const P = pos[id]; if (!P || (P.r || 0) % 360 || P.f) continue;
+    for (const [px, py] of PLAN.cards[id]) {
+      const lx = P.x + px * CWD / 520, ly = P.y + py * CHT / 896;
+      const dd = Math.hypot(x + vx - lx, y + vy - ly);
+      if (dd < bd) { bd = dd; best = [Math.round(lx - vx), Math.round(ly - vy)]; }
+    }
   }
   return best;
 }

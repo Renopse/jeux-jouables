@@ -2,6 +2,7 @@
    de l'image. Toucher le numéro dans la vue d'une carte ferme la vue et prend la carte (si elle est accessible). */
 window.HOTSPOTS = {
   "63": [["13", 0.629, 0.777], ["51", 0.198, 0.806], ["39", 0.819, 0.808]],
+  "13": [["14", 0.912, 0.951]],
   "57": [["29", 0.842, 0.849]],
   "18": [["26", 0.638, 0.375]],
   "21": [["17", 0.635, 0.497]],
