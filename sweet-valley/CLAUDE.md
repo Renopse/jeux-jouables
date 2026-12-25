@@ -1,0 +1,26 @@
+# Sweet Valley — version jouable en ligne
+
+Jeu de Renaud, Pierrick et Loïc (tuiles hexagonales recto paysage / verso objectif, Vallées partagées entre voisins, 2 à 6 joueurs). Répondre en français.
+
+## Où c'est
+- Page publique : https://renopse.github.io/jeux-jouables/sweet-valley/ (`sweet-valley/index.html`, GitHub Pages depuis `main`). L'ancienne adresse https://renopse.github.io/ProjetPLMRenaud/ renvoie ici.
+- Le fichier publié est **assemblé** : ne pas le modifier à la main. Modifier `src/`, puis `python3 sweet-valley/build.py`.
+- Version : première entrée de `src/changelog.js` (une entrée par version, en français, lisible par les auteurs).
+
+## Sources (`src/`)
+- `template.html` : page, styles, règle affichée dans le jeu ; marqueurs `/*@@fichier@@*/` remplacés par les scripts.
+- `data.js` : les 125 tuiles dessinées (`t` terrain F/P/M/L, `r` rivières, `p` chemins, `i` items, `b` pont, `s` dessin SVG).
+- `engine.js` : items (`ITEMS`), objectifs (`OBJROWS`, nombre par défaut `def` = colonne D de l'onglet « Objectifs » du gsheet « Liste des objectifs »), paquet (`buildDeck` : au-delà de 125, copies de faces choisies pour équilibrer items, terrains et rivières/chemins ; un objectif lié à un item n'est jamais sur une tuile qui porte 2 fois cet item), scores, bots.
+- `ui.js` : interface, dessin des tuiles (`landscapeG`, `specialSVG`, `riverPath`), icônes d'objectifs (`objIcon`), réseau (PeerJS, l'hôte fait foi ; relais MQTT de secours), boîte de retours.
+- `peerjs.js` : PeerJS 1.5.4.
+- `pnp/print.js` : planche à imprimer. `node sweet-valley/pnp/print.js <dossier>` → `decoupe.pdf` (feuilles recto-verso A4, hexagones R = 30 mm, graine fixe 20261215, tuiles tour et bonus, dernière page = feuille de score) et `deck.json`.
+
+## Sources de vérité (Google Drive, dossier « Sweet Valley »)
+- Règle : Google Doc « Règle Sweet Valley ». Objectifs et nombres : gsheet « Liste des objectifs », onglet « Objectifs ».
+- PDF publiés : « Sweet Valley - Planche de découpe recto-verso (vX) » et « Sweet Valley - Feuille de score (vX) ».
+- Les anciennes versions vont dans le sous-dossier **OLD** : ne jamais supprimer ni écraser un fichier ; copier un Google Doc dans OLD avant de le modifier.
+- Ne pas modifier les fichiers des co-auteurs (ex. la couverture de Pierrick).
+
+## Retours
+- Formulaire commun « Retours – Jeux jouables » (jeu = « Sweet Valley »), envoyé par la boîte « Instructions pour Claude » du jeu. Statut dans la colonne « Statut » (« Fait v1.22 », etc.).
+- Ancienne feuille propre au jeu (« Instructions Claude ») : plus alimentée depuis la v1.22 ; ses lignes ont été recopiées dans la feuille commune.
