@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Salle d'arcade</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world" aria-label="La salle d'arcade, vue de dessus"></canvas>
+
+<header class="hud">
+  <div class="pill tickets" title="Tickets partagés avec votre partenaire"><span class="tk">T</span> <b id="tk">0</b> <small id="rate"></small></div>
+  <div class="pill who"><span id="me-dot" class="dot"></span><span id="me-name"></span><span id="partner"></span></div>
+  <button class="pill" id="duo-btn">Jouer à deux</button>
+</header>
+
+<nav class="toolbar">
+  <button id="build-btn" class="big">Installer une borne</button>
+  <button id="act-btn" class="big gold" hidden>Jouer</button>
+</nav>
+
+<div id="sheet" class="sheet" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<dialog id="dlg"><div id="dlg-body"></div></dialog>
+
+<div id="mg" class="mg" hidden>
+  <div class="mg-box">
+    <div class="mg-top"><h2 id="mg-title"></h2><button class="ghost" id="mg-quit" aria-label="Quitter la partie">✕</button></div>
+    <div id="mg-area" class="mg-area"></div>
+  </div>
+</div>
+
+<p class="help" id="help">Flèches ou ZQSD pour marcher · E pour jouer · touchez le sol pour vous déplacer</p>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
