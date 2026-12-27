@@ -100,10 +100,10 @@ const nameInput = $("#nameInput"); nameInput.value = myName;
 $("#versionTag").textContent = G.version;
 /* Raccourci de test (v1.6) : 5 clics rapides sur le numéro de version → aller directement à un acte. */
 const JUMPS = (() => {
-  const a2 = ["33", "i", "30", "63", "51", "13", "14", "39", "57", "29", "21", "17", "27", "22", "70", "87", "66", "4", "18", "26", "77", "44", "54", "45", "46", "47", "5", "98", "7", "25", "ML", "10"];
-  const a3 = a2.concat(["90", "N", "C", "89", "91", "G", "F", "M", "T", "Z", "V"]);
+  const a2 = ["33", "i", "30", "63", "51", "13", "14", "39", "57", "29", "21", "17", "27", "22", "70", "87", "66", "4", "18", "26", "77", "44", "54", "45", "46", "47", "5", "98", "7", "25", "ML", "31", "32"];
+  const a3 = a2.concat(["35", "52", "N", "C", "G", "F", "48", "53", "T", "10", "90", "89", "91", "M", "Z", "V"]);
   const fin = a3.concat(["6", "99", "42", "71", "72", "73", "81", "37", "43", "D", "88"]);
-  return [["Acte I · la toile disparue", []], ["Acte II · le château de Madame de Liseul", a2], ["Acte III · la réception", a3],
+  return [["Acte I · la toile disparue", []], ["Acte II · le tableau volé", a2], ["Acte III · la réception", a3],
           ["Énigme finale · carte 88", fin]];
 })();
 function jumpTo(n) {
