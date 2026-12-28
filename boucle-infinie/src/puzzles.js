@@ -19,5 +19,5 @@ for(const K of order){
     const r=wins(p);if(!r||r.cyc.length<Math.min(3,K.length)||r.len<5||!real(p))continue;ok={id:r.cyc.map(c=>C[c].id).sort().join('+'),...p,cyc:r.cyc,n:r.cyc.length,len:r.len};}
   if(!ok||pick.some(p=>p.id===ok.id))continue;ok.cyc.forEach(c=>use[c]=(use[c]||0)+1);pick.push(ok);}
 pick.sort((a,b)=>a.n-b.n||a.len-b.len);
-{const x=E.IX,p={b:[-2,x.athena,-2,-2,x.raijin,-2,-2,-2,-2],h:[x.jorogumo,x.pythie],d:[]},r=wins(p,20000);if(r){pick.unshift({id:'intro',...p,cyc:r.cyc,n:r.cyc.length,len:r.len,intro:1});pick.length=Math.min(pick.length,want);}else console.log('intro impossible');}
+{const x=E.IX,p={b:[-2,x.athena,-2,-2,x.fujin,-2,-2,-2,-2],h:[x.jorogumo,x.pythie],d:[]},r=wins(p,20000);if(r){pick.unshift({id:'intro',...p,cyc:r.cyc,n:r.cyc.length,len:r.len,intro:1});pick.length=Math.min(pick.length,want);}else console.log('intro impossible');}
 fs.writeFileSync('puzzles.json',JSON.stringify(pick));console.log(pick.length,'énigmes en',((Date.now()-t0)/1000).toFixed(0),'s ;',pick.map(p=>p.n+':'+p.id).join('  '));

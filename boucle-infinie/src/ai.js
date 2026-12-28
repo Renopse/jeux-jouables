@@ -45,12 +45,13 @@ function threat(S,pl,budget){
   const T=E.clone(S);T.sim=1;T.log=[];T.deck=[];T.cur=pl;T.turn=1;T.ph='main';T.pend=[];T.fx=null;T.hold=null;T.hist=[];T.trace=[];T.pl=[];T.loop=0;T.win=null;
   T.p[0].h=T.p[0].h.map(()=>U);T.p[1].h=T.p[1].h.map(()=>U);const X=E.apply(T,{a:'draw'});if(X.cur!==pl||!X.pend.length)return null;
   const r=solve(X,budget||900,30);return r?[...new Set(r.path.map(m=>m.c).filter(c=>c>=0&&S.p[pl].b.includes(c)))]:null;}
+const DEF={hc:5,h2:.5,bw:.9,ow:20};
 function evalS(S,pl,lvl){
   if(S.win===pl)return 1e6;
   const me=S.p[pl],op=S.p[1-pl];const nb=me.b.filter(c=>c>=0).length;
-  const mat=q=>{const n=q.b.filter(c=>c>=0).length;return 1.1*Math.min(q.h.length,9)+.9*Math.min(n,7)+.12*Math.min(q.d.length,8);};
+  const P=lvl||DEF;const mat=q=>{const n=q.b.filter(c=>c>=0).length;const h=q.h.length;return 1.1*Math.min(h,P.hc)+P.h2*Math.max(0,Math.min(h,8)-P.hc)+P.bw*Math.min(n,7)+.12*Math.min(q.d.length,8);};
   let v=mat(me)-.5*mat(op);
-  if(lvl>0)v+=26*potential(S,pl)-13*potential(S,1-pl);
+  if(lvl)v+=26*potential(S,pl)-P.ow*potential(S,1-pl);
   return v;
 }
 /* chaîne gloutonne en simulation pour évaluer un coup */
@@ -73,13 +74,13 @@ function pick1(S,pl,lvl,rng){
   }
   return best;
 }
-const LV={0:{b:0,lvl:0,noise:3},1:{b:400,lvl:1,noise:1.2},2:{b:2500,lvl:1,noise:.15}};
+const LV={0:{b:0,lvl:0,noise:3},1:{b:400,lvl:DEF,noise:1.2},2:{b:2500,lvl:DEF,noise:.15}};
 /* plan en cours (boucle trouvée) mémorisé dans mem */
 function choose(S,level,mem,rng){
   rng=rng||Math.random;mem=mem||{};const pl=S.cur,cfg=LV[level]||LV[2];
   const L=E.legal(S);
   if(L.length===1)return L[0];
-  if(S.ph==='limit'){let b=null,bv=-1e9;for(const m of L){const T=toSim(S);const i=T.p[pl].h.indexOf(m.c);T.p[pl].h.splice(i,1);T.p[pl].d.push(m.c);const v=evalS(T,pl,1);if(v>bv){bv=v;b=m;}}return b;}
+  if(S.ph==='limit'){let b=null,bv=-1e9;for(const m of L){const T=toSim(S);const i=T.p[pl].h.indexOf(m.c);T.p[pl].h.splice(i,1);T.p[pl].d.push(m.c);const v=evalS(T,pl,DEF);if(v>bv){bv=v;b=m;}}return b;}
   // garde-fou : pas plus de 200 décisions par tour
   if(mem.ct!==S.turn){mem.ct=S.turn;mem.cn=0;}if(++mem.cn>200&&S.ph!=='main'){mem.plan=null;const q=L.find(m=>m.a==='end'||m.a==='skip');return q||L[0];}
   // suivre le plan
@@ -123,6 +124,6 @@ function choose(S,level,mem,rng){
 }
 /* petites cartes à effet d'adjacence : préférer être entouré */
 function adjBonus(S,pl,c,p){if(p>8)return 0;const b=S.p[pl].b;let v=0;for(const q of E.ADJ[p])if(b[q]>=0)v+=.12;const w=CARDS[c];if((w.w&&w.w.adj)||(w.do||w.arr||[]).some(s=>s.adj))v*=2.5;if(p===4)v+=.1;return v;}
-function pay(T,pl){const L=E.legal(T);let b=L[0],bv=-1e9;for(const m of L){const X=E.apply(E.clone(T),m);const v=evalS(X,pl,1);if(v>bv){bv=v;b=m;}}return b;}
-return{threat,solve,choose,potential,setBook,evalS,toSim,LV};
+function pay(T,pl){const L=E.legal(T);let b=L[0],bv=-1e9;for(const m of L){const X=E.apply(E.clone(T),m);const v=evalS(X,pl,DEF);if(v>bv){bv=v;b=m;}}return b;}
+return{DEF,threat,solve,choose,potential,setBook,evalS,toSim,LV};
 });

@@ -1,7 +1,7 @@
 /* Moteur de Boucle Infinie : règles pures, état JSON clonable. Navigateur + Node. */
 (function(r,f){if(typeof module=='object')module.exports=f(require('./cards.js'));else r.ENGINE=f(r.CARDS);})(this,function(CARDS){
-const VERSION='0.4';
-const R={LOOPS:1,HAND:[4,5],GIFT:1,LIMIT:8,DRAW:2,CAP:120}; // réglages
+const VERSION='0.5';
+const R={LOOPS:1,HAND:[4,5],GIFT:1,GDRAW:0,LIMIT:8,DRAW:2,CAP:120}; // réglages
 const N=CARDS.length,U=-1; // U = carte inconnue (utilisée par la recherche des bots)
 const IX={};CARDS.forEach((c,i)=>{IX[c.id]=i;});
 const cv=CARDS.map(c=>{const k=c.cost||{};return c.cv!=null?c.cv:(k.d||0)+(k.s||0)+(k.b||0)+(k.x||0)+(k.cd||k.cb||k.hm!=null||k.co?1:0);});
@@ -30,7 +30,8 @@ function emit(S,e,cards,cells,x){
   for(const i of L){
     const w=CARDS[i].w,pos=me.b.indexOf(i);
     if(w.opp)continue;
-    if(w.self){if(!cards.includes(i))continue;}else if(pos<0)continue;
+    if(w.self){const k=cards.indexOf(i);if(k<0||(cells.length&&cells[k]<0))continue;} // une carte adverse ne réagit pas à mes actions
+    else if(pos<0)continue;
     if(w.other&&!cards.some(c=>c!==i))continue;
     if(w.free&&!(x&&x.free))continue;
     if(w.paid&&(x&&x.free))continue;
@@ -80,7 +81,7 @@ function canPlay(S,c){if(c<0)return false;const me=S.p[S.cur],k=CARDS[c].cost||{
 function legal(S){
   if(S.win!=null)return[];
   const me=S.p[S.cur];
-  if(S.ph==='main'){const r=[{a:'draw'}];for(const c of me.h)if(canPlay(S,c))r.push({a:'play',c});return r;}
+  if(S.ph==='main'){const r=[];for(const c of me.h)if(canPlay(S,c))r.push({a:'play',c});if(me.h.length<R.LIMIT||!r.length)r.unshift({a:'draw'});return r;}
   if(S.ph==='limit')return[...new Set(me.h)].map(c=>({a:'pick',c}));
   if(S.hold){
     if(S.hold.paid.length<S.hold.need.length){const t=S.hold.need[S.hold.paid.length];
@@ -94,14 +95,14 @@ function legal(S){
       const B=me.b.includes(f.t)&&s.o!=='oppMove'?me.b:S.p[1-S.cur].b,p=B.indexOf(f.t);return ADJ[p].map(p=>({a:'cell',p}));
     }
     const r=targets(S,f,s).map(c=>({a:'pick',c}));
-    if(!f.acc.length)r.push({a:'skip'});
+    if(!f.acc.length&&f.i===0||!r.length)r.push({a:'skip'}); // facultatif, mais un effet commencé se termine
     return r;
   }
   const r=[],seen=new Set();S.pend.forEach((p,i)=>{const k=p.c+p.k+(p.x||'');if(seen.has(k))return;seen.add(k);r.push({a:'res',i});});
   r.push({a:'end'});return r;
 }
 function place(S,c,p,x){ // pose la carte (déjà retirée de sa zone)
-  if(p>8){const op=S.p[1-S.cur],q=p-9,old=op.b[q];op.b[q]=c;op.d.push(old);log(S,{k:'gift',c,p:q,over:old});emit(S,'sac',[old],[-1],{});emit(S,'play',[c],[-1],x);return;}
+  if(p>8){const op=S.p[1-S.cur],q=p-9,old=op.b[q];op.b[q]=c;op.d.push(old);log(S,{k:'gift',c,p:q,over:old});emit(S,'sac',[old],[-1],{});emit(S,'play',[c],[-1],x);const g=[];for(let i=0;i<R.GDRAW;i++){const t=takeTop(S);if(t!=null){S.p[S.cur].h.push(t);g.push(t);}}if(g.length){log(S,{k:'draw',cs:g,gift:1});emit(S,'draw',g,[],{});}return;}
   const me=S.p[S.cur],old=me.b[p];S.pl.push(c);
   if(old>=0){me.b[p]=-2;me.d.push(old);log(S,{k:'cover',c:old,p});emit(S,'sac',[old],[p],{});}
   me.b[p]=c;log(S,{k:'place',c,p,free:x.free,from:x.from});

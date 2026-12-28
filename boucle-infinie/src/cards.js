@@ -18,7 +18,7 @@ return [
 {id:'pythie',n:'La Pythie',pan:'G',cost:{},arr:[D(2)]},
 {id:'orphee',n:'Orphée',pan:'G',br:'E',cost:{},arr:[RE({any:1})]},
 {id:'persephone',n:'Perséphone',pan:'G',br:'J',cost:{d:1},w:{e:['move'],self:1},do:[PL('d',{max:1})]},
-{id:'promethee',n:'Prométhée',pan:'G',br:'N',cost:{d:2},w:{e:['play'],both:1},do:[D(1)]},
+{id:'promethee',n:'Prométhée',pan:'G',br:'N',cost:{d:2},w:{e:['play'],both:1,other:1},do:[D(1)]},
 {id:'cerbere',n:'Cerbère',pan:'G',br:'M',cost:{},zone:[2],w:{e:['discard']},do:[SA({other:1})]},
 // ÉGYPTE — la mort n'est qu'un passage : récupérer
 {id:'osiris',n:'Osiris',pan:'E',br:'M',cost:{d:1},w:{e:['sac']},do:[RE({that:1})]},
@@ -30,9 +30,9 @@ return [
 {id:'khepri',n:'Khépri',pan:'E',br:'J',cost:{},w:{e:['move'],self:1},do:[RE({})]},
 {id:'ammout',n:'Ammout',pan:'E',br:'M',cost:{},w:{e:['recover']},do:[SA({other:1})]},
 // MEXICA — le sang nourrit le soleil : sacrifier
-{id:'quetzal',n:'Quetzalcóatl',pan:'M',cost:{d:1},w:{e:['sac'],both:1},do:[D(1)]},
+{id:'quetzal',n:'Quetzalcóatl',pan:'M',br:'J',cost:{},w:{e:['sac']},do:[MV({})]},
 {id:'tezca',n:'Tezcatlipoca',pan:'M',cost:{s:1},w:{e:['play'],other:1,from:'h'},do:[SA({diff:1})]},
-{id:'huitzi',n:'Huitzilopochtli',pan:'M',br:'J',cost:{},w:{e:['sac']},do:[MV({})]},
+{id:'huitzi',n:'Huitzilopochtli',pan:'M',cost:{d:1},w:{e:['sac'],both:1},do:[D(1)]},
 {id:'xipe',n:'Xipe Totec',pan:'M',cost:{},w:{e:['sac'],self:1},do:[RE({that:1})]},
 {id:'mictlan',n:'Mictlantecuhtli',pan:'M',br:'C',cost:{d:1},w:{e:['sac','bounce']},zone:[2],do:[PL('d',{any:1})]},
 {id:'coatlicue',n:'Coatlicue',pan:'M',cost:{},arr:[SA({other:1}),D(3)]},
@@ -41,7 +41,7 @@ return [
 // NORD — les neuf mondes communiquent : jouer gratuitement
 {id:'odin',n:'Odin',pan:'N',cost:{s:1},w:{e:['discard']},do:[PL('d',{max:1})]},
 {id:'loki',n:'Loki',pan:'N',cost:{d:1},w:{e:['bounce']},do:[AC({adj:1,orOpp:1})]},
-{id:'thor',n:'Thor',pan:'N',cost:{co:3},arr:[{o:'oppSac'}]},
+{id:'thor',n:'Thor',pan:'N',cost:{co:2},arr:[{o:'oppSac'}]},
 {id:'freyja',n:'Freyja',pan:'N',br:'C',cost:{d:1},w:{e:['bounce']},do:[PL('h',{diff:1})]},
 {id:'heimdall',n:'Heimdall',pan:'N',cost:{},w:{e:['play'],free:1,both:1},do:[D(1)]},
 {id:'fenrir',n:'Fenrir',pan:'N',cost:{b:1},w:{e:['draw']},do:[PL('h',{max:0})]},
@@ -51,7 +51,7 @@ return [
 {id:'amaterasu',n:'Amaterasu',pan:'J',cost:{d:1},w:{e:['move'],tz:0},do:[PL('h',{max:1})]},
 {id:'susanoo',n:'Susanoo',pan:'J',br:'C',cost:{d:1},w:{e:['move']},do:[BO({other:1})]},
 {id:'inari',n:'Inari',pan:'J',cost:{},w:{e:['bounce']},do:[MV({any:1})]},
-{id:'raijin',n:'Raijin',pan:'J',cost:{},w:{e:['discard']},do:[MV({})]},
+{id:'fujin',n:'Fūjin',pan:'J',cost:{},w:{e:['discard']},do:[MV({})]},
 {id:'tengu',n:'Le Tengu',pan:'J',br:'E',cost:{},w:{e:['move'],adj:1},do:[RE({})]},
 {id:'tanuki',n:'Le Tanuki',pan:'J',cost:{d:2},w:{e:['recover']},do:[AC({adj:1})]},
 {id:'kitsune',n:'Kitsune',pan:'J',br:'N',cost:{cb:3},w:{e:['move'],adj:1},do:[PL('h',{max:0})]},
@@ -59,7 +59,7 @@ return [
 // CELTES — les marées reprennent ce qu'elles donnent : remonter
 {id:'morrigan',n:'La Morrígan',pan:'C',cost:{cd:2},w:{e:['discard']},do:[BO({other:1})]},
 {id:'cernunnos',n:'Cernunnos',pan:'C',cost:{},w:{e:['bounce'],both:1},do:[D(1)]},
-{id:'lug',n:'Lug',pan:'C',cost:{},w:{e:['bounce']},do:[DI(1)]},
+{id:'manannan',n:'Manannán',pan:'C',cost:{},w:{e:['bounce']},do:[DI(1)]},
 {id:'dagda',n:'Le Dagda',pan:'C',br:'E',cost:{d:1},w:{e:['draw']},do:[RE({})]},
 {id:'brigid',n:'Brigid',pan:'C',cost:{},arr:[BO({other:1}),D(1)]},
 {id:'selkie',n:'La Selkie',pan:'C',br:'E',cost:{},w:{e:['recover']},do:[BO({})]},
