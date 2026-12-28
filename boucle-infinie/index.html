@@ -230,7 +230,7 @@ return {parts,cost,step,steps,trig,full:c=>`${c.n} [${cost(c)}] ${parts(c).map(p
 
 /* Moteur de Boucle Infinie : règles pures, état JSON clonable. Navigateur + Node. */
 (function(r,f){if(typeof module=='object')module.exports=f(require('./cards.js'));else r.ENGINE=f(r.CARDS);})(this,function(CARDS){
-const VERSION='0.5';
+const VERSION='0.6';
 const R={LOOPS:1,HAND:[4,5],GIFT:1,GDRAW:0,LIMIT:8,DRAW:2,CAP:120}; // réglages
 const N=CARDS.length,U=-1; // U = carte inconnue (utilisée par la recherche des bots)
 const IX={};CARDS.forEach((c,i)=>{IX[c.id]=i;});
@@ -247,7 +247,7 @@ function newGame(seed,opts){
   return S;
 }
 function clone(S){return{...S,deck:S.deck.slice(),p:[{b:S.p[0].b.slice(),h:S.p[0].h.slice(),d:S.p[0].d.slice()},{b:S.p[1].b.slice(),h:S.p[1].h.slice(),d:S.p[1].d.slice()}],pend:S.pend.slice(),fx:S.fx?{...S.fx,acc:S.fx.acc.slice()}:null,hold:S.hold?{...S.hold,paid:S.hold.paid.slice()}:null,hist:S.hist.slice(),trace:S.trace.slice(),pl:S.pl.slice(),log:S.sim?S.log:S.log.slice()};}
-const log=(S,o)=>{if(!S.sim)S.log.push({t:S.turn,p:S.cur,...o});};
+const log=(S,o)=>{if(!S.sim)S.log.push({t:S.turn,...o,at:o.p,p:o.react?o.p:S.cur});};
 function rm(a,x){const i=a.indexOf(x);if(i<0)return false;a.splice(i,1);return true;}
 function takeTop(S){
   if(S.sim)return U;
@@ -262,6 +262,7 @@ function emit(S,e,cards,cells,x){
     if(w.opp)continue;
     if(w.self){const k=cards.indexOf(i);if(k<0||(cells.length&&cells[k]<0))continue;} // une carte adverse ne réagit pas à mes actions
     else if(pos<0)continue;
+    if(w.e.includes('sac')&&w.e.includes('bounce')&&!w.self&&!w.both&&!cells.some(p=>p>=0))continue; // « quitte votre plateau »
     if(w.other&&!cards.some(c=>c!==i))continue;
     if(w.free&&!(x&&x.free))continue;
     if(w.paid&&(x&&x.free))continue;
@@ -332,7 +333,7 @@ function legal(S){
   r.push({a:'end'});return r;
 }
 function place(S,c,p,x){ // pose la carte (déjà retirée de sa zone)
-  if(p>8){const op=S.p[1-S.cur],q=p-9,old=op.b[q];op.b[q]=c;op.d.push(old);log(S,{k:'gift',c,p:q,over:old});emit(S,'sac',[old],[-1],{});emit(S,'play',[c],[-1],x);const g=[];for(let i=0;i<R.GDRAW;i++){const t=takeTop(S);if(t!=null){S.p[S.cur].h.push(t);g.push(t);}}if(g.length){log(S,{k:'draw',cs:g,gift:1});emit(S,'draw',g,[],{});}return;}
+  if(p>8){const op=S.p[1-S.cur],q=p-9,old=op.b[q];op.b[q]=-2;op.d.push(old);log(S,{k:'gift',c,p:q,over:old});emit(S,'sac',[old],[-1],{});op.b[q]=c;emit(S,'play',[c],[-1],x);const g=[];for(let i=0;i<R.GDRAW;i++){const t=takeTop(S);if(t!=null){S.p[S.cur].h.push(t);g.push(t);}}if(g.length){log(S,{k:'draw',cs:g,gift:1});emit(S,'draw',g,[],{});}return;}
   const me=S.p[S.cur],old=me.b[p];S.pl.push(c);
   if(old>=0){me.b[p]=-2;me.d.push(old);log(S,{k:'cover',c:old,p});emit(S,'sac',[old],[p],{});}
   me.b[p]=c;log(S,{k:'place',c,p,free:x.free,from:x.from});
@@ -496,7 +497,7 @@ function pick1(S,pl,lvl,rng){
   }
   return best;
 }
-const LV={0:{b:0,lvl:0,noise:3},1:{b:400,lvl:DEF,noise:1.2},2:{b:2500,lvl:DEF,noise:.15}};
+const LV={0:{b:0,lvl:0,noise:3},1:{b:120,lvl:{...DEF,ow:6},noise:3.5},2:{b:2500,lvl:DEF,noise:.15}};
 /* plan en cours (boucle trouvée) mémorisé dans mem */
 function choose(S,level,mem,rng){
   rng=rng||Math.random;mem=mem||{};const pl=S.cur,cfg=LV[level]||LV[2];
@@ -806,12 +807,12 @@ function game(){
   else if(S.fx){const s=E.stepsOf(S.fx)[S.fx.i];msg=`<b>${esc(nm(S.fx.c))}</b> : ${S.fx.t!=null?`où ${s.o==='play'?'jouer':'déplacer'} ${esc(nm(S.fx.t))} ?`:rich(T.step(s))+'.'}`;btn=(L.some(m=>m.a==='skip')?'<button class="btn sec" data-a="skip">Passer</button>':'')+ub;if(dpick)btn='<button class="btn" data-a="pickd">Choisir</button>'+btn;}
   else if(chain){msg='Touchez une carte <b>illuminée</b> pour déclencher son effet.';btn=ub+'<button class="btn sec" data-a="end">Finir</button>';}
   if(S.hold&&S.hold.need[S.hold.paid.length]==='x')btn='<button class="btn" data-a="pickd">Choisir</button>'+btn;
-  const off=chain?[...new Set(S.pend.filter(p=>!me.b.includes(p.c)).map(p=>p.c))]:[];
+  const dup=chain?S.pend.map((p,i)=>({p,i})).filter(q=>q.p.x&&E.usesThat[q.p.c]&&S.pend.filter(z=>z.c===q.p.c).length>1):[];const off=chain?[...new Set(S.pend.filter(p=>!me.b.includes(p.c)&&!dup.some(q=>q.p===p)).map(p=>p.c))]:[];
   const playable=new Set(L.filter(m=>m.a==='play').map(m=>m.c));
   return `<div class="game"><div class="top"><button data-a="menu" aria-label="Menu">☰</button><span class="t">${ui.pz!=null?'Énigme '+(ui.pz+1):'Tour '+Math.ceil(S.turn/2)}</span><button data-a="wheel">Roue</button><button data-a="rules">Règles</button></div>
   ${ui.pz!=null&&PUZZLES[ui.pz].intro?`<div class="panel pzh">${coach()}</div>`:ui.pz!=null?`<div class="panel pzh"><p><b>Un seul tour pour trouver l’infini.</b> Piochez ou jouez une carte, puis enchaînez les effets jusqu’à revenir au même plateau.</p><p class="sub">Appui long sur une carte : son texte. Menu ☰ : un indice.</p></div>`:''}<div class="opp" ${ui.pz!=null?'style="display:none"':''}><div class="mini">${op.b.map((c,p)=>cell(op.b,p,false)).join('')}</div><div class="inf"><div class="st"><span class="chip">${esc(NET.names[o])}</span><span class="chip">${op.h.length} en main</span><button class="chip" data-a="dis" data-v="${o}">Défausse ${op.d.length}</button></div><div class="log" aria-live="polite">${log.map(x=>`<div>${x}</div>`).join('')}</div></div></div>
   <div class="board">${me.b.map((c,p)=>cell(me.b,p,true)).join('')}</div>
-  <div><div class="bar"><div class="msg" aria-live="polite">${msg}</div>${btn}</div>${off.length?`<div class="pend">${off.map(c=>`<button data-res="${c}"><i>${artOf(c)}</i>${esc(nm(c))}</button>`).join('')}</div>`:''}<div class="row" style="justify-content:space-between;font-size:13.5px"><span class="sub">Main ${me.h.length} · Pioche ${S.deck.length}</span><button class="chip ${dpick?'glow':''}" data-a="${dpick?'pickd':'dis'}" data-v="${v}">Votre défausse ${me.d.length}</button></div></div>
+  <div><div class="bar"><div class="msg" aria-live="polite">${msg}</div>${btn}</div>${off.length||dup.length?`<div class="pend">${dup.map(q=>`<button data-idx="${q.i}"><i>${artOf(q.p.c)}</i>${esc(nm(q.p.c))} : ${esc(q.p.x.map(nm).join(', '))}</button>`).join('')}${off.map(c=>`<button data-res="${c}"><i>${artOf(c)}</i>${esc(nm(c))}</button>`).join('')}</div>`:''}<div class="row" style="justify-content:space-between;font-size:13.5px"><span class="sub">Main ${me.h.length} · Pioche ${S.deck.length}</span><button class="chip ${dpick?'glow':''}" data-a="${dpick?'pickd':'dis'}" data-v="${v}">Votre défausse ${me.d.length}</button></div></div>
   <div class="hand">${me.h.map(c=>c<0?'':`<div class="hc ${my&&S.ph==='main'&&!playable.has(c)?'no':''}">${cardHtml(c,{cost:1,cls:picks.has(c)?'tgt':choosing?'dim':''})}</div>`).join('')}</div></div>
   ${NET.mode==='local'&&ui.cover!==S.cur&&S.win==null?`<div class="cover"><h1>${esc(NET.names[S.cur])}</h1><p>Prenez le téléphone. ${esc(NET.names[1-S.cur])} ne regarde plus.</p><button class="btn" data-a="uncover">Je suis prêt</button></div>`:''}
   ${S.win!=null&&!ui.hideWin?winHtml():ui.fail&&S.win==null?`<div class="win"><div><h2>Pas encore l’infini</h2><p class="path">Le tour s’est terminé sans boucle. Cherchez comment revenir exactement au même plateau.</p><button class="btn" data-a="again">Réessayer</button><button class="btn sec" data-a="hint">Un indice</button><button class="btn sec" data-a="quit">Accueil</button></div></div>`:''}`;}
@@ -877,9 +878,10 @@ document.addEventListener('pointerdown',e=>{const c=e.target.closest('.game [dat
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.game'))e.preventDefault();});
 document.addEventListener('click',e=>{if(lpd){lpd=false;return;}
   if(e.target.id==='sheet')return A.close();
-  const t=e.target.closest('[data-a],[data-c],[data-cell],[data-res],[data-pick]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-a],[data-c],[data-cell],[data-res],[data-pick],[data-idx]');if(!t)return;const d=t.dataset;
   if(d.a)return A[d.a](d.v);
   if(d.cell!=null)return act({a:'cell',p:+d.cell});
+  if(d.idx!=null)return act({a:'res',i:+d.idx});
   if(d.pick!=null){ui.sheet=null;return act({a:'pick',c:+d.pick});}
   const c=+(d.res??d.c);
   if(!S||S.win!=null||S.cur!==viewer())return A.info(c);

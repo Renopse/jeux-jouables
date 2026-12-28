@@ -74,7 +74,7 @@ function pick1(S,pl,lvl,rng){
   }
   return best;
 }
-const LV={0:{b:0,lvl:0,noise:3},1:{b:400,lvl:DEF,noise:1.2},2:{b:2500,lvl:DEF,noise:.15}};
+const LV={0:{b:0,lvl:0,noise:3},1:{b:120,lvl:{...DEF,ow:6},noise:3.5},2:{b:2500,lvl:DEF,noise:.15}};
 /* plan en cours (boucle trouvée) mémorisé dans mem */
 function choose(S,level,mem,rng){
   rng=rng||Math.random;mem=mem||{};const pl=S.cur,cfg=LV[level]||LV[2];

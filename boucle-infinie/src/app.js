@@ -129,12 +129,12 @@ function game(){
   else if(S.fx){const s=E.stepsOf(S.fx)[S.fx.i];msg=`<b>${esc(nm(S.fx.c))}</b> : ${S.fx.t!=null?`où ${s.o==='play'?'jouer':'déplacer'} ${esc(nm(S.fx.t))} ?`:rich(T.step(s))+'.'}`;btn=(L.some(m=>m.a==='skip')?'<button class="btn sec" data-a="skip">Passer</button>':'')+ub;if(dpick)btn='<button class="btn" data-a="pickd">Choisir</button>'+btn;}
   else if(chain){msg='Touchez une carte <b>illuminée</b> pour déclencher son effet.';btn=ub+'<button class="btn sec" data-a="end">Finir</button>';}
   if(S.hold&&S.hold.need[S.hold.paid.length]==='x')btn='<button class="btn" data-a="pickd">Choisir</button>'+btn;
-  const off=chain?[...new Set(S.pend.filter(p=>!me.b.includes(p.c)).map(p=>p.c))]:[];
+  const dup=chain?S.pend.map((p,i)=>({p,i})).filter(q=>q.p.x&&E.usesThat[q.p.c]&&S.pend.filter(z=>z.c===q.p.c).length>1):[];const off=chain?[...new Set(S.pend.filter(p=>!me.b.includes(p.c)&&!dup.some(q=>q.p===p)).map(p=>p.c))]:[];
   const playable=new Set(L.filter(m=>m.a==='play').map(m=>m.c));
   return `<div class="game"><div class="top"><button data-a="menu" aria-label="Menu">☰</button><span class="t">${ui.pz!=null?'Énigme '+(ui.pz+1):'Tour '+Math.ceil(S.turn/2)}</span><button data-a="wheel">Roue</button><button data-a="rules">Règles</button></div>
   ${ui.pz!=null&&PUZZLES[ui.pz].intro?`<div class="panel pzh">${coach()}</div>`:ui.pz!=null?`<div class="panel pzh"><p><b>Un seul tour pour trouver l’infini.</b> Piochez ou jouez une carte, puis enchaînez les effets jusqu’à revenir au même plateau.</p><p class="sub">Appui long sur une carte : son texte. Menu ☰ : un indice.</p></div>`:''}<div class="opp" ${ui.pz!=null?'style="display:none"':''}><div class="mini">${op.b.map((c,p)=>cell(op.b,p,false)).join('')}</div><div class="inf"><div class="st"><span class="chip">${esc(NET.names[o])}</span><span class="chip">${op.h.length} en main</span><button class="chip" data-a="dis" data-v="${o}">Défausse ${op.d.length}</button></div><div class="log" aria-live="polite">${log.map(x=>`<div>${x}</div>`).join('')}</div></div></div>
   <div class="board">${me.b.map((c,p)=>cell(me.b,p,true)).join('')}</div>
-  <div><div class="bar"><div class="msg" aria-live="polite">${msg}</div>${btn}</div>${off.length?`<div class="pend">${off.map(c=>`<button data-res="${c}"><i>${artOf(c)}</i>${esc(nm(c))}</button>`).join('')}</div>`:''}<div class="row" style="justify-content:space-between;font-size:13.5px"><span class="sub">Main ${me.h.length} · Pioche ${S.deck.length}</span><button class="chip ${dpick?'glow':''}" data-a="${dpick?'pickd':'dis'}" data-v="${v}">Votre défausse ${me.d.length}</button></div></div>
+  <div><div class="bar"><div class="msg" aria-live="polite">${msg}</div>${btn}</div>${off.length||dup.length?`<div class="pend">${dup.map(q=>`<button data-idx="${q.i}"><i>${artOf(q.p.c)}</i>${esc(nm(q.p.c))} : ${esc(q.p.x.map(nm).join(', '))}</button>`).join('')}${off.map(c=>`<button data-res="${c}"><i>${artOf(c)}</i>${esc(nm(c))}</button>`).join('')}</div>`:''}<div class="row" style="justify-content:space-between;font-size:13.5px"><span class="sub">Main ${me.h.length} · Pioche ${S.deck.length}</span><button class="chip ${dpick?'glow':''}" data-a="${dpick?'pickd':'dis'}" data-v="${v}">Votre défausse ${me.d.length}</button></div></div>
   <div class="hand">${me.h.map(c=>c<0?'':`<div class="hc ${my&&S.ph==='main'&&!playable.has(c)?'no':''}">${cardHtml(c,{cost:1,cls:picks.has(c)?'tgt':choosing?'dim':''})}</div>`).join('')}</div></div>
   ${NET.mode==='local'&&ui.cover!==S.cur&&S.win==null?`<div class="cover"><h1>${esc(NET.names[S.cur])}</h1><p>Prenez le téléphone. ${esc(NET.names[1-S.cur])} ne regarde plus.</p><button class="btn" data-a="uncover">Je suis prêt</button></div>`:''}
   ${S.win!=null&&!ui.hideWin?winHtml():ui.fail&&S.win==null?`<div class="win"><div><h2>Pas encore l’infini</h2><p class="path">Le tour s’est terminé sans boucle. Cherchez comment revenir exactement au même plateau.</p><button class="btn" data-a="again">Réessayer</button><button class="btn sec" data-a="hint">Un indice</button><button class="btn sec" data-a="quit">Accueil</button></div></div>`:''}`;}
@@ -200,9 +200,10 @@ document.addEventListener('pointerdown',e=>{const c=e.target.closest('.game [dat
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.game'))e.preventDefault();});
 document.addEventListener('click',e=>{if(lpd){lpd=false;return;}
   if(e.target.id==='sheet')return A.close();
-  const t=e.target.closest('[data-a],[data-c],[data-cell],[data-res],[data-pick]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-a],[data-c],[data-cell],[data-res],[data-pick],[data-idx]');if(!t)return;const d=t.dataset;
   if(d.a)return A[d.a](d.v);
   if(d.cell!=null)return act({a:'cell',p:+d.cell});
+  if(d.idx!=null)return act({a:'res',i:+d.idx});
   if(d.pick!=null){ui.sheet=null;return act({a:'pick',c:+d.pick});}
   const c=+(d.res??d.c);
   if(!S||S.win!=null||S.cur!==viewer())return A.info(c);

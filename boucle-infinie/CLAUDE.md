@@ -19,5 +19,8 @@ Page : https://renopse.github.io/jeux-jouables/boucle-infinie/ (`index.html`, pr
 - Un effet est facultatif, mais une fois commencé il se termine.
 - Essayé et abandonné : piocher 1 après un recouvrement adverse (n'accélère pas la partie).
 
+## Playtests (agents)
+v0.1 : 7 et 7,5/10, aucune réponse à la boucle adverse. v0.4 : 7,5/10 ; 8 puzzle, 5 duel. v0.5 : 9 puzzle, 7 duel. À ne pas toucher : la carte qui recouvre est donnée à l’adversaire.
+
 ## À équilibrer
 - Premier joueur : 55 à 63 % de victoires entre bots selon les séries de 40 parties. Carrefours : Susanoo, Ammout, Cerbère. Rares en victoire : Thor, Púca, Bastet, Pythie.

@@ -1,6 +1,6 @@
 /* Moteur de Boucle Infinie : règles pures, état JSON clonable. Navigateur + Node. */
 (function(r,f){if(typeof module=='object')module.exports=f(require('./cards.js'));else r.ENGINE=f(r.CARDS);})(this,function(CARDS){
-const VERSION='0.5';
+const VERSION='0.6';
 const R={LOOPS:1,HAND:[4,5],GIFT:1,GDRAW:0,LIMIT:8,DRAW:2,CAP:120}; // réglages
 const N=CARDS.length,U=-1; // U = carte inconnue (utilisée par la recherche des bots)
 const IX={};CARDS.forEach((c,i)=>{IX[c.id]=i;});
@@ -17,7 +17,7 @@ function newGame(seed,opts){
   return S;
 }
 function clone(S){return{...S,deck:S.deck.slice(),p:[{b:S.p[0].b.slice(),h:S.p[0].h.slice(),d:S.p[0].d.slice()},{b:S.p[1].b.slice(),h:S.p[1].h.slice(),d:S.p[1].d.slice()}],pend:S.pend.slice(),fx:S.fx?{...S.fx,acc:S.fx.acc.slice()}:null,hold:S.hold?{...S.hold,paid:S.hold.paid.slice()}:null,hist:S.hist.slice(),trace:S.trace.slice(),pl:S.pl.slice(),log:S.sim?S.log:S.log.slice()};}
-const log=(S,o)=>{if(!S.sim)S.log.push({t:S.turn,p:S.cur,...o});};
+const log=(S,o)=>{if(!S.sim)S.log.push({t:S.turn,...o,at:o.p,p:o.react?o.p:S.cur});};
 function rm(a,x){const i=a.indexOf(x);if(i<0)return false;a.splice(i,1);return true;}
 function takeTop(S){
   if(S.sim)return U;
@@ -32,6 +32,7 @@ function emit(S,e,cards,cells,x){
     if(w.opp)continue;
     if(w.self){const k=cards.indexOf(i);if(k<0||(cells.length&&cells[k]<0))continue;} // une carte adverse ne réagit pas à mes actions
     else if(pos<0)continue;
+    if(w.e.includes('sac')&&w.e.includes('bounce')&&!w.self&&!w.both&&!cells.some(p=>p>=0))continue; // « quitte votre plateau »
     if(w.other&&!cards.some(c=>c!==i))continue;
     if(w.free&&!(x&&x.free))continue;
     if(w.paid&&(x&&x.free))continue;
@@ -102,7 +103,7 @@ function legal(S){
   r.push({a:'end'});return r;
 }
 function place(S,c,p,x){ // pose la carte (déjà retirée de sa zone)
-  if(p>8){const op=S.p[1-S.cur],q=p-9,old=op.b[q];op.b[q]=c;op.d.push(old);log(S,{k:'gift',c,p:q,over:old});emit(S,'sac',[old],[-1],{});emit(S,'play',[c],[-1],x);const g=[];for(let i=0;i<R.GDRAW;i++){const t=takeTop(S);if(t!=null){S.p[S.cur].h.push(t);g.push(t);}}if(g.length){log(S,{k:'draw',cs:g,gift:1});emit(S,'draw',g,[],{});}return;}
+  if(p>8){const op=S.p[1-S.cur],q=p-9,old=op.b[q];op.b[q]=-2;op.d.push(old);log(S,{k:'gift',c,p:q,over:old});emit(S,'sac',[old],[-1],{});op.b[q]=c;emit(S,'play',[c],[-1],x);const g=[];for(let i=0;i<R.GDRAW;i++){const t=takeTop(S);if(t!=null){S.p[S.cur].h.push(t);g.push(t);}}if(g.length){log(S,{k:'draw',cs:g,gift:1});emit(S,'draw',g,[],{});}return;}
   const me=S.p[S.cur],old=me.b[p];S.pl.push(c);
   if(old>=0){me.b[p]=-2;me.d.push(old);log(S,{k:'cover',c:old,p});emit(S,'sac',[old],[p],{});}
   me.b[p]=c;log(S,{k:'place',c,p,free:x.free,from:x.from});
