@@ -12,7 +12,7 @@ for(let g=0;g<n;g++){const S=play(s0+g,g%2?[lb,la]:[la,lb]);if(S.win==null||S.wi
   gifts+=S.log.filter(l=>l.k==='gift').length;S.log.filter(l=>l.k==='place').forEach(l=>played[l.c]=(played[l.c]||0)+1);}
 T.sort((a,b)=>a-b);const q=x=>T[Math.min(T.length-1,T.length*x|0)];
 console.log(`parties ${n} | niveau${la}: ${w[0]} niveau${lb}: ${w[1]} nulles ${w[2]} | 1er joueur gagne ${(100*inter/T.length).toFixed(0)}% | tours (total des 2) p10 ${q(.1)} médiane ${q(.5)} p90 ${q(.9)} | ${((Date.now()-t0)/n).toFixed(0)} ms/partie`);
-console.log('recouvrements adverses par partie',(gifts/n).toFixed(1));console.log('taille des boucles',JSON.stringify(sizes),'| boucles distinctes',Object.keys(sig).length);
+console.log('remplacements de cartes adverses par partie',(gifts/n).toFixed(1));console.log('taille des boucles',JSON.stringify(sizes),'| boucles distinctes',Object.keys(sig).length);
 console.log('verbes dans la fin',JSON.stringify(ev));
 console.log('top boucles',Object.entries(sig).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x[1]+' '+x[0]).join(' ; '));
 console.log('cartes dans les boucles gagnantes',E.CARDS.map((c,i)=>[cw[i]||0,c.id]).sort((a,b)=>b[0]-a[0]).map(x=>x.join(' ')).join(', '));}

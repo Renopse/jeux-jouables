@@ -5,22 +5,32 @@ Page : https://renopse.github.io/jeux-jouables/boucle-infinie/ (`index.html`, pr
 
 ## Sources (`src/`)
 - `cards.js` : les 54 cartes en données (déclencheur → effet). `text.js` GÉNÈRE le texte français : ne jamais écrire un texte à la main. `REGLES.md` : règles complètes.
-- `engine.js` : règles pures, réglages dans `R` (mains 4/5, limite 8, pioche 2). `ai.js` : recherche de boucles, bots, présage (`threat`). Le bot ne voit ni la pioche ni la main adverse.
+- `engine.js` : règles pures, réglages dans `R` (mains 4/5, limite 8, pioche 2). Défausse commune : `S.d`. `ai.js` : recherche de boucles, bots, présage (`threat`). Le bot ne voit ni la pioche ni la main adverse.
 - `book.js` recense les boucles à 2, 3 et 4 cartes ; `book.json` sert aux bots et aux énigmes. `art.js` : illustrations SVG originales. `app.js`, `style.css`, `shell.html` : interface (bot dans un Worker, en ligne par PeerJS, `#bctest` pour tester).
 - `cli.js` : jouer en texte (utile aux agents testeurs). `sim.js` : statistiques entre bots. `verif.js` : conservation des cartes.
 
 ## Après une modification de carte
-`node book.js 4 0/2 a.json & node book.js 4 1/2 b.json; wait; node merge.js a.json b.json` (3 min), puis `node verif.js`, `node sim.js 40`, `node puzzles.js 24`, `python3 build.py`. Aucune boucle à 2 cartes ne doit apparaître. Augmenter `VERSION`.
+`node book.js 4 0/2 a.json & node book.js 4 1/2 b.json; wait; node merge.js a.json b.json` (3 min), puis `node verif.js`, `node sim.js 40`, `node puzzles.js 24`, `python3 build.py`. Aucune boucle à 2 cartes ne doit apparaître, sauf Cerbère + Pandore (choix assumé). Augmenter `VERSION`.
 
-## Décisions de conception (décembre 2026, prises par Claude en autonomie, à valider par Renaud)
-- Boucle stricte : même effet, mêmes plateaux, cartes jouées revenues à leur place, main et défausses pas plus petites. Un passage suffit.
-- Poser sa carte sur une carte adverse : seule réponse toujours disponible.
-- Main pleine : on ne peut pas choisir de piocher (les parties s'enlisaient dans la pioche).
+## Décisions de conception (revues le 28/12/2026 d'après des retours de jeu, v0.7)
+- Boucle stricte : même effet, mêmes plateaux, cartes jouées revenues à leur place, mêmes effets en attente (au moins), main et défausse pas plus petites. Un passage suffit.
+- Remplacer une carte adverse : elle part à la défausse, la vôtre prend sa place et appartient à l'adversaire. Ne pas dire « recouvrir » : jamais de pile sur une case. Pour les déclencheurs, c'est un sacrifice (interprétation de Claude, à confirmer).
+- On peut toujours piocher, même avec 8 cartes en main.
+- Défausse commune aux deux joueurs : récupérer ou jouer depuis la défausse peut prendre une carte de l'adversaire.
+- Une action sur plusieurs cartes déclenche une fois PAR CARTE (v0.6 : une seule fois). Exception : « chaque fois que vous piochez », une fois par pioche (choix de Claude, à confirmer).
 - Un effet est facultatif, mais une fois commencé il se termine.
-- Essayé et abandonné : piocher 1 après un recouvrement adverse (n'accélère pas la partie).
+- Pas de compensation (pioche) après un remplacement adverse.
+
+## Interface (v0.7)
+- Icônes `IP` : piocher = une carte, jouer = une carte avec flèche vers le bas, défausser = carte déchirée en rouge, déplacer = inchangé. Rouge réservé à la défausse : sacrifier est violet, l'alerte utilise `--warn`.
+- Pioche au centre (`.mid`), bouton pour piocher ; `flyDraws` anime les pioches des deux joueurs et la défausse depuis la pioche.
+- Bouton « Avis » toujours visible (formulaire commun « Retours – Jeux jouables », jeu = « Boucle Infinie »). Contexte joint : `fbctx`. Hors page publiée, il copie l'avis.
+- Les 24 énigmes de la v0.6 sont gardées : toujours solubles en v0.7. Ne pas les régénérer sans raison, elles plaisent.
 
 ## Playtests (agents)
 v0.1 : 7 et 7,5/10, aucune réponse à la boucle adverse. v0.4 : 7,5/10 ; 8 puzzle, 5 duel. v0.5 : 9 puzzle, 7 duel. À ne pas toucher : la carte qui recouvre est donnée à l’adversaire.
 
 ## À équilibrer
-- Premier joueur : 55 à 63 % de victoires entre bots selon les séries de 40 parties. Carrefours : Susanoo, Ammout, Cerbère. Rares en victoire : Thor, Púca, Bastet, Pythie.
+- v0.6 : premier joueur à 55 à 63 % de victoires entre bots selon les séries de 40 parties. Carrefours : Susanoo, Ammout, Cerbère. Rares en victoire : Thor, Púca, Bastet, Pythie.
+- v0.7 : 484 boucles recensées (49 à 3 cartes, 435 à 4, aucune à 2). Ammout est dans 110 d'entre elles ; Thor 2, Púca 2, Pythie 5, Bastet 5. Entre bots niveau 2, 40 parties (graines 1001 à 1040) : premier joueur 18/40, aucune nulle, médiane de 21 à 30 tours selon les séries de 10.
+- Boucle à 2 cartes Cerbère + Pandore : choix assumé (28/12/2026), ne pas la corriger. Déjà présente en v0.6 (jouer Pandore en défaussant, avec Cerbère en jeu). `book.js` ne la voit pas, car il part d'un seul effet en attente, pas d'une carte jouable depuis la main.

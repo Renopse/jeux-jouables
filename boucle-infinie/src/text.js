@@ -18,9 +18,9 @@ function step(s){
     case'discard':return `défaussez ${cards(s.n)} de votre main`;
     case'move':return `déplacez ${tgt(s)}${s.any?' de n’importe quel plateau':''}`;
     case'sac':return `sacrifiez ${tgt(s)}`;
-    case'recover':return s.that?'récupérez-la':`récupérez ${s.diff?'une carte différente':'une carte'}${maxT(s.max)}${s.any?' de n’importe quelle défausse':''}`;
+    case'recover':return s.that?'récupérez-la':`récupérez ${s.diff?'une carte différente':'une carte'}${maxT(s.max)}`;
     case'bounce':return `remontez ${tgt(s)}`;
-    case'play':return s.that?'jouez-la gratuitement':`jouez gratuitement ${s.diff?'une carte différente':'une carte'}${maxT(s.max)} ${s.from=='d'?(s.any?'de n’importe quelle défausse':'de votre défausse'):'de votre main'}`;
+    case'play':return s.that?'jouez-la gratuitement':`jouez gratuitement ${s.diff?'une carte différente':'une carte'}${maxT(s.max)} ${s.from=='d'?'de la défausse':'de votre main'}`;
     case'act':return `activez ${tgt(s)}${s.orOpp?' ou une carte adverse':''}`;
     case'oppDiscard':return `l’adversaire défausse ${cards(s.n)} au hasard`;
     case'oppBounce':return 'remontez une carte adverse dans la main de son propriétaire';
@@ -35,7 +35,7 @@ const steps=a=>a.map(step).join(', puis ');
 const PV={draw:'piochez',discard:'défaussez',move:'déplacez',sac:'sacrifiez',recover:'récupérez',bounce:'remontez',play:'jouez'};
 const P3={draw:'pioche',discard:'défausse',move:'déplace',sac:'sacrifie',recover:'récupère',bounce:'remonte',play:'joue'};
 function trig(w){
-  const hub={'sac,bounce':w.both?'une carte quitte un plateau':w.self?'cette carte quitte votre plateau':'une carte quitte votre plateau','discard,sac':'une carte rejoint votre défausse','draw,recover,bounce':'une carte rejoint votre main'}[w.e.join()];
+  const hub={'sac,bounce':w.both?'une carte quitte un plateau':w.self?'cette carte quitte votre plateau':'une carte quitte votre plateau','discard,sac':'une carte rejoint la défausse','draw,recover,bounce':'une carte rejoint votre main'}[w.e.join()];
   if(hub)return `Chaque fois qu’${hub}`.replace('qu’cette','que cette');
   const vs=w.e.map(e=>PV[e]);
   const v=vs.length>1?vs.slice(0,-1).join(', ')+' ou '+vs[vs.length-1]:vs[0];
@@ -45,7 +45,7 @@ function trig(w){
   else if(w.adj)o=w.e[0]=='move'?' une carte à côté de celle-ci':' une carte voisine';
   else o=w.other?' une autre carte':' une carte';
   if(w.free)o+=' gratuitement';
-  if(w.from=='d')o+=' depuis votre défausse';
+  if(w.from=='d')o+=' depuis la défausse';
   if(w.from=='h')o+=' depuis votre main';
   if(w.tz!=null)o+=['  vers le Ciel',' vers la Terre',' vers les Enfers'][w.tz].replace('  ',' ');
   if(w.both)return `Chaque fois qu’un joueur ${P3[w.e[0]]}${o}`;
@@ -60,8 +60,8 @@ function parts(c){CUR=c;const r=[];
   return r;}
 function cost(c){const k=c.cost||{},r=[];
   if(k.d)r.push(`défausser ${cards(k.d)}`);if(k.s)r.push(`sacrifier ${cards(k.s)}`);if(k.b)r.push(`remonter ${cards(k.b)}`);
-  if(k.x)r.push(`remettre ${cards(k.x)} de votre défausse sous la pioche`);
-  if(k.cd)r.push(`avoir au moins ${cards(k.cd)} dans votre défausse`);if(k.cb)r.push(`avoir au moins ${cards(k.cb)} sur votre plateau`);
+  if(k.x)r.push(`remettre ${cards(k.x)} de la défausse sous la pioche`);
+  if(k.cd)r.push(`avoir au moins ${cards(k.cd)} dans la défausse`);if(k.cb)r.push(`avoir au moins ${cards(k.cb)} sur votre plateau`);
   if(k.hm!=null)r.push(k.hm?`avoir au plus ${num[k.hm]} autre${S(k.hm)} carte${S(k.hm)} en main`:'n’avoir aucune autre carte en main');if(k.co)r.push(`l’adversaire a au moins ${cards(k.co)} sur son plateau`);
   return r.length?cap(r.join(' et ')):'Gratuit';}
 return {parts,cost,step,steps,trig,full:c=>`${c.n} [${cost(c)}] ${parts(c).map(p=>p.t).join(' ')}`};

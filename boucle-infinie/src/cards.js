@@ -1,11 +1,12 @@
 /* Cartes de Boucle Infinie. Le texte français est GÉNÉRÉ depuis ces données (text.js) : on ne peut pas désynchroniser texte et règles.
  pan  : G Grèce, E Égypte, M Mexica, N Nord, J Japon, C Celtes, P Primordial
- cost : {d:n défausser n de sa main, s:n sacrifier n cartes, b:n remonter n cartes, x:n n cartes de sa défausse sous la pioche, cd:n avoir n+ cartes en défausse, cb:n avoir n+ cartes sur le plateau}
+ La défausse est COMMUNE aux deux joueurs.
+ cost : {d:n défausser n de sa main, s:n sacrifier n cartes, b:n remonter n cartes, x:n n cartes de la défausse sous la pioche, cd:n avoir n+ cartes en défausse, cb:n avoir n+ cartes sur le plateau}
  zone : lignes autorisées [0 Ciel,1 Terre,2 Enfers]
  arr  : étapes à l'arrivée ; w : {e:[événements], self, other, adj, from:'d'|'h', free, tz:zone d'arrivée, opp} ; do : étapes
  « other » = autre que la carte qui porte l'effet ; « diff » = autre que la carte qui a déclenché l'effet.
  étape: {o:op, n, other, diff, adj, self, zone, max(coût), that, from, opp}  ops: draw mill discard move sac recover bounce play act oppDiscard oppBounce oppMove oppSac swap (échange la carte qui porte l'effet avec une carte adverse)
- any : aussi chez l'adversaire (déplacer) ou dans sa défausse (récupérer, jouer) ; orOpp : aussi une carte adverse (activer) ; w.both : « chaque fois qu'un joueur » ; br : panthéon relié (carte pont)
+ any : aussi chez l'adversaire (déplacer) ; orOpp : aussi une carte adverse (activer) ; w.both : « chaque fois qu'un joueur » ; br : panthéon relié (carte pont)
  coûts de condition : hm au plus n autres cartes en main, co l'adversaire a n+ cartes sur son plateau */
 (function(r,f){if(typeof module=='object')module.exports=f();else r.CARDS=f();})(this,function(){
 const D=(n,x)=>({o:'draw',n,...x}),MILL=n=>({o:'mill',n}),DI=n=>({o:'discard',n}),MV=x=>({o:'move',...x}),SA=x=>({o:'sac',...x}),
@@ -16,7 +17,7 @@ return [
 {id:'hermes',n:'Hermès',pan:'G',br:'J',cost:{},w:{e:['draw']},do:[MV({})]},
 {id:'sisyphe',n:'Sisyphe',pan:'G',br:'C',cost:{},w:{e:['bounce'],self:1},do:[PL('h',{that:1})]},
 {id:'pythie',n:'La Pythie',pan:'G',cost:{},arr:[D(2)]},
-{id:'orphee',n:'Orphée',pan:'G',br:'E',cost:{},arr:[RE({any:1})]},
+{id:'orphee',n:'Orphée',pan:'G',br:'E',cost:{},arr:[RE({})]},
 {id:'persephone',n:'Perséphone',pan:'G',br:'J',cost:{d:1},w:{e:['move'],self:1},do:[PL('d',{max:1})]},
 {id:'promethee',n:'Prométhée',pan:'G',br:'N',cost:{d:2},w:{e:['play'],both:1,other:1},do:[D(1)]},
 {id:'cerbere',n:'Cerbère',pan:'G',br:'M',cost:{},zone:[2],w:{e:['discard']},do:[SA({other:1})]},
@@ -26,7 +27,7 @@ return [
 {id:'anubis',n:'Anubis',pan:'E',cost:{cd:3},w:{e:['discard']},do:[RE({diff:1})]},
 {id:'thot',n:'Thot',pan:'E',cost:{},w:{e:['recover'],both:1},do:[D(1)]},
 {id:'horus',n:'Horus',pan:'E',br:'N',cost:{x:1},w:{e:['play'],free:1},do:[RE({})]},
-{id:'bastet',n:'Bastet',pan:'E',br:'C',cost:{},w:{e:['bounce']},do:[RE({any:1})]},
+{id:'bastet',n:'Bastet',pan:'E',br:'C',cost:{},w:{e:['bounce']},do:[RE({})]},
 {id:'khepri',n:'Khépri',pan:'E',br:'J',cost:{},w:{e:['move'],self:1},do:[RE({})]},
 {id:'ammout',n:'Ammout',pan:'E',br:'M',cost:{},w:{e:['recover']},do:[SA({other:1})]},
 // MEXICA — le sang nourrit le soleil : sacrifier
@@ -34,7 +35,7 @@ return [
 {id:'tezca',n:'Tezcatlipoca',pan:'M',cost:{s:1},w:{e:['play'],other:1,from:'h'},do:[SA({diff:1})]},
 {id:'huitzi',n:'Huitzilopochtli',pan:'M',cost:{d:1},w:{e:['sac'],both:1},do:[D(1)]},
 {id:'xipe',n:'Xipe Totec',pan:'M',cost:{},w:{e:['sac'],self:1},do:[RE({that:1})]},
-{id:'mictlan',n:'Mictlantecuhtli',pan:'M',br:'C',cost:{d:1},w:{e:['sac','bounce']},zone:[2],do:[PL('d',{any:1})]},
+{id:'mictlan',n:'Mictlantecuhtli',pan:'M',br:'C',cost:{d:1},w:{e:['sac','bounce']},zone:[2],do:[PL('d',{})]},
 {id:'coatlicue',n:'Coatlicue',pan:'M',cost:{},arr:[SA({other:1}),D(3)]},
 {id:'tlaloc',n:'Tláloc',pan:'M',cost:{},w:{e:['sac']},do:[MILL(2)]},
 {id:'xolotl',n:'Xólotl',pan:'M',br:'C',cost:{},w:{e:['sac'],adj:1},do:[BO({})]},

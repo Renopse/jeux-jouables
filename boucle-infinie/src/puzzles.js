@@ -2,7 +2,7 @@
 const E=require('./engine.js'),AI=require('./ai.js'),fs=require('fs');const BOOK=JSON.parse(fs.readFileSync(__dirname+'/book.json'));
 const C=E.CARDS,want=+process.argv[2]||24;let sd=11;const rng=()=>{sd=sd*16807%2147483647;return sd/2147483647;},sh=a=>{for(let i=a.length-1;i>0;i--){const j=rng()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
 const solo=c=>!(C[c].arr||[]).some(s=>/^opp/.test(s.o))&&!(C[c].cost||{}).co&&!(C[c].do||[]).some(s=>s.orOpp); // rien qui vise l'adversaire
-function mk(p){const S=E.newGame(1);S.p[0]={b:p.b.slice(),h:p.h.slice(),d:p.d.slice()};S.p[1]={b:Array(9).fill(-2),h:[],d:[]};S.deck=[...Array(E.N).keys()].filter(c=>![...p.b,...p.h,...p.d].includes(c));return S;}
+function mk(p){const S=E.newGame(1);S.p[0]={b:p.b.slice(),h:p.h.slice()};S.p[1]={b:Array(9).fill(-2),h:[]};S.d=p.d.slice();S.deck=[...Array(E.N).keys()].filter(c=>![...p.b,...p.h,...p.d].includes(c));return S;}
 const wins=(p,bud)=>{const S=mk(p);const r=AI.solve(S,bud||3000,26,rng);if(!r)return null;let T=AI.toSim(S);for(const m of r.path)T=E.apply(T,m);return{cyc:[...new Set(T.cycle)],len:r.path.length,first:r.path[0]};};
 const LAY=[[4,1,3,5,7],[1,4,7,3,5],[7,4,6,3,5],[4,7,1,5,3],[6,7,4,3,8]];
 // soluble pour de vrai, quelle que soit la pioche

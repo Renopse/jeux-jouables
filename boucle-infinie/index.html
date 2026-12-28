@@ -1,6 +1,6 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#14102a"><title>Boucle Infinie</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
-<style>:root{--bg:#14102a;--bg2:#221a45;--line:#4a3f7a;--gold:#f2c86b;--ink:#f6efe0;--mut:#b9afd6;--draw:#5fb2ff;--discard:#b8a2c9;--move:#4fd6c3;--sac:#ff6a55;--recover:#ffcf4d;--bounce:#8fdc62;--play:#ff9f45;--act:#ffffff}
+<style>:root{--bg:#14102a;--bg2:#221a45;--line:#4a3f7a;--gold:#f2c86b;--ink:#f6efe0;--mut:#b9afd6;--draw:#5fb2ff;--discard:#ff4b4b;--move:#4fd6c3;--sac:#e07bff;--warn:#ff6a55;--recover:#ffcf4d;--bounce:#8fdc62;--play:#ff9f45;--act:#ffffff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:500 15px/1.35 'Alegreya Sans',system-ui,sans-serif;overscroll-behavior:none}
 body{background:radial-gradient(120% 60% at 50% 0,#33256b 0,transparent 70%),radial-gradient(120% 50% at 50% 100%,#4d1a2c 0,transparent 70%),var(--bg);background-attachment:fixed}
@@ -25,8 +25,8 @@ svg.art{display:block;width:100%;height:100%}
 input{font:inherit;color:var(--ink);background:#0004;border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;min-width:0;min-height:46px}
 .sub{color:var(--mut);font-size:14px;margin:0}
 /* partie */
-.game>*{min-width:0}.game{height:100dvh;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:6px;padding:max(6px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
-.top{display:flex;align-items:center;gap:8px;min-height:40px}.top .t{font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top button{min-width:42px;min-height:40px;border-radius:10px;background:#ffffff12;font-size:14px;padding:0 10px}
+.game>*{min-width:0}.game{height:100dvh;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;gap:6px;padding:max(6px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+.game>.top{display:flex;align-items:center;gap:6px;min-height:40px}.top .t{font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top button{min-width:42px;min-height:40px;border-radius:10px;background:#ffffff12;font-size:14px;padding:0 10px}
 .opp{display:flex;gap:10px;align-items:stretch}
 .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:150px;flex:none}
 .mini .cell{height:44px}
@@ -43,10 +43,20 @@ input{font:inherit;color:var(--ink);background:#0004;border:1px solid var(--line
 .rib .ar{color:#fff9;font-size:12px}.rib small{font-size:11px;font-weight:800;margin-left:-3px}
 .mini .card .rib{padding:1px;min-height:17px;font-size:11px;gap:1px}.mini .card .nm{display:none}.mini .rib .ar{font-size:8px}.mini .rib small{font-size:8px}
 .rib.many{gap:1px;font-size:14px}.mini .card .rib.many{font-size:9px;gap:0}.rib.many .ar{font-size:8px}
-.k-draw{color:var(--draw)}.k-mill,.k-discard,.k-oppDiscard{color:var(--discard)}.k-move,.k-oppMove{color:var(--move)}.k-sac,.k-oppSac{color:var(--sac)}.k-recover,.k-steal{color:var(--recover)}.k-bounce,.k-oppBounce{color:var(--bounce)}.k-play{color:var(--play)}.k-act{color:var(--act)}
-.opm{border-bottom:2px solid var(--sac)}
+.k-draw{color:var(--draw)}.k-mill,.k-discard,.k-oppDiscard{color:var(--discard)}.k-move,.k-oppMove{color:var(--move)}.k-sac,.k-oppSac{color:var(--sac)}.k-recover,.k-steal{color:var(--recover)}.k-bounce,.k-oppBounce{color:var(--bounce)}.k-play{color:var(--play)}.k-act{color:var(--act)}.bar .msg .k-warn{color:var(--warn)}
+.opm{border-bottom:2px solid var(--warn)}
 .glow{animation:gl 1.1s ease-in-out infinite alternate;z-index:2}@keyframes gl{from{box-shadow:0 0 0 2px var(--gold),0 0 6px var(--gold)}to{box-shadow:0 0 0 3px #fff3c4,0 0 24px var(--gold)}}
-.omen{box-shadow:0 0 0 3px var(--sac),0 0 16px var(--sac)}
+.omen{box-shadow:0 0 0 3px var(--warn),0 0 16px var(--warn)}
+/* table commune : pioche au centre, défausse à droite */
+.mid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:58px}.mid .sub{font-size:13px;line-height:1.2}.mid .sub b{color:var(--ink)}
+.deck,.disc{display:flex;align-items:center;gap:9px;text-align:left;padding:3px 8px;border-radius:12px;min-height:56px}.disc{justify-self:end;text-align:right;padding-right:2px}
+.lb{font-size:12.5px;line-height:1.2;color:var(--mut)}.lb b{display:block;font-size:14.5px;color:var(--ink)}
+.bks{position:relative;width:36px;height:50px;flex:none;border-radius:6px;box-shadow:inset 0 0 0 1px #ffffff2e;margin-left:5px}
+.bk{position:absolute;inset:0;display:grid;place-items:center;border-radius:6px;font:400 21px/1 Marcellus,serif;color:var(--gold);background:radial-gradient(circle,#5a45a8,#2a1f5c);box-shadow:inset 0 0 0 2px #2a1f5c,inset 0 0 0 3px #f2c86b99,0 1px 4px #0009}
+.deck.on{background:var(--gold)}.deck.on .lb,.deck.on .lb b{color:#2a1c05}
+.disc .top{width:36px;height:50px;min-height:0;flex:none;border-radius:6px;overflow:hidden;display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--discard);color:var(--discard)}
+.fly{position:fixed;inset:auto;z-index:12;pointer-events:none;transform-origin:0 0}
+.top .fbb{background:var(--gold);color:#2a1c05;font-weight:800}
 .tgt{box-shadow:0 0 0 3px var(--move),0 0 14px var(--move)}.cell.tgt{background:#4fd6c333}.dim{filter:brightness(.45) saturate(.6)}
 .cell>.hit{position:absolute;inset:0;border-radius:10px;z-index:3;width:100%}.cell.tgt>.hit{background:#4fd6c322}
 .badge{position:absolute;right:4px;top:4px;background:var(--gold);color:#2a1c05;border-radius:9px;font-weight:800;font-size:13px;padding:1px 6px;z-index:2}
@@ -78,18 +88,19 @@ input{font:inherit;color:var(--ink);background:#0004;border:1px solid var(--line
 .win .btn{margin:4px}
 #toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:#fff;color:#221a45;font-weight:700;border-radius:12px;padding:10px 16px;z-index:30;max-width:88vw;text-align:center;box-shadow:0 6px 24px #0008}
 .cover{position:fixed;inset:0;background:var(--bg2);z-index:18;display:grid;place-content:center;gap:14px;text-align:center;padding:24px}
-@media (min-width:900px){.game{max-width:1080px;grid-template-columns:330px 1fr;grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:18px}.game .top{grid-column:1/-1}.game .opp{grid-row:2/5;flex-direction:column}.game .mini{width:100%}.game .mini .cell{height:92px}.mini .card .nm{display:block}.mini .card .rib{font-size:15px;min-height:24px}.log{font-size:14.5px}.log div{white-space:normal}.game .bar,.game .hand,.game .board{grid-column:2}#sheet{align-items:center}.sh{border-radius:20px}}
+@media (min-width:900px){.game{max-width:1080px;grid-template-columns:330px 1fr;grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:18px}.game>.top{grid-column:1/-1}.game .opp,.game .pzh{grid-column:1;grid-row:2/6;flex-direction:column}.game .pzh{align-self:start}.game .mini{width:100%}.game .mini .cell{height:92px}.mini .card .nm{display:block}.mini .card .rib{font-size:15px;min-height:24px}.log{font-size:14.5px}.log div{white-space:normal}.game .mid,.game .board,.game .board+div,.game .hand{grid-column:2}#sheet{align-items:center}.sh{border-radius:20px}}
 @media (max-height:690px){.mini .cell{height:36px}.hand{min-height:118px}.hc{height:112px;flex-basis:86px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body><div id="app"></div><div id="sheet" hidden></div><div id="toast" role="status" hidden></div>
 <script id="core">/* Cartes de Boucle Infinie. Le texte français est GÉNÉRÉ depuis ces données (text.js) : on ne peut pas désynchroniser texte et règles.
  pan  : G Grèce, E Égypte, M Mexica, N Nord, J Japon, C Celtes, P Primordial
- cost : {d:n défausser n de sa main, s:n sacrifier n cartes, b:n remonter n cartes, x:n n cartes de sa défausse sous la pioche, cd:n avoir n+ cartes en défausse, cb:n avoir n+ cartes sur le plateau}
+ La défausse est COMMUNE aux deux joueurs.
+ cost : {d:n défausser n de sa main, s:n sacrifier n cartes, b:n remonter n cartes, x:n n cartes de la défausse sous la pioche, cd:n avoir n+ cartes en défausse, cb:n avoir n+ cartes sur le plateau}
  zone : lignes autorisées [0 Ciel,1 Terre,2 Enfers]
  arr  : étapes à l'arrivée ; w : {e:[événements], self, other, adj, from:'d'|'h', free, tz:zone d'arrivée, opp} ; do : étapes
  « other » = autre que la carte qui porte l'effet ; « diff » = autre que la carte qui a déclenché l'effet.
  étape: {o:op, n, other, diff, adj, self, zone, max(coût), that, from, opp}  ops: draw mill discard move sac recover bounce play act oppDiscard oppBounce oppMove oppSac swap (échange la carte qui porte l'effet avec une carte adverse)
- any : aussi chez l'adversaire (déplacer) ou dans sa défausse (récupérer, jouer) ; orOpp : aussi une carte adverse (activer) ; w.both : « chaque fois qu'un joueur » ; br : panthéon relié (carte pont)
+ any : aussi chez l'adversaire (déplacer) ; orOpp : aussi une carte adverse (activer) ; w.both : « chaque fois qu'un joueur » ; br : panthéon relié (carte pont)
  coûts de condition : hm au plus n autres cartes en main, co l'adversaire a n+ cartes sur son plateau */
 (function(r,f){if(typeof module=='object')module.exports=f();else r.CARDS=f();})(this,function(){
 const D=(n,x)=>({o:'draw',n,...x}),MILL=n=>({o:'mill',n}),DI=n=>({o:'discard',n}),MV=x=>({o:'move',...x}),SA=x=>({o:'sac',...x}),
@@ -100,7 +111,7 @@ return [
 {id:'hermes',n:'Hermès',pan:'G',br:'J',cost:{},w:{e:['draw']},do:[MV({})]},
 {id:'sisyphe',n:'Sisyphe',pan:'G',br:'C',cost:{},w:{e:['bounce'],self:1},do:[PL('h',{that:1})]},
 {id:'pythie',n:'La Pythie',pan:'G',cost:{},arr:[D(2)]},
-{id:'orphee',n:'Orphée',pan:'G',br:'E',cost:{},arr:[RE({any:1})]},
+{id:'orphee',n:'Orphée',pan:'G',br:'E',cost:{},arr:[RE({})]},
 {id:'persephone',n:'Perséphone',pan:'G',br:'J',cost:{d:1},w:{e:['move'],self:1},do:[PL('d',{max:1})]},
 {id:'promethee',n:'Prométhée',pan:'G',br:'N',cost:{d:2},w:{e:['play'],both:1,other:1},do:[D(1)]},
 {id:'cerbere',n:'Cerbère',pan:'G',br:'M',cost:{},zone:[2],w:{e:['discard']},do:[SA({other:1})]},
@@ -110,7 +121,7 @@ return [
 {id:'anubis',n:'Anubis',pan:'E',cost:{cd:3},w:{e:['discard']},do:[RE({diff:1})]},
 {id:'thot',n:'Thot',pan:'E',cost:{},w:{e:['recover'],both:1},do:[D(1)]},
 {id:'horus',n:'Horus',pan:'E',br:'N',cost:{x:1},w:{e:['play'],free:1},do:[RE({})]},
-{id:'bastet',n:'Bastet',pan:'E',br:'C',cost:{},w:{e:['bounce']},do:[RE({any:1})]},
+{id:'bastet',n:'Bastet',pan:'E',br:'C',cost:{},w:{e:['bounce']},do:[RE({})]},
 {id:'khepri',n:'Khépri',pan:'E',br:'J',cost:{},w:{e:['move'],self:1},do:[RE({})]},
 {id:'ammout',n:'Ammout',pan:'E',br:'M',cost:{},w:{e:['recover']},do:[SA({other:1})]},
 // MEXICA — le sang nourrit le soleil : sacrifier
@@ -118,7 +129,7 @@ return [
 {id:'tezca',n:'Tezcatlipoca',pan:'M',cost:{s:1},w:{e:['play'],other:1,from:'h'},do:[SA({diff:1})]},
 {id:'huitzi',n:'Huitzilopochtli',pan:'M',cost:{d:1},w:{e:['sac'],both:1},do:[D(1)]},
 {id:'xipe',n:'Xipe Totec',pan:'M',cost:{},w:{e:['sac'],self:1},do:[RE({that:1})]},
-{id:'mictlan',n:'Mictlantecuhtli',pan:'M',br:'C',cost:{d:1},w:{e:['sac','bounce']},zone:[2],do:[PL('d',{any:1})]},
+{id:'mictlan',n:'Mictlantecuhtli',pan:'M',br:'C',cost:{d:1},w:{e:['sac','bounce']},zone:[2],do:[PL('d',{})]},
 {id:'coatlicue',n:'Coatlicue',pan:'M',cost:{},arr:[SA({other:1}),D(3)]},
 {id:'tlaloc',n:'Tláloc',pan:'M',cost:{},w:{e:['sac']},do:[MILL(2)]},
 {id:'xolotl',n:'Xólotl',pan:'M',br:'C',cost:{},w:{e:['sac'],adj:1},do:[BO({})]},
@@ -179,9 +190,9 @@ function step(s){
     case'discard':return `défaussez ${cards(s.n)} de votre main`;
     case'move':return `déplacez ${tgt(s)}${s.any?' de n’importe quel plateau':''}`;
     case'sac':return `sacrifiez ${tgt(s)}`;
-    case'recover':return s.that?'récupérez-la':`récupérez ${s.diff?'une carte différente':'une carte'}${maxT(s.max)}${s.any?' de n’importe quelle défausse':''}`;
+    case'recover':return s.that?'récupérez-la':`récupérez ${s.diff?'une carte différente':'une carte'}${maxT(s.max)}`;
     case'bounce':return `remontez ${tgt(s)}`;
-    case'play':return s.that?'jouez-la gratuitement':`jouez gratuitement ${s.diff?'une carte différente':'une carte'}${maxT(s.max)} ${s.from=='d'?(s.any?'de n’importe quelle défausse':'de votre défausse'):'de votre main'}`;
+    case'play':return s.that?'jouez-la gratuitement':`jouez gratuitement ${s.diff?'une carte différente':'une carte'}${maxT(s.max)} ${s.from=='d'?'de la défausse':'de votre main'}`;
     case'act':return `activez ${tgt(s)}${s.orOpp?' ou une carte adverse':''}`;
     case'oppDiscard':return `l’adversaire défausse ${cards(s.n)} au hasard`;
     case'oppBounce':return 'remontez une carte adverse dans la main de son propriétaire';
@@ -196,7 +207,7 @@ const steps=a=>a.map(step).join(', puis ');
 const PV={draw:'piochez',discard:'défaussez',move:'déplacez',sac:'sacrifiez',recover:'récupérez',bounce:'remontez',play:'jouez'};
 const P3={draw:'pioche',discard:'défausse',move:'déplace',sac:'sacrifie',recover:'récupère',bounce:'remonte',play:'joue'};
 function trig(w){
-  const hub={'sac,bounce':w.both?'une carte quitte un plateau':w.self?'cette carte quitte votre plateau':'une carte quitte votre plateau','discard,sac':'une carte rejoint votre défausse','draw,recover,bounce':'une carte rejoint votre main'}[w.e.join()];
+  const hub={'sac,bounce':w.both?'une carte quitte un plateau':w.self?'cette carte quitte votre plateau':'une carte quitte votre plateau','discard,sac':'une carte rejoint la défausse','draw,recover,bounce':'une carte rejoint votre main'}[w.e.join()];
   if(hub)return `Chaque fois qu’${hub}`.replace('qu’cette','que cette');
   const vs=w.e.map(e=>PV[e]);
   const v=vs.length>1?vs.slice(0,-1).join(', ')+' ou '+vs[vs.length-1]:vs[0];
@@ -206,7 +217,7 @@ function trig(w){
   else if(w.adj)o=w.e[0]=='move'?' une carte à côté de celle-ci':' une carte voisine';
   else o=w.other?' une autre carte':' une carte';
   if(w.free)o+=' gratuitement';
-  if(w.from=='d')o+=' depuis votre défausse';
+  if(w.from=='d')o+=' depuis la défausse';
   if(w.from=='h')o+=' depuis votre main';
   if(w.tz!=null)o+=['  vers le Ciel',' vers la Terre',' vers les Enfers'][w.tz].replace('  ',' ');
   if(w.both)return `Chaque fois qu’un joueur ${P3[w.e[0]]}${o}`;
@@ -221,8 +232,8 @@ function parts(c){CUR=c;const r=[];
   return r;}
 function cost(c){const k=c.cost||{},r=[];
   if(k.d)r.push(`défausser ${cards(k.d)}`);if(k.s)r.push(`sacrifier ${cards(k.s)}`);if(k.b)r.push(`remonter ${cards(k.b)}`);
-  if(k.x)r.push(`remettre ${cards(k.x)} de votre défausse sous la pioche`);
-  if(k.cd)r.push(`avoir au moins ${cards(k.cd)} dans votre défausse`);if(k.cb)r.push(`avoir au moins ${cards(k.cb)} sur votre plateau`);
+  if(k.x)r.push(`remettre ${cards(k.x)} de la défausse sous la pioche`);
+  if(k.cd)r.push(`avoir au moins ${cards(k.cd)} dans la défausse`);if(k.cb)r.push(`avoir au moins ${cards(k.cb)} sur votre plateau`);
   if(k.hm!=null)r.push(k.hm?`avoir au plus ${num[k.hm]} autre${S(k.hm)} carte${S(k.hm)} en main`:'n’avoir aucune autre carte en main');if(k.co)r.push(`l’adversaire a au moins ${cards(k.co)} sur son plateau`);
   return r.length?cap(r.join(' et ')):'Gratuit';}
 return {parts,cost,step,steps,trig,full:c=>`${c.n} [${cost(c)}] ${parts(c).map(p=>p.t).join(' ')}`};
@@ -230,56 +241,61 @@ return {parts,cost,step,steps,trig,full:c=>`${c.n} [${cost(c)}] ${parts(c).map(p
 
 /* Moteur de Boucle Infinie : règles pures, état JSON clonable. Navigateur + Node. */
 (function(r,f){if(typeof module=='object')module.exports=f(require('./cards.js'));else r.ENGINE=f(r.CARDS);})(this,function(CARDS){
-const VERSION='0.6';
+const VERSION='0.7';
 const R={LOOPS:1,HAND:[4,5],GIFT:1,GDRAW:0,LIMIT:8,DRAW:2,CAP:120}; // réglages
 const N=CARDS.length,U=-1; // U = carte inconnue (utilisée par la recherche des bots)
 const IX={};CARDS.forEach((c,i)=>{IX[c.id]=i;});
 const cv=CARDS.map(c=>{const k=c.cost||{};return c.cv!=null?c.cv:(k.d||0)+(k.s||0)+(k.b||0)+(k.x||0)+(k.cd||k.cb||k.hm!=null||k.co?1:0);});
 const ADJ=[...Array(9)].map((_,i)=>{const r=i/3|0,c=i%3,o=[];if(r)o.push(i-3);if(r<2)o.push(i+3);if(c)o.push(i-1);if(c<2)o.push(i+1);return o;});
-const usesThat=CARDS.map(c=>(c.do||[]).some(s=>s.that));
+const usesThat=CARDS.map(c=>(c.do||[]).some(s=>s.that)),needX=CARDS.map(c=>(c.do||[]).some(s=>s.that||s.diff));
 const byE={};CARDS.forEach((c,i)=>{if(c.w)c.w.e.forEach(e=>(byE[e]=byE[e]||[]).push(i));});
 function rnd(S){let t=S.rng=(S.rng+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
 function shuffle(S,a){for(let i=a.length-1;i>0;i--){const j=rnd(S)*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
 function newGame(seed,opts){
-  const S={v:VERSION,rng:seed|0,deck:[],p:[{b:Array(9).fill(-2),h:[],d:[]},{b:Array(9).fill(-2),h:[],d:[]}],cur:0,turn:1,ph:'main',pend:[],fx:null,hold:null,hist:[],trace:[],pl:[],win:null,loop:0,log:[],sim:0};
+  const S={v:VERSION,rng:seed|0,deck:[],d:[],p:[{b:Array(9).fill(-2),h:[]},{b:Array(9).fill(-2),h:[]}],cur:0,turn:1,ph:'main',pend:[],fx:null,hold:null,hist:[],trace:[],pl:[],win:null,loop:0,log:[],sim:0};
   S.deck=shuffle(S,[...Array(N).keys()].filter(i=>!CARDS[i].off));
   for(let k=0;k<2;k++)for(let i=0;i<R.HAND[k];i++)S.p[k].h.push(S.deck.pop());
   return S;
 }
-function clone(S){return{...S,deck:S.deck.slice(),p:[{b:S.p[0].b.slice(),h:S.p[0].h.slice(),d:S.p[0].d.slice()},{b:S.p[1].b.slice(),h:S.p[1].h.slice(),d:S.p[1].d.slice()}],pend:S.pend.slice(),fx:S.fx?{...S.fx,acc:S.fx.acc.slice()}:null,hold:S.hold?{...S.hold,paid:S.hold.paid.slice()}:null,hist:S.hist.slice(),trace:S.trace.slice(),pl:S.pl.slice(),log:S.sim?S.log:S.log.slice()};}
+function clone(S){return{...S,deck:S.deck.slice(),d:S.d.slice(),p:[{b:S.p[0].b.slice(),h:S.p[0].h.slice()},{b:S.p[1].b.slice(),h:S.p[1].h.slice()}],pend:S.pend.slice(),fx:S.fx?{...S.fx,acc:S.fx.acc.slice()}:null,hold:S.hold?{...S.hold,paid:S.hold.paid.slice()}:null,hist:S.hist.slice(),trace:S.trace.slice(),pl:S.pl.slice(),log:S.sim?S.log:S.log.slice()};}
 const log=(S,o)=>{if(!S.sim)S.log.push({t:S.turn,...o,at:o.p,p:o.react?o.p:S.cur});};
 function rm(a,x){const i=a.indexOf(x);if(i<0)return false;a.splice(i,1);return true;}
 function takeTop(S){
   if(S.sim)return U;
-  if(!S.deck.length){const all=S.p[0].d.concat(S.p[1].d);S.p[0].d=[];S.p[1].d=[];if(!all.length)return null;S.deck=shuffle(S,all);S.hist=S.hist.map(h=>({...h,d:0,od:0}));log(S,{k:'reshuffle'});}
+  if(!S.deck.length){const all=S.d;if(!all.length)return null;S.d=[];S.deck=shuffle(S,all);S.hist=S.hist.map(h=>({...h,d:0}));log(S,{k:'reshuffle'});}
   return S.deck.pop();
 }
-/* un événement : liste de cartes concernées + cases (sur mon plateau, -1 sinon) */
+/* un événement : liste de cartes concernées + cases (sur mon plateau, -1 sinon).
+   « Chaque fois que vous défaussez une carte » compte CHAQUE carte : une action sur 2 cartes déclenche 2 fois.
+   Exception : « chaque fois que vous piochez » (sans « une carte ») compte une fois par pioche. */
 function emit(S,e,cards,cells,x){
   const me=S.p[S.cur],L=byE[e];if(!L)return;
   for(const i of L){
     const w=CARDS[i].w,pos=me.b.indexOf(i);
-    if(w.opp)continue;
-    if(w.self){const k=cards.indexOf(i);if(k<0||(cells.length&&cells[k]<0))continue;} // une carte adverse ne réagit pas à mes actions
-    else if(pos<0)continue;
-    if(w.e.includes('sac')&&w.e.includes('bounce')&&!w.self&&!w.both&&!cells.some(p=>p>=0))continue; // « quitte votre plateau »
-    if(w.other&&!cards.some(c=>c!==i))continue;
+    if(w.opp||(!w.self&&pos<0))continue;
     if(w.free&&!(x&&x.free))continue;
     if(w.paid&&(x&&x.free))continue;
     if(w.from&&(!x||x.from!==w.from))continue;
-    if(w.adj&&!cells.some(p=>p>=0&&ADJ[pos].includes(p)))continue;
-    if(w.zone!=null&&!cells.some(p=>p>=0&&(p/3|0)===w.zone))continue;
-    if(w.tz!=null){const k=cards.indexOf(i);const ok=w.self?(cells[k]/3|0)===w.tz&&(x.fromCells[k]/3|0)!==w.tz:cells.some((p,q)=>p>=0&&(p/3|0)===w.tz&&(x.fromCells[q]/3|0)!==w.tz);if(!ok)continue;}
-    S.pend.push({c:i,k:'w',x:usesThat[i]||CARDS[i].do.some(s=>s.diff)?(w.self?[i]:cards.slice()):null});
+    const n=e==='draw'&&w.e.length===1?1:cards.length;
+    for(let k=0;k<n;k++){
+      const c=cards[k],p=cells.length?cells[k]:-1;
+      if(w.self&&(c!==i||(cells.length&&p<0)))continue; // une carte adverse ne réagit pas à mes actions
+      if(w.e.includes('sac')&&w.e.includes('bounce')&&!w.self&&!w.both&&p<0)continue; // « quitte votre plateau »
+      if(w.other&&c===i)continue;
+      if(w.adj&&!(p>=0&&ADJ[pos].includes(p)))continue;
+      if(w.zone!=null&&!(p>=0&&(p/3|0)===w.zone))continue;
+      if(w.tz!=null&&!(p>=0&&(p/3|0)===w.tz&&(x.fromCells[k]/3|0)!==w.tz))continue;
+      S.pend.push({c:i,k:'w',x:needX[i]?[c]:null});
+    }
   }
   if(!S.sim)S.log[S.log.length-1]&&(S.log[S.log.length-1].e=e);
-  react(S,e,x);
+  react(S,e,cards.length,x);
 }
 /* « chaque fois qu'un joueur » (w.both) : pendant le tour adverse, l'effet (pioche ou défausse de la pioche) se résout aussitôt, sans rien déclencher */
-function react(S,e,x){
+function react(S,e,times,x){
   const o=1-S.cur,op=S.p[o];
   for(const i of byE[e]){const w=CARDS[i].w;if(!w.both||!op.b.includes(i)||(w.free&&!(x&&x.free)))continue;
-    for(const s of CARDS[i].do){const got=[];for(let k=0;k<s.n;k++){const c=takeTop(S);if(c==null)break;got.push(c);(s.o==='draw'?op.h:op.d).push(c);}
+    for(let t=0;t<times;t++)for(const s of CARDS[i].do){const got=[];for(let k=0;k<s.n;k++){const c=takeTop(S);if(c==null)break;got.push(c);(s.o==='draw'?op.h:S.d).push(c);}
       if(got.length)log(S,{k:s.o,cs:got,by:i,p:o,react:1});}}
 }
 const stepsOf=p=>p.k==='a'?CARDS[p.c].arr:CARDS[p.c].do;
@@ -297,8 +313,8 @@ function targets(S,f,s){
     case'move':return s.any?onB().concat(op.b.filter(c=>c>=0)):onB();
     case'sac':case'bounce':return onB();
     case'act':return onB().concat(s.orOpp?op.b.filter(c=>c>=0):[]).filter(c=>canAct(c)&&c!==f.c);
-    case'recover':return flt(s.any?me.d.concat(op.d):me.d);
-    case'play':return flt(s.from==='d'?(s.any?me.d.concat(op.d):me.d):me.h).filter(c=>c>=0&&freeCells(S,c).length);
+    case'recover':return flt(S.d);
+    case'play':return flt(s.from==='d'?S.d:me.h).filter(c=>c>=0&&freeCells(S,c).length);
     case'swap':return pos<0?[]:op.b.filter(c=>c>=0);
     case'oppBounce':case'oppMove':case'oppSac':return op.b.filter(c=>c>=0&&(s.max==null||cv[c]<=s.max));
   }
@@ -308,16 +324,16 @@ function cellsFor(S,c){const z=CARDS[c].zone,r=[];for(let p=0;p<9;p++)if(!z||z.i
 const freeCells=(S,c)=>cellsFor(S,c).filter(p=>S.p[S.cur].b[p]===-2); // jouer gratuitement : case vide seulement
 function payNeed(c){const k=CARDS[c].cost||{};return[...Array(k.d||0).fill('d'),...Array(k.s||0).fill('s'),...Array(k.b||0).fill('b'),...Array(k.x||0).fill('x')];}
 function canPlay(S,c){if(c<0)return false;const me=S.p[S.cur],k=CARDS[c].cost||{},nb=me.b.filter(x=>x>=0).length;
-  return me.h.length-1>=(k.d||0)&&nb>=(k.s||0)+(k.b||0)&&me.d.length>=Math.max(k.x||0,k.cd||0)&&nb>=(k.cb||0)&&(k.hm==null||me.h.length-1<=k.hm)&&(!k.co||S.p[1-S.cur].b.filter(x=>x>=0).length>=k.co);}
+  return me.h.length-1>=(k.d||0)&&nb>=(k.s||0)+(k.b||0)&&S.d.length>=Math.max(k.x||0,k.cd||0)&&nb>=(k.cb||0)&&(k.hm==null||me.h.length-1<=k.hm)&&(!k.co||S.p[1-S.cur].b.filter(x=>x>=0).length>=k.co);}
 function legal(S){
   if(S.win!=null)return[];
   const me=S.p[S.cur];
-  if(S.ph==='main'){const r=[];for(const c of me.h)if(canPlay(S,c))r.push({a:'play',c});if(me.h.length<R.LIMIT||!r.length)r.unshift({a:'draw'});return r;}
+  if(S.ph==='main'){const r=[];for(const c of me.h)if(canPlay(S,c))r.push({a:'play',c});r.unshift({a:'draw'});return r;} // on peut toujours piocher
   if(S.ph==='limit')return[...new Set(me.h)].map(c=>({a:'pick',c}));
   if(S.hold){
     if(S.hold.paid.length<S.hold.need.length){const t=S.hold.need[S.hold.paid.length];
-      return(t==='d'?[...new Set(me.h)]:t==='x'?me.d.slice():me.b.filter(c=>c>=0)).map(c=>({a:'pick',c}));}
-    {const z=cellsFor(S,S.hold.c),ob=S.p[1-S.cur].b;return z.concat(R.GIFT?z.filter(p=>ob[p]>=0).map(p=>p+9):[]).map(p=>({a:'cell',p}));} // 9-17 : recouvrir une carte adverse
+      return(t==='d'?[...new Set(me.h)]:t==='x'?S.d.slice():me.b.filter(c=>c>=0)).map(c=>({a:'pick',c}));}
+    {const z=cellsFor(S,S.hold.c),ob=S.p[1-S.cur].b;return z.concat(R.GIFT?z.filter(p=>ob[p]>=0).map(p=>p+9):[]).map(p=>({a:'cell',p}));} // 9-17 : prendre la place d'une carte adverse
   }
   if(S.fx){
     const f=S.fx,s=stepsOf(f)[f.i];
@@ -333,9 +349,9 @@ function legal(S){
   r.push({a:'end'});return r;
 }
 function place(S,c,p,x){ // pose la carte (déjà retirée de sa zone)
-  if(p>8){const op=S.p[1-S.cur],q=p-9,old=op.b[q];op.b[q]=-2;op.d.push(old);log(S,{k:'gift',c,p:q,over:old});emit(S,'sac',[old],[-1],{});op.b[q]=c;emit(S,'play',[c],[-1],x);const g=[];for(let i=0;i<R.GDRAW;i++){const t=takeTop(S);if(t!=null){S.p[S.cur].h.push(t);g.push(t);}}if(g.length){log(S,{k:'draw',cs:g,gift:1});emit(S,'draw',g,[],{});}return;}
+  if(p>8){const op=S.p[1-S.cur],q=p-9,old=op.b[q];op.b[q]=-2;S.d.push(old);log(S,{k:'gift',c,p:q,over:old});emit(S,'sac',[old],[-1],{});op.b[q]=c;emit(S,'play',[c],[-1],x);const g=[];for(let i=0;i<R.GDRAW;i++){const t=takeTop(S);if(t!=null){S.p[S.cur].h.push(t);g.push(t);}}if(g.length){log(S,{k:'draw',cs:g,gift:1});emit(S,'draw',g,[],{});}return;}
   const me=S.p[S.cur],old=me.b[p];S.pl.push(c);
-  if(old>=0){me.b[p]=-2;me.d.push(old);log(S,{k:'cover',c:old,p});emit(S,'sac',[old],[p],{});}
+  if(old>=0){me.b[p]=-2;S.d.push(old);log(S,{k:'cover',c:old,p});emit(S,'sac',[old],[p],{});}
   me.b[p]=c;log(S,{k:'place',c,p,free:x.free,from:x.from});
   if(CARDS[c].arr)S.pend.push({c,k:'a',x:null});
   emit(S,'play',[c],[p],x);
@@ -345,9 +361,9 @@ function advance(S){ // exécute les étapes automatiques jusqu'à une décision
     const f=S.fx;if(!f){S.ph='chain';if(!S.pend.length)endTurn(S);return;}
     const L=stepsOf(f);if(f.i>=L.length){S.fx=null;continue;}
     const s=L[f.i],me=S.p[S.cur],op=S.p[1-S.cur];
-    if(s.o==='draw'||s.o==='mill'){const got=[];for(let i=0;i<s.n;i++){const c=takeTop(S);if(c==null)break;got.push(c);(s.o==='draw'?me.h:me.d).push(c);}
+    if(s.o==='draw'||s.o==='mill'){const got=[];for(let i=0;i<s.n;i++){const c=takeTop(S);if(c==null)break;got.push(c);(s.o==='draw'?me.h:S.d).push(c);}
       if(!got.length){S.fx=null;continue;}log(S,{k:s.o,cs:got,by:f.c});emit(S,s.o==='draw'?'draw':'discard',got,[],{});f.i++;continue;}
-    if(s.o==='oppDiscard'){const g=[];for(let i=0;i<s.n&&op.h.length;i++){const j=S.sim?0:rnd(S)*op.h.length|0;const c=op.h.splice(j,1)[0];op.d.push(c);g.push(c);}log(S,{k:'oppDiscard',cs:g,by:f.c});f.i++;continue;}
+    if(s.o==='oppDiscard'){const g=[];for(let i=0;i<s.n&&op.h.length;i++){const j=S.sim?0:rnd(S)*op.h.length|0;const c=op.h.splice(j,1)[0];S.d.push(c);g.push(c);}log(S,{k:'oppDiscard',cs:g,by:f.c});f.i++;continue;}
     const T=targets(S,f,s);
     if(!T||!T.length||(s.o==='discard'&&!f.acc.length&&me.h.length<s.n)){log(S,{k:'fizzle',by:f.c,o:s.o});S.fx=null;continue;}
     S.ph='fx';return;
@@ -361,13 +377,13 @@ function endTurn(S){
 const mkey=p=>p.c+p.k+(p.x&&usesThat[p.c]?p.x.join('.'):'');
 function superset(a,b){const m={};for(const x of a)m[x]=(m[x]||0)+1;for(const x of b)if(!m[x]--)return false;return true;}
 /* chaque carte jouée depuis le passage précédent doit être revenue dans la même zone (plateau, main ou défausse) */
-function back(S,h){const me=S.p[S.cur];for(let i=h.pl;i<S.pl.length;i++){const c=S.pl[i];if(h.hs.includes(c)!==me.h.includes(c)||h.ds.includes(c)!==me.d.includes(c))return false;}return true;}
-/* boucle : même plateau, même effet sur le point d'être résolu, au moins autant de cartes en main et en défausse */
+function back(S,h){const me=S.p[S.cur];for(let i=h.pl;i<S.pl.length;i++){const c=S.pl[i];if(h.hs.includes(c)!==me.h.includes(c)||h.ds.includes(c)!==S.d.includes(c))return false;}return true;}
+/* boucle : même plateau, même effet sur le point d'être résolu, mêmes effets en attente (au moins), au moins autant de cartes en main et dans la défausse commune */
 function checkLoop(S,p){
   const me=S.p[S.cur],key=mkey(p)+'|'+S.p[0].b.join()+'|'+S.p[1].b.join(),pk=S.pend.map(mkey);
   let n=0,from=null;
-  for(let i=S.hist.length-1;i>=0;i--){const h=S.hist[i];if(h.key!==key||h.n+1<=n||h.h>me.h.length||h.d>me.d.length||h.od>S.p[1-S.cur].d.length||!superset(pk,h.pk)||!back(S,h))continue;n=h.n+1;from=h;}
-  S.hist.push({key,h:me.h.length,d:me.d.length,od:S.p[1-S.cur].d.length,pk,n,at:S.trace.length,hs:me.h.slice(),ds:me.d.slice(),pl:S.pl.length});
+  for(let i=S.hist.length-1;i>=0;i--){const h=S.hist[i];if(h.key!==key||h.n+1<=n||h.h>me.h.length||h.d>S.d.length||!superset(pk,h.pk)||!back(S,h))continue;n=h.n+1;from=h;}
+  S.hist.push({key,h:me.h.length,d:S.d.length,pk,n,at:S.trace.length,hs:me.h.slice(),ds:S.d.slice(),pl:S.pl.length});
   if(n){S.loop=Math.max(S.loop,n);S.cycle=S.trace.slice(from.at);log(S,{k:'loop',n,cs:S.cycle.slice()});
     if(n>=(S.sim?1:R.LOOPS)){S.win=S.cur;S.ph='over';return true;}}
   return false;
@@ -378,12 +394,12 @@ function apply(S,m){
     if(m.a==='draw'){const g=[];for(let i=0;i<R.DRAW;i++){const c=takeTop(S);if(c!=null){me.h.push(c);g.push(c);}}log(S,{k:'draw',cs:g});emit(S,'draw',g,[],{});S.ph='chain';if(!S.pend.length)endTurn(S);return S;}
     rm(me.h,m.c);S.hold={c:m.c,need:payNeed(m.c),paid:[]};S.ph='hold';log(S,{k:'play',c:m.c});return S;
   }
-  if(S.ph==='limit'){rm(me.h,m.c);me.d.push(m.c);log(S,{k:'limit',c:m.c});if(me.h.length<=R.LIMIT)endTurn(S);return S;}
+  if(S.ph==='limit'){rm(me.h,m.c);S.d.push(m.c);log(S,{k:'limit',c:m.c});if(me.h.length<=R.LIMIT)endTurn(S);return S;}
   if(S.hold){const H=S.hold;
     if(H.paid.length<H.need.length){const t=H.need[H.paid.length];H.paid.push(m.c);
-      if(t==='d'){rm(me.h,m.c);me.d.push(m.c);}
-      else if(t==='x'){rm(me.d,m.c);S.deck.unshift(m.c);}
-      else{const p=me.b.indexOf(m.c);me.b[p]=-2;if(t==='s')me.d.push(m.c);else me.h.push(m.c);H.cells=(H.cells||[]).concat(p);}
+      if(t==='d'){rm(me.h,m.c);S.d.push(m.c);}
+      else if(t==='x'){rm(S.d,m.c);S.deck.unshift(m.c);}
+      else{const p=me.b.indexOf(m.c);me.b[p]=-2;if(t==='s')S.d.push(m.c);else me.h.push(m.c);H.cells=(H.cells||[]).concat(p);}
       if(H.paid.length===H.need.length){const g=k=>H.paid.filter((_,i)=>H.need[i]===k),d=g('d'),s=g('s'),b=g('b');
         log(S,{k:'pay',cs:H.paid.slice(),need:H.need});
         if(d.length)emit(S,'discard',d,[],{});if(s.length)emit(S,'sac',s,H.cells,{});if(b.length)emit(S,'bounce',b,H.cells,{});}
@@ -394,20 +410,20 @@ function apply(S,m){
     const f=S.fx,s=stepsOf(f)[f.i];
     if(m.a==='skip'){log(S,{k:'skip',by:f.c});S.fx=null;advance(S);return S;}
     if(f.t!=null){const c=f.t;f.t=null;
-      if(s.o==='play'){s.from==='d'?rm(me.d,c)||rm(op.d,c):rm(me.h,c);place(S,c,m.p,{from:s.from,free:1});}
+      if(s.o==='play'){rm(s.from==='d'?S.d:me.h,c);place(S,c,m.p,{from:s.from,free:1});}
       else{const opp=!me.b.includes(c),B=opp?op.b:me.b,p=B.indexOf(c),o=B[m.p];B[m.p]=c;B[p]=o;const cs=o>=0?[c,o]:[c],ce=o>=0?[m.p,p]:[m.p],fc=o>=0?[p,m.p]:[p];
         log(S,{k:'move',cs,from:p,to:m.p,opp,by:f.c});emit(S,'move',cs,opp?ce.map(()=>-1):ce,{fromCells:opp?ce.map(()=>-1):fc});}
       f.i++;advance(S);return S;}
     const c=m.c;
     switch(s.o){
-      case'discard':rm(me.h,c);me.d.push(c);f.acc.push(c);if(f.acc.length<s.n)return S;log(S,{k:'discard',cs:f.acc.slice(),by:f.c});emit(S,'discard',f.acc.slice(),[],{});f.acc=[];break;
+      case'discard':rm(me.h,c);S.d.push(c);f.acc.push(c);if(f.acc.length<s.n)return S;log(S,{k:'discard',cs:f.acc.slice(),by:f.c});emit(S,'discard',f.acc.slice(),[],{});f.acc=[];break;
       case'move':case'play':case'oppMove':f.t=c;return S;
-      case'sac':{const p=me.b.indexOf(c);me.b[p]=-2;me.d.push(c);log(S,{k:'sac',c,p,by:f.c});emit(S,'sac',[c],[p],{});break;}
+      case'sac':{const p=me.b.indexOf(c);me.b[p]=-2;S.d.push(c);log(S,{k:'sac',c,p,by:f.c});emit(S,'sac',[c],[p],{});break;}
       case'bounce':{const p=me.b.indexOf(c);me.b[p]=-2;me.h.push(c);log(S,{k:'bounce',c,p,by:f.c});emit(S,'bounce',[c],[p],{});break;}
-      case'recover':{const mine=rm(me.d,c);if(!mine)rm(op.d,c);me.h.push(c);log(S,{k:'recover',c,by:f.c,steal:!mine});}emit(S,'recover',[c],[],{});break;
+      case'recover':rm(S.d,c);me.h.push(c);log(S,{k:'recover',c,by:f.c});emit(S,'recover',[c],[],{});break;
       case'act':{const C=CARDS[c];log(S,{k:'act',c,by:f.c});S.pend.push({c,k:C.arr?'a':'w',x:null});break;}
       case'swap':{const p=me.b.indexOf(f.c),q=op.b.indexOf(c);me.b[p]=c;op.b[q]=f.c;log(S,{k:'swap',c,p,q,by:f.c});break;}
-      case'oppSac':{const p=op.b.indexOf(c);op.b[p]=-2;op.d.push(c);log(S,{k:'sac',c,p,opp:1,by:f.c});emit(S,'sac',[c],[-1],{});break;}
+      case'oppSac':{const p=op.b.indexOf(c);op.b[p]=-2;S.d.push(c);log(S,{k:'sac',c,p,opp:1,by:f.c});emit(S,'sac',[c],[-1],{});break;}
       case'oppBounce':{const p=op.b.indexOf(c);op.b[p]=-2;op.h.push(c);log(S,{k:'bounce',c,p,opp:1,by:f.c});emit(S,'bounce',[c],[-1],{});break;}
     }
     f.i++;advance(S);return S;
@@ -426,7 +442,7 @@ return{VERSION,R,N,U,IX,cv,ADJ,CARDS,newGame,clone,legal,apply,rnd,targets,steps
 const U=E.U,CARDS=E.CARDS;
 function toSim(S){const T=E.clone(S);T.sim=1;T.deck=[];T.log=[];T.p[1-S.cur].h=T.p[1-S.cur].h.map(()=>U);return T;}
 function skey(S,d){const m=S.p[S.cur];const f=S.fx;let h='',u=0;for(const c of m.h.slice().sort((a,b)=>a-b))if(c===U)u++;else h+=c+',';
-  return S.p[0].b.join()+'|'+S.p[1].b.join()+'|'+h+Math.min(u,4)+'|'+m.d.filter(c=>c>=0).sort((a,b)=>a-b).join()+'|'+Math.min(3,m.d.length)+'|'+S.p[1-S.cur].d.filter(c=>c>=0).join()+'|'+S.pend.map(p=>p.c+p.k+(p.x||'')).sort().join(';')+'|'+(f?f.c+f.k+f.i+'t'+f.t+'a'+f.acc.length+(f.x||''):'')+'|'+(S.hold?S.hold.c+'p'+S.hold.paid.length:'');}
+  return S.p[0].b.join()+'|'+S.p[1].b.join()+'|'+h+Math.min(u,4)+'|'+S.d.filter(c=>c>=0).sort((a,b)=>a-b).join()+'|'+Math.min(3,S.d.length)+'|'+S.pend.map(p=>p.c+p.k+(p.x||'')).sort().join(';')+'|'+(f?f.c+f.k+f.i+'t'+f.t+'a'+f.acc.length+(f.x||''):'')+'|'+(S.hold?S.hold.c+'p'+S.hold.paid.length:'');}
 /* cherche une suite de coups menant à une boucle ; renvoie la liste des coups ou null */
 function solve(S0,budget,maxD,rng){
   const seen=new Map();let nodes=0;const path=[];rng=rng||Math.random;
@@ -456,7 +472,7 @@ function potential(S,pl){
   const me=S.p[pl];if(!BOOK)return 0;
   const w=new Float32Array(E.N).fill(1);          // 1 = absente ; carte sur le plateau = 0
   const cost=c=>.38+.16*Math.min(E.cv[c],2);
-  for(const c of me.b)if(c>=0)w[c]=0;for(const c of me.h)if(c>=0)w[c]=cost(c);for(const c of me.d)if(c>=0)w[c]=.8;
+  for(const c of me.b)if(c>=0)w[c]=0;for(const c of me.h)if(c>=0)w[c]=cost(c);for(const c of S.d)if(c>=0)w[c]=.8;
   for(const c of S.p[1-pl].b)if(c>=0)w[c]=1.6;
   let best=[];for(const s of BOOK){let m=0;for(const c of s)m+=w[c];best.push(m);}
   best.sort((a,b)=>a-b);
@@ -472,8 +488,8 @@ const DEF={hc:5,h2:.5,bw:.9,ow:20};
 function evalS(S,pl,lvl){
   if(S.win===pl)return 1e6;
   const me=S.p[pl],op=S.p[1-pl];const nb=me.b.filter(c=>c>=0).length;
-  const P=lvl||DEF;const mat=q=>{const n=q.b.filter(c=>c>=0).length;const h=q.h.length;return 1.1*Math.min(h,P.hc)+P.h2*Math.max(0,Math.min(h,8)-P.hc)+P.bw*Math.min(n,7)+.12*Math.min(q.d.length,8);};
-  let v=mat(me)-.5*mat(op);
+  const P=lvl||DEF;const mat=q=>{const n=q.b.filter(c=>c>=0).length;const h=q.h.length;return 1.1*Math.min(h,P.hc)+P.h2*Math.max(0,Math.min(h,8)-P.hc)+P.bw*Math.min(n,7);};
+  let v=mat(me)-.5*mat(op)+.06*Math.min(S.d.length,8);
   if(lvl)v+=26*potential(S,pl)-P.ow*potential(S,1-pl);
   return v;
 }
@@ -503,7 +519,7 @@ function choose(S,level,mem,rng){
   rng=rng||Math.random;mem=mem||{};const pl=S.cur,cfg=LV[level]||LV[2];
   const L=E.legal(S);
   if(L.length===1)return L[0];
-  if(S.ph==='limit'){let b=null,bv=-1e9;for(const m of L){const T=toSim(S);const i=T.p[pl].h.indexOf(m.c);T.p[pl].h.splice(i,1);T.p[pl].d.push(m.c);const v=evalS(T,pl,DEF);if(v>bv){bv=v;b=m;}}return b;}
+  if(S.ph==='limit'){let b=null,bv=-1e9;for(const m of L){const T=toSim(S);const i=T.p[pl].h.indexOf(m.c);T.p[pl].h.splice(i,1);T.d.push(m.c);const v=evalS(T,pl,DEF);if(v>bv){bv=v;b=m;}}return b;}
   // garde-fou : pas plus de 200 décisions par tour
   if(mem.ct!==S.turn){mem.ct=S.turn;mem.cn=0;}if(++mem.cn>200&&S.ph!=='main'){mem.plan=null;const q=L.find(m=>m.a==='end'||m.a==='skip');return q||L[0];}
   // suivre le plan
@@ -551,7 +567,7 @@ function pay(T,pl){const L=E.legal(T);let b=L[0],bv=-1e9;for(const m of L){const
 return{DEF,threat,solve,choose,potential,setBook,evalS,toSim,LV};
 });
 
-const BOOK=[[0,1,39],[7,20,49],[8,9,17],[10,22,37],[10,37,42],[10,37,49],[25,29,44],[27,30,33],[9,12,17],[14,39,52],[17,19,31],[12,17,31],[25,27,45],[35,36,39],[0,35,39],[10,35,39],[36,39,52],[0,39,52],[9,17,19],[10,37,39],[10,37,47],[10,37,53],[10,39,52],[20,21,48],[23,25,27],[25,27,44],[27,40,47],[37,43,49],[2,25,44],[8,17,31],[7,24,49],[25,27,33],[25,27,40],[29,40,49],[14,35,39],[0,22,37,43],[0,37,42,43],[1,5,21,48],[1,14,37,49],[1,2,28,33],[1,2,33,51],[1,27,28,33],[1,27,33,51],[1,36,37,49],[1,25,38,44],[1,10,11,39],[4,15,22,24],[5,16,21,48],[5,7,16,49],[6,15,31,43],[6,27,33,52],[7,8,9,49],[7,20,44,47],[7,20,47,53],[7,22,24,48],[7,22,24,53],[7,24,47,48],[7,24,47,53],[8,9,12,15],[8,9,21,48],[8,11,17,29],[8,15,18,29],[8,15,20,31],[8,15,26,31],[8,15,29,51],[8,21,31,37],[8,17,27,37],[9,17,18,43],[9,17,43,51],[10,15,20,47],[10,15,20,49],[10,27,45,47],[11,17,19,29],[12,15,20,48],[12,15,22,24],[12,15,31,53],[12,21,31,37],[12,27,45,53],[14,22,35,37],[14,35,37,49],[15,20,31,48],[15,20,23,48],[15,19,31,37],[17,19,29,37],[17,19,32,37],[17,20,31,48],[17,20,29,44],[17,20,27,48],[17,20,32,48],[19,21,31,37],[21,22,24,48],[21,24,47,48],[23,25,29,41],[23,25,29,51],[24,42,44,48],[25,31,44,48],[25,31,40,49],[25,32,44,48],[25,32,40,49],[25,38,40,49],[25,42,44,50],[25,38,44,52],[27,28,33,52],[27,33,44,52],[27,33,34,48],[27,40,42,48],[27,33,51,52],[29,30,33,41],[29,40,41,47],[30,32,33,34],[32,44,48,52],[32,34,40,49],[34,38,40,49],[35,36,37,47],[35,36,37,53],[0,29,40,47],[1,5,7,49],[1,11,14,39],[1,14,37,39],[1,3,32,33],[1,28,32,33],[1,32,33,49],[1,32,40,49],[1,27,33,41],[1,29,33,41],[1,33,38,51],[1,36,37,39],[1,3,33,38],[1,6,33,38],[1,28,33,38],[1,38,40,49],[2,12,45,47],[2,12,25,45],[2,12,42,45],[2,6,30,33],[2,12,30,33],[2,28,30,33],[2,5,30,33],[2,30,32,33],[2,30,33,38],[2,13,30,33],[2,30,33,41],[2,30,40,47],[2,40,41,47],[2,40,47,52],[4,15,20,22],[4,15,37,53],[6,9,17,43],[7,20,24,47],[7,8,20,48],[7,18,20,48],[7,20,48,51],[7,20,28,48],[6,7,20,53],[7,10,20,53],[7,20,35,53],[7,23,24,47],[7,10,31,49],[8,9,21,37],[8,9,15,31],[8,11,15,29],[8,15,31,45],[8,15,23,31],[8,15,31,51],[6,8,15,31],[8,15,28,31],[8,15,31,44],[8,15,31,48],[9,15,18,43],[9,12,15,20],[9,19,21,37],[9,17,28,43],[9,17,30,36],[9,12,15,31],[9,15,19,31],[10,15,22,24],[10,15,24,47],[11,37,39,43],[11,37,43,53],[12,15,20,47],[11,12,15,31],[12,15,31,52],[12,15,18,31],[12,15,22,31],[12,15,31,47],[3,12,15,31],[12,15,26,31],[12,15,30,31],[12,15,31,46],[12,17,32,37],[12,15,37,53],[14,34,37,39],[14,22,37,52],[14,37,52,53],[15,20,22,48],[15,20,48,51],[6,15,20,48],[15,20,28,48],[17,20,47,48],[6,17,20,48],[17,20,28,48],[8,17,29,51],[17,19,29,51],[7,21,22,24],[8,21,31,48],[21,31,43,48],[7,24,44,47],[25,40,49,50],[30,32,33,48],[30,32,33,53],[30,36,37,39],[32,35,40,49],[27,33,41,52],[33,38,41,52],[33,38,51,52],[33,34,38,44],[33,35,38,49],[22,36,37,52],[36,37,52,53],[33,38,44,52],[33,38,49,52],[2,6,23,25],[2,23,25,28],[2,23,25,30],[2,23,25,51],[2,23,25,41],[2,23,25,52],[1,3,29,33],[3,29,33,52],[5,30,32,33],[7,18,22,24],[7,19,22,24],[0,7,22,24],[3,7,22,24],[6,7,22,24],[7,22,24,28],[7,22,24,44],[7,8,24,47],[7,18,24,47],[0,7,24,47],[7,10,24,47],[3,7,24,47],[6,7,24,47],[7,24,28,47],[7,24,46,47],[9,12,15,22],[9,12,15,30],[9,12,15,47],[9,12,15,51],[9,12,15,37],[9,12,15,52],[9,15,19,22],[9,15,19,23],[9,15,19,28],[9,15,19,30],[9,15,19,47],[9,11,15,19],[9,15,19,52],[9,10,17,37],[12,37,39,52],[9,14,17,37],[17,18,31,43],[10,17,31,47],[17,28,31,43],[8,21,29,44],[21,29,43,44],[15,24,43,49],[6,7,24,53],[7,10,24,53],[7,24,40,53],[2,25,28,33],[25,29,33,51],[2,25,33,41],[2,25,33,47],[2,17,25,40],[2,25,28,40],[25,29,40,41],[25,29,40,51],[2,25,30,40],[2,25,40,51],[2,6,25,45],[2,25,28,45],[25,29,41,45],[2,25,45,47],[7,8,29,49],[7,29,43,49],[10,29,45,49],[14,30,32,33],[30,32,33,39],[4,30,32,33],[17,30,32,33],[26,30,32,33],[30,32,33,44],[30,32,33,47],[30,32,33,51],[30,32,33,41],[14,30,33,38],[30,33,38,39],[30,33,38,41],[3,30,33,38],[6,30,33,38],[12,30,33,38],[21,30,33,38],[28,30,33,38],[27,33,34,38],[33,34,38,51],[29,33,34,51],[14,33,34,38],[28,33,34,38],[2,17,33,52],[2,33,39,52],[17,33,38,52],[40,42,50,52],[6,40,42,50],[12,40,42,50],[30,40,42,50],[0,37,39,43],[0,37,43,47],[0,37,43,53],[1,2,6,33],[1,6,27,33],[2,6,33,52],[2,12,33,52],[2,17,20,44],[2,17,40,47],[2,20,30,33],[2,28,33,52],[2,10,45,47],[4,15,24,47],[7,20,31,48],[7,20,31,53],[7,20,42,44],[7,20,22,53],[7,22,24,47],[7,20,23,53],[8,15,21,31],[8,15,31,53],[8,15,31,37],[8,21,29,37],[8,17,29,37],[8,17,32,37],[8,17,37,38],[9,12,15,19],[9,10,17,22],[9,10,17,47],[9,21,43,48],[10,15,20,22],[10,15,20,53],[12,15,20,53],[12,15,31,48],[12,15,24,47],[12,15,31,37],[12,27,45,48],[14,35,37,42],[14,35,37,47],[14,37,49,52],[14,35,37,53],[15,18,19,29],[15,20,43,49],[15,28,31,43],[15,19,29,51],[17,19,27,37],[17,19,37,38],[17,20,27,44],[17,20,23,48],[17,23,27,48],[17,20,31,44],[19,21,29,37],[22,35,36,37],[25,30,32,33],[25,30,33,38],[27,33,35,47],[27,33,48,52],[29,30,33,51],[29,40,47,51],[30,33,34,38],[30,33,38,52],[32,40,49,52],[35,36,37,42],[35,36,37,49],[36,37,49,52],[38,40,49,52],[1,6,32,33],[1,32,33,51],[1,32,33,41],[1,33,38,41],[1,2,33,41],[1,29,33,51],[1,11,36,39],[1,33,38,49],[2,17,30,33],[2,30,33,47],[2,30,33,51],[2,14,30,33],[2,25,30,33],[2,30,33,42],[2,6,40,47],[2,12,40,47],[2,28,40,47],[2,40,47,51],[2,25,40,47],[0,2,40,47],[2,25,40,49],[3,33,38,52],[4,15,20,47],[4,8,15,31],[4,12,15,31],[4,33,38,52],[5,7,35,49],[5,7,49,52],[6,9,15,43],[6,33,38,52],[7,20,22,24],[6,7,20,48],[7,8,20,53],[7,18,20,53],[7,20,51,53],[7,12,20,53],[7,20,21,53],[7,20,28,53],[0,7,20,53],[7,20,24,53],[7,20,40,53],[7,22,24,31],[7,24,31,47],[7,8,31,49],[7,31,43,49],[7,24,31,53],[8,15,20,48],[8,11,15,31],[8,15,31,52],[8,15,18,31],[8,15,22,31],[3,8,15,31],[8,12,15,31],[8,15,30,31],[8,15,31,46],[8,15,31,49],[9,15,28,43],[9,14,17,30],[7,9,10,49],[7,9,43,49],[9,15,43,51],[2,10,42,45],[11,15,19,29],[11,22,37,43],[11,37,42,43],[11,37,43,47],[12,15,20,22],[12,15,20,49],[12,15,31,45],[12,15,19,31],[12,15,23,31],[12,15,31,51],[6,12,15,31],[12,15,21,31],[12,15,28,31],[12,15,31,44],[12,15,31,49],[12,17,27,37],[7,12,37,53],[12,27,45,47],[12,27,42,45],[14,16,37,39],[14,30,37,39],[14,37,42,52],[14,37,47,52],[15,18,29,43],[9,15,19,37],[15,18,20,48],[15,20,47,48],[15,19,31,51],[15,29,43,51],[16,36,37,39],[8,17,18,29],[17,18,19,29],[17,18,29,43],[8,17,20,48],[17,18,20,48],[17,20,22,48],[17,20,48,51],[12,17,20,48],[17,29,43,51],[20,30,32,33],[20,42,44,48],[7,21,24,47],[21,33,38,52],[7,22,24,26],[7,24,26,47],[25,33,34,38],[25,33,38,52],[27,40,42,49],[28,33,38,52],[32,33,35,49],[34,36,37,39],[35,38,40,49],[36,37,42,52],[36,37,47,52],[2,23,25,47],[2,23,25,42],[4,37,39,52],[5,30,33,38],[1,6,29,33],[7,8,22,24],[7,16,22,24],[7,22,23,24],[7,22,24,51],[7,10,22,24],[7,22,24,35],[4,7,22,24],[7,12,22,24],[7,22,24,30],[7,22,24,46],[7,16,24,47],[7,19,24,47],[7,24,47,51],[4,7,24,47],[7,12,24,47],[7,24,30,47],[7,24,35,47],[6,9,12,15],[9,12,15,16],[9,12,15,18],[9,12,15,23],[9,12,15,28],[9,11,12,15],[6,9,15,19],[9,15,18,19],[9,15,19,51],[9,15,19,45],[11,39,43,52],[9,11,17,43],[13,37,39,52],[2,13,45,47],[13,27,45,47],[13,27,42,45],[10,17,22,31],[17,31,43,51],[6,17,31,43],[20,21,42,44],[13,21,29,44],[10,15,24,49],[7,8,24,53],[12,15,24,53],[7,12,24,53],[7,16,24,53],[7,18,24,53],[7,23,24,53],[7,24,28,53],[7,24,30,53],[7,24,51,53],[0,7,24,53],[7,24,35,53],[10,15,24,53],[2,6,25,33],[2,12,25,33],[2,17,25,33],[25,29,33,41],[2,25,33,42],[2,25,33,51],[2,6,25,40],[2,12,25,40],[2,25,40,41],[2,25,40,52],[2,17,25,45],[25,29,45,51],[2,25,41,45],[2,25,45,51],[2,25,45,52],[1,28,29,33],[28,29,33,52],[1,29,33,49],[7,10,29,49],[29,33,35,49],[29,43,45,49],[30,32,33,38],[3,30,32,33],[6,30,32,33],[12,30,32,33],[21,30,32,33],[28,30,32,33],[30,32,33,46],[30,32,33,49],[13,30,32,33],[30,32,33,42],[8,17,30,32],[12,17,30,32],[30,33,36,38],[13,30,33,38],[30,33,38,42],[30,33,38,51],[4,30,33,38],[17,30,33,38],[30,33,38,44],[30,33,38,49],[13,33,34,38],[20,33,34,38],[27,33,34,52],[33,34,38,41],[29,33,34,41],[5,33,34,38],[32,33,34,38],[6,33,34,38],[33,34,38,49],[2,33,38,52],[33,38,42,52],[33,38,47,52],[9,17,37,43],[37,39,43,52],[40,42,50,51],[29,40,42,51],[28,40,42,50]];</script>
+const BOOK=[[0,1,39],[7,20,49],[10,37,49],[27,30,33],[9,12,17],[14,39,52],[17,19,31],[30,32,33],[27,33,52],[33,38,52],[35,36,39],[36,39,52],[0,39,52],[7,20,53],[9,17,19],[10,37,53],[29,40,49],[2,33,34],[10,22,37],[27,40,49],[12,17,31],[33,34,38],[0,35,39],[7,20,22],[10,37,39],[20,21,48],[23,25,27],[25,27,44],[27,40,47],[37,43,49],[8,17,31],[25,27,40],[14,35,39],[8,9,17],[10,37,42],[25,29,44],[25,27,45],[27,33,34],[2,33,52],[32,33,52],[10,35,39],[2,30,33],[10,37,47],[10,39,52],[2,25,44],[7,22,24],[7,24,53],[25,27,33],[30,33,38],[0,37,42,43],[1,2,33,51],[1,27,33,51],[1,25,38,44],[1,10,11,39],[2,33,35,47],[5,7,16,22],[5,16,21,48],[7,8,9,49],[7,9,19,22],[8,15,20,31],[8,15,29,51],[9,17,18,43],[10,15,20,49],[10,27,45,47],[11,17,19,29],[12,15,20,48],[12,21,31,37],[15,20,31,48],[17,20,27,48],[17,22,24,48],[25,30,31,33],[25,31,40,49],[25,38,40,49],[25,42,44,50],[27,33,35,49],[29,30,33,41],[29,40,41,47],[35,36,37,47],[1,28,32,33],[1,2,25,33],[1,28,33,38],[2,12,45,47],[2,12,42,45],[2,40,41,47],[2,25,40,53],[4,15,37,53],[5,7,22,35],[7,8,20,48],[7,20,28,48],[8,9,21,37],[6,8,15,31],[8,15,31,48],[10,15,24,47],[11,37,43,53],[12,15,31,52],[12,15,31,47],[12,17,32,37],[15,20,22,48],[6,17,20,48],[8,21,31,48],[21,31,43,48],[33,35,38,49],[22,36,37,52],[36,37,52,53],[2,6,23,25],[2,23,25,51],[2,23,25,52],[7,24,28,47],[9,12,15,22],[9,12,15,30],[9,12,15,47],[9,12,15,37],[9,15,19,22],[9,15,19,47],[17,18,31,43],[8,21,29,44],[6,7,24,49],[7,8,24,49],[15,24,43,49],[2,17,25,40],[7,29,43,49],[40,42,50,52],[6,40,42,50],[0,37,43,47],[7,8,9,53],[7,20,42,44],[8,15,21,31],[8,17,32,37],[9,10,17,47],[9,21,43,48],[10,15,20,53],[12,15,20,53],[12,15,31,37],[14,35,37,42],[15,19,29,51],[17,19,27,37],[17,20,27,44],[17,20,31,44],[25,31,40,53],[29,30,33,51],[29,40,47,51],[35,36,37,49],[1,6,32,33],[1,32,33,48],[1,25,33,38],[1,2,33,41],[2,22,25,40],[2,40,47,51],[2,25,40,49],[6,9,15,43],[6,7,20,48],[8,11,15,31],[8,15,22,31],[8,12,15,31],[8,15,31,49],[9,15,28,43],[9,10,17,53],[11,22,37,43],[12,15,31,51],[12,15,28,31],[14,37,47,52],[9,15,19,37],[15,20,47,48],[16,32,33,48],[16,36,37,39],[17,18,19,29],[17,18,29,43],[17,20,22,48],[12,17,20,48],[17,29,43,51],[7,24,26,47],[35,38,40,49],[2,23,25,47],[1,6,29,33],[7,24,30,47],[9,12,15,28],[9,12,15,45],[6,9,15,19],[9,15,19,45],[11,39,43,52],[13,37,39,52],[13,27,45,47],[13,27,42,45],[2,6,25,33],[2,25,45,51],[29,43,45,49],[37,39,43,52],[1,14,37,49],[1,2,28,33],[1,27,28,33],[1,36,37,49],[6,15,31,43],[8,9,21,48],[8,11,17,29],[8,15,18,29],[8,15,26,31],[9,17,43,51],[12,15,22,24],[17,19,29,37],[17,20,29,44],[17,20,32,48],[21,22,24,48],[22,27,40,48],[24,42,44,48],[25,32,44,48],[27,40,42,48],[27,40,48,53],[30,33,42,50],[32,44,48,52],[35,36,37,53],[0,29,40,47],[1,33,38,51],[1,36,37,39],[1,3,33,38],[2,12,25,45],[2,40,47,52],[5,7,30,53],[7,20,24,47],[7,18,20,48],[7,8,22,31],[8,9,15,31],[8,15,31,45],[8,15,23,31],[8,15,28,31],[9,12,15,20],[9,17,30,36],[11,37,39,43],[12,15,18,31],[12,15,30,31],[14,22,37,52],[14,37,52,53],[15,20,48,51],[15,20,28,48],[17,20,47,48],[8,17,29,51],[25,33,35,38],[25,40,49,50],[30,36,37,39],[32,35,40,49],[2,23,25,28],[7,18,24,47],[3,7,24,47],[7,24,46,47],[9,12,15,51],[9,15,19,28],[9,15,19,30],[9,15,19,52],[12,37,39,52],[10,17,31,47],[12,15,24,49],[2,25,28,33],[2,25,33,41],[2,25,28,40],[25,29,40,51],[2,25,30,40],[2,6,25,45],[2,25,28,45],[12,40,42,50],[0,37,43,53],[1,27,33,44],[2,17,40,47],[2,10,45,47],[7,8,9,22],[7,8,37,53],[7,20,31,48],[8,15,31,53],[8,21,29,37],[8,17,37,38],[9,10,17,22],[10,15,20,22],[12,15,24,47],[14,35,37,47],[14,35,37,53],[15,28,31,43],[17,23,27,48],[19,21,29,37],[22,35,36,37],[27,33,35,47],[27,33,35,48],[36,37,49,52],[1,29,33,51],[1,11,36,39],[2,6,40,47],[2,28,40,47],[2,25,40,47],[0,2,40,47],[4,8,15,31],[7,24,31,47],[7,8,31,49],[7,31,43,49],[7,31,40,53],[8,15,31,52],[8,15,30,31],[7,9,10,22],[9,10,17,49],[9,15,43,51],[2,10,42,45],[11,15,19,29],[11,37,43,47],[12,15,20,22],[12,15,20,49],[12,15,19,31],[6,12,15,31],[12,17,27,37],[8,17,20,48],[17,20,48,51],[29,33,51,52],[36,37,42,52],[4,37,39,52],[7,16,24,47],[4,7,24,47],[7,24,35,47],[9,11,12,15],[9,15,19,51],[2,13,45,47],[20,21,42,44],[13,21,29,44],[7,24,35,49],[10,15,24,49],[12,15,24,53],[2,12,25,33],[2,17,25,33],[25,29,33,41],[2,6,25,40],[2,12,25,40],[2,25,40,41],[25,29,45,51],[2,25,41,45],[2,25,45,52],[1,28,29,33],[7,10,29,49],[10,15,29,49],[8,17,30,32],[40,42,50,51],[28,40,42,50],[0,22,37,43],[1,5,21,48],[1,3,27,33],[1,27,33,48],[4,15,22,24],[5,7,16,49],[7,24,47,48],[8,21,31,37],[8,17,27,37],[10,15,20,47],[14,22,35,37],[14,35,37,49],[15,22,24,48],[15,20,23,48],[15,19,31,37],[16,25,33,38],[17,19,32,37],[17,20,31,48],[19,21,31,37],[20,25,40,49],[21,24,47,48],[23,25,29,41],[23,25,29,51],[24,25,42,44],[25,29,30,33],[25,31,44,48],[25,32,40,49],[25,38,44,52],[32,34,40,49],[34,38,40,49],[1,11,14,39],[1,14,37,39],[1,3,32,33],[1,27,33,41],[1,29,33,41],[1,6,33,38],[2,30,40,47],[4,15,20,22],[6,9,17,43],[7,20,48,51],[7,23,24,47],[7,10,22,31],[7,23,31,53],[8,11,15,29],[8,15,31,51],[8,15,31,44],[9,15,18,43],[9,19,21,37],[9,17,28,43],[9,12,15,31],[9,15,19,31],[10,15,22,24],[12,15,20,47],[11,12,15,31],[12,15,22,31],[12,15,37,53],[14,34,37,39],[6,15,20,48],[17,20,28,48],[17,19,29,51],[7,24,44,47],[30,33,39,50],[33,35,38,47],[2,23,25,30],[2,23,25,41],[7,8,24,47],[0,7,24,47],[7,10,24,47],[6,7,24,47],[9,15,19,23],[9,11,15,19],[25,29,33,51],[2,25,33,47],[25,29,40,41],[2,25,40,51],[25,29,41,45],[2,25,45,47],[7,8,29,49],[10,29,45,49],[29,33,34,51],[30,40,42,50],[0,37,39,43],[1,2,6,33],[1,6,27,33],[1,27,33,49],[2,17,20,44],[4,15,24,47],[7,23,25,53],[7,24,47,49],[8,15,31,37],[8,17,29,37],[14,37,49,52],[15,18,19,29],[15,20,43,49],[16,27,33,48],[17,19,37,38],[17,20,23,48],[32,40,49,52],[35,36,37,42],[38,40,49,52],[1,33,38,41],[1,33,38,49],[2,12,40,47],[4,15,20,47],[7,19,22,31],[8,15,20,48],[8,15,18,31],[3,8,15,31],[8,15,31,46],[7,9,43,49],[11,37,42,43],[12,15,23,31],[7,12,37,53],[12,27,45,47],[12,27,42,45],[14,16,37,39],[14,30,37,39],[15,18,20,48],[15,19,31,51],[8,17,18,29],[17,18,20,48],[20,42,44,48],[7,21,24,47],[32,33,35,49],[29,33,41,52],[34,36,37,39],[36,37,47,52],[2,23,25,42],[7,19,24,47],[7,24,47,51],[7,12,24,47],[6,9,12,15],[9,12,15,18],[9,12,15,23],[9,15,18,19],[10,17,22,31],[17,31,43,51],[7,18,24,49],[7,24,28,49],[7,24,49,51],[2,25,33,42],[2,25,33,51],[2,25,40,52],[2,17,25,45],[1,29,33,49],[29,33,35,49],[29,33,34,41],[33,34,39,50],[29,40,42,51]];</script>
 <script>/* Illustrations originales en SVG : décor par panthéon + divinité en masque symétrique. ART(id, pan) → <svg> 200×200 */
 (function(r,f){if(typeof module=='object')module.exports=f();else r.ART=f();})(this,function(){
 const PAN={
@@ -686,8 +702,9 @@ let WK=null,wid=0;const wcb={};
 try{WK=new Worker(URL.createObjectURL(new Blob([document.getElementById('core').textContent+';AI.setBook(BOOK);const mem={};onmessage=e=>{const d=e.data;let r=null;try{if(d.k==="move"){const m=mem[d.g]=mem[d.g]||{};r=AI.choose(d.S,d.lvl,m);}else r=AI.threat(d.S,d.pl);}catch(x){r={err:String(x)};}postMessage({id:d.id,r});};'],{type:'text/javascript'})));WK.onmessage=e=>{const f=wcb[e.data.id];delete wcb[e.data.id];f&&f(e.data.r);};WK.onerror=()=>{WK=null;};}catch(e){WK=null;}
 function think(k,o,cb){if(!WK){setTimeout(()=>cb(k==='move'?AI.choose(o.S,o.lvl,ui.mem):AI.threat(o.S,o.pl)),0);return;}const id=++wid;wcb[id]=cb;WK.postMessage({id,k,g:gen,...o});}
 /* ---------- verbes ---------- */
-const VERBS={draw:['Piocher','de la pioche vers votre main'],discard:['Défausser','de votre main (ou de la pioche) vers votre défausse'],move:['Déplacer','vers une case voisine ; si elle est occupée, les deux cartes échangent leurs places'],sac:['Sacrifier','du plateau vers la défausse (ce n’est pas défausser)'],recover:['Récupérer','de votre défausse vers votre main'],bounce:['Remonter','de votre plateau vers votre main'],play:['Jouer gratuitement','sans payer, sur une case vide'],act:['Activer','résoudre l’effet d’une carte sans attendre sa condition']};
-const IP={draw:'<rect x="6" y="3" width="12" height="16" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/>',discard:'<path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4M12 3v11M8 10l4 4 4-4"/>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',sac:'<path d="M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1-5 1-8z"/>',recover:'<path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4M12 15V4M8 8l4-4 4 4"/>',bounce:'<path d="M7 20h7a5 5 0 000-10H5M9 6l-4 4 4 4"/>',play:'<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M12 8l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" fill="currentColor"/>',swap:'<path d="M4 8h13M14 4l4 4-4 4M20 16H7M10 12l-4 4 4 4"/>',act:'<path d="M13 2L5 14h6l-1 8 8-12h-6z" fill="currentColor"/>'};
+const VERBS={draw:['Piocher','de la pioche vers votre main'],discard:['Défausser','de votre main (ou de la pioche) vers la défausse commune'],move:['Déplacer','vers une case voisine ; si elle est occupée, les deux cartes échangent leurs places'],sac:['Sacrifier','du plateau vers la défausse (ce n’est pas défausser)'],recover:['Récupérer','de la défausse commune vers votre main, même une carte de l’adversaire'],bounce:['Remonter','de votre plateau vers votre main'],play:['Jouer gratuitement','sans payer, sur une case vide'],act:['Activer','résoudre l’effet d’une carte sans attendre sa condition']};
+/* pioche = une carte ; jouer = une carte qui descend ; défausser = une carte déchirée en deux ; récupérer = une carte qui ressort de la défausse */
+const IP={draw:'<rect x="5.5" y="3" width="13" height="18" rx="2.2" fill="currentColor" fill-opacity=".28"/>',discard:'<g fill="currentColor" fill-opacity=".3" stroke-width="1.9"><path d="M10.6 3.2L5 4.2a1.8 1.8 0 00-1.5 2.1l2 12.6a1.8 1.8 0 002.1 1.5l2.2-.4 1.3-4.1-2.7-3 2.6-3.4-1.9-2.8z"/><path d="M14.6 3.6l4.4.8a1.8 1.8 0 011.5 2.1l-2 12.6a1.8 1.8 0 01-2.1 1.5l-3-.5 1.4-4.2-2.6-2.9 2.6-3.5-1.8-2.7z"/></g>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',sac:'<path d="M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1-5 1-8z" fill="currentColor" fill-opacity=".3"/>',recover:'<path d="M3 15v4a2 2 0 002 2h14a2 2 0 002-2v-4"/><path d="M7.5 16V5a2 2 0 012-2h5a2 2 0 012 2v11" fill="currentColor" fill-opacity=".25"/><path d="M12 14V7.5M9.7 9.6L12 7.3l2.3 2.3"/>',bounce:'<path d="M7 20h7a5 5 0 000-10H5M9 6l-4 4 4 4"/>',play:'<rect x="5.5" y="3" width="13" height="18" rx="2.2"/><path d="M12 7.5v8M9 12.8l3 3 3-3"/>',swap:'<path d="M4 8h13M14 4l4 4-4 4M20 16H7M10 12l-4 4 4 4"/>',act:'<path d="M13 2L5 14h6l-1 8 8-12h-6z" fill="currentColor"/>'};
 const BASE={mill:'discard',oppDiscard:'discard',oppMove:'move',oppSac:'sac',oppBounce:'bounce',steal:'recover'};
 const icon=(o,cls='')=>`<svg class="ic k-${BASE[o]||o} ${/^opp|steal|swap/.test(o)?'opm':''} ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[BASE[o]||o]||IP.act}</svg>`;
 function ribbon(c){const s=(c.arr||c.do||[]).map(x=>icon(x.o)+(x.n>1?`<small class="k-${BASE[x.o]||x.o}">${x.n}</small>`:'')).join('');
@@ -714,7 +731,7 @@ function runMove(m,pid){
   if(ui.mt!==S.turn){ui.moves=[];ui.mt=S.turn;}
   const rec={...ok};if(ok.a==='res')rec.k=S.pend[ok.i].c;ui.moves.push(rec);
   E.apply(S,ok);
-  const nl=S.log.slice(n0);nl.forEach(l=>{if(['draw','mill','discard','move','sac','recover','bounce','act'].includes(l.k))snd(l.k,Math.min(12,ui.moves.length/3|0));if(l.k==='place'||l.k==='gift')snd('play',Math.min(12,ui.moves.length/3|0));if(l.k==='loop')[0,4,7,12,16,19].forEach((n,q)=>setTimeout(()=>snd('draw',n),q*110));});
+  const nl=S.log.slice(n0);nl.forEach(l=>{if(l.k==='fizzle'&&pid===viewer())toast(nm(l.by)+' : rien à cibler, l’effet s’arrête.');if(['draw','mill','discard','move','sac','recover','bounce','act'].includes(l.k))snd(l.k,Math.min(12,ui.moves.length/3|0));if(l.k==='place'||l.k==='gift')snd('play',Math.min(12,ui.moves.length/3|0));if(l.k==='loop')[0,4,7,12,16,19].forEach((n,q)=>setTimeout(()=>snd('draw',n),q*110));});
   if(S.turn!==turn||nl.some(l=>REVEAL.includes(l.k)))undo=[];else undo.push({s:snap,mv:mv0});
   if(ui.pz!=null&&S.turn!==turn&&S.win==null)ui.fail=true;
   return null;
@@ -726,7 +743,8 @@ function act(m){
 }
 const viewer=()=>NET.mode==='local'?S.cur:NET.me;
 let botT=null;
-function changed(){ui.sheet=null;render();broadcast();if(S.win!=null){onEnd();return;}if(NET.mode==='solo'&&ui.pz==null&&S.cur!==NET.me)botStep();if(NET.mode!=='guest')save();}
+const shut=()=>{if(!ui.sheet||ui.sheet.k!=='fb')ui.sheet=null;}; // un avis en cours d'écriture reste ouvert
+function changed(){shut();render();broadcast();if(S.win!=null){onEnd();return;}if(NET.mode==='solo'&&ui.pz==null&&S.cur!==NET.me)botStep();if(NET.mode!=='guest')save();}
 function botStep(){clearTimeout(botT);const g=gen;botT=setTimeout(()=>{if(g!==gen||!S||S.win!=null||S.cur===NET.me)return;const ref=S;think('move',{S,lvl:NET.lvl},m=>{if(g!==gen||S!==ref||S.win!=null||S.cur===NET.me)return;const L=E.legal(S);let e=runMove(m,S.cur);if(e)e=runMove(L[0],S.cur);if(!e)changed();});},S.ph==='main'?700:S.hold?420:620);}
 /* présage : l'adversaire pourrait boucler dès sa prochaine pioche (informations publiques) */
 function omen(){if(!S||S.win!=null||ui.pz!=null||store.get('noomen',false)||S.ph!=='main'||S.cur!==viewer())return null;if(ui.omt!==S.turn){ui.omt=S.turn;ui.om=null;const g=gen,t=S.turn;think('threat',{S,pl:1-S.cur},x=>{if(g===gen&&S&&S.turn===t&&Array.isArray(x)){ui.om=x;render();}});}return ui.om;}
@@ -734,7 +752,7 @@ function omen(){if(!S||S.win!=null||ui.pz!=null||store.get('noomen',false)||S.ph
 function reset(){gen++;clearTimeout(botT);undo=[];ui={sheet:null,moves:[],mem:{},pz:null};}
 function newSolo(lvl){reset();closeNet();NET.mode='solo';NET.lvl=lvl;NET.me=Math.random()<.5?0:1;NET.names=[];NET.names[NET.me]=myName()||'Vous';NET.names[1-NET.me]=LVN[lvl];S=E.newGame(Math.random()*2**31|0);changed();if(NET.me===1)toast(LVN[lvl]+' commence.');}
 function newLocal(){reset();closeNet();NET.mode='local';NET.names=['Joueur 1','Joueur 2'];S=E.newGame(Math.random()*2**31|0);ui.cover=0;changed();}
-function startPuzzle(i){const p=PUZZLES[i];reset();closeNet();NET.mode='solo';NET.lvl=0;NET.me=0;NET.names=['Vous','Énigme '+(i+1)];S=E.newGame(p.seed||i+1);S.p[0]={b:p.b.slice(),h:p.h.slice(),d:p.d.slice()};S.p[1]={b:Array(9).fill(-2),h:[],d:[]};const used=new Set([...p.b,...p.h,...p.d]);S.deck=S.deck.concat([...Array(E.N).keys()].filter(c=>!S.deck.includes(c))).filter(c=>!used.has(c));S.log=[];ui.pz=i;ui.mem={};changed();}
+function startPuzzle(i){const p=PUZZLES[i];reset();closeNet();NET.mode='solo';NET.lvl=0;NET.me=0;NET.names=['Vous','Énigme '+(i+1)];S=E.newGame(p.seed||i+1);S.p[0]={b:p.b.slice(),h:p.h.slice()};S.p[1]={b:Array(9).fill(-2),h:[]};S.d=p.d.slice();const used=new Set([...p.b,...p.h,...p.d]);S.deck=S.deck.concat([...Array(E.N).keys()].filter(c=>!S.deck.includes(c))).filter(c=>!used.has(c));S.log=[];ui.pz=i;ui.mem={};changed();}
 function save(){if(NET.mode==='solo'&&ui.pz==null&&S&&S.win==null)store.set('save',{S,lvl:NET.lvl,me:NET.me,names:NET.names,v:E.VERSION});}
 function resume(){const s=store.get('save');if(!s||s.v!==E.VERSION)return;reset();NET.mode='solo';NET.lvl=s.lvl;NET.me=s.me;NET.names=s.names;S=s.S;changed();}
 const myName=()=>store.get('name','');
@@ -765,7 +783,7 @@ async function hostGame(){reset();closeNet();S=null;NET.mode='host';NET.me=0;con
   let Peer;try{Peer=await loadPeer();}catch(e){NET.err='La connexion n’a pas pu se charger.';render();return;}
   const p=NET.peer=new Peer('boucle-'+NET.code.toLowerCase(),{debug:0});p.on('open',()=>{NET.status='ready';render();});p.on('connection',got);p.on('error',e=>{NET.err='Connexion impossible ('+(e&&e.type)+').';if(!S)render();});}
 async function joinGame(code){reset();closeNet();S=null;NET.mode='guest';NET.me=1;NET.code=code.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);NET.status='Connexion…';render();
-  const data=m=>{if(m.t==='s'){const was=S&&S.win!=null;S=m.S;NET.names=m.names;ui.canUndo=m.u;ui.sheet=null;if(S.win==null)ui.ended=false;render();if(S.win!=null)onEnd();}else if(m.t==='err')toast(m.e);};
+  const data=m=>{if(m.t==='s'){const was=S&&S.win!=null;S=m.S;NET.names=m.names;ui.canUndo=m.u;shut();if(S.win==null)ui.ended=false;render();if(S.win!=null)onEnd();}else if(m.t==='err')toast(m.e);};
   const open=c=>{NET.host=c;c.send({t:'hello',name:myName()});};
   if(TBC){const bc=new BroadcastChannel('boucle'),c=fakeConn(bc,'g','h');NET.peer={destroy(){bc.close();}};c.on('data',data);open(c);return;}
   let Peer;try{Peer=await loadPeer();}catch(e){NET.err='La connexion n’a pas pu se charger.';render();return;}
@@ -774,8 +792,19 @@ function broadcast(){if(NET.mode!=='host'||!NET.conn||!S)return;const X=E.clone(
 function again(){if(NET.mode==='guest'){NET.host.send({t:'again'});return;}if(ui.pz!=null)return startPuzzle(ui.pz);if(NET.mode==='solo')return newSolo(NET.lvl);if(NET.mode==='local')return newLocal();const n=NET.names;gen++;undo=[];ui={sheet:null,moves:[],mem:{},pz:null};S=E.newGame(Math.random()*2**31|0);S.cur=0;NET.names=n;changed();}
 /* ---------- rendu ---------- */
 function rects(){const r={};document.querySelectorAll('.game [data-c]').forEach(e=>{const b=e.getBoundingClientRect();if(b.width)r[e.dataset.c]=b;});return r;}
-function flip(old){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;document.querySelectorAll('.game [data-c]').forEach(e=>{const o=old[e.dataset.c],b=e.getBoundingClientRect();if(!b.width)return;if(!o){e.animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:220});return;}const dx=o.left-b.left,dy=o.top-b.top;if(Math.abs(dx)+Math.abs(dy)<3)return;e.animate([{transform:`translate(${dx}px,${dy}px) scale(${o.width/b.width},${o.height/b.height})`,transformOrigin:'0 0',zIndex:9},{transform:'none',transformOrigin:'0 0',zIndex:9}],{duration:280,easing:'cubic-bezier(.2,.8,.3,1)'});});}
-function render(){const a=$('#app');if(!S){a.innerHTML=home();sheet();return;}const old=rects(),hs=$('.hand')?$('.hand').scrollLeft:0;a.innerHTML=game();const h=$('.hand');if(h)h.scrollLeft=hs;flip(old);sheet();}
+/* pioche animée : un dos de carte part de la pioche vers la main (ou vers la défausse) de celui qui pioche */
+function flyDraws(nl){const skip=new Set(),dk=$('.deck .bks');if(!dk||matchMedia('(prefers-reduced-motion: reduce)').matches)return skip;
+  const a=dk.getBoundingClientRect(),v=viewer(),W=innerWidth;let q=0;
+  nl.forEach(l=>{if(l.k!=='draw'&&l.k!=='mill')return;l.cs.forEach(c=>{const mine=l.k==='draw'&&l.p===v,t=l.k==='mill'?$('.disc .top'):mine?document.querySelector(`.hand [data-c="${c}"]`):$('.oh');if(!t||q>9)return;
+    const b=t.getBoundingClientRect(),d=q++*150,w=mine?b.width:a.width*(l.k==='mill'?1:.6),x=Math.max(-10,Math.min(W-w+10,b.left+b.width/2-w/2)),y=b.top+b.height/2-w*a.height/a.width/2,f=document.createElement('div');
+    f.className='fly bk';f.textContent='∞';f.style.cssText=`left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`;document.body.appendChild(f);
+    const an=f.animate([{transform:'none',opacity:1},{transform:`translate(${(x-a.left)*.5}px,${(y-a.top)*.5-18}px) scale(${(1+w/a.width)/2}) rotate(${l.p===v?6:-6}deg)`,opacity:1,offset:.5},{transform:`translate(${x-a.left}px,${y-a.top}px) scale(${w/a.width})`,opacity:mine?1:.35}],{duration:520,delay:d,easing:'cubic-bezier(.3,.7,.3,1)',fill:'both'});
+    an.onfinish=an.oncancel=()=>f.remove();setTimeout(()=>f.remove(),d+1500);
+    if(mine){skip.add(String(c));t.animate([{opacity:0},{opacity:0,offset:.9},{opacity:1}],{duration:d+560});}
+    else if(l.k==='draw')t.animate([{transform:'none'},{transform:'scale(1.18)'},{transform:'none'}],{duration:260,delay:d+430});});});
+  return skip;}
+function flip(old,skip){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;document.querySelectorAll('.game [data-c]').forEach(e=>{if(skip.has(e.dataset.c))return;const o=old[e.dataset.c],b=e.getBoundingClientRect();if(!b.width)return;if(!o){e.animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:220});return;}const dx=o.left-b.left,dy=o.top-b.top;if(Math.abs(dx)+Math.abs(dy)<3)return;e.animate([{transform:`translate(${dx}px,${dy}px) scale(${o.width/b.width},${o.height/b.height})`,transformOrigin:'0 0',zIndex:9},{transform:'none',transformOrigin:'0 0',zIndex:9}],{duration:280,easing:'cubic-bezier(.2,.8,.3,1)'});});}
+function render(){const a=$('#app');if(!S){a.innerHTML=home();sheet();return;}const old=rects(),hs=$('.hand')?$('.hand').scrollLeft:0;a.innerHTML=game();const from=ui.seen==null||ui.seen>S.log.length?S.log.length:ui.seen,nl=S.log.slice(from);ui.seen=S.log.length;const h=$('.hand');if(h)h.scrollLeft=nl.some(l=>l.k==='draw'&&l.p===viewer())?h.scrollWidth:hs;flip(old,flyDraws(nl));sheet();}
 function home(){
   if(NET.mode==='host'||NET.mode==='guest')return lobby();
   const deco=['athena','quetzal','kitsune','odin','bastet','cernunnos','phenix'].map(id=>E.IX[id]).filter(i=>i!=null),sv=store.get('save'),st=store.get('stats',{}),lv=store.get('lvl',0),gr=Object.keys(store.get('grim',{})).length,pz=Object.keys(store.get('pz',{})).length;
@@ -788,12 +817,12 @@ function home(){
   <div class="row"><button class="btn sec" data-a="rules">Règles</button><button class="btn sec" data-a="all">Les ${E.N} cartes</button><button class="btn sec" data-a="fb">Donner un avis</button></div><p class="sub" style="text-align:center">Prototype v${E.VERSION}</p></div>`;}
 function lobby(){const l=/^https?:$/.test(location.protocol)?location.origin+location.pathname+'#j'+NET.code:'';return `<div class="home"><h1 style="text-align:center;margin-top:30px">Partie en ligne</h1><div class="panel" style="text-align:center">${NET.err?`<p>${esc(NET.err)}</p>`:NET.mode==='host'?`<p class="sub">Code de la partie</p><p class="t" style="font-size:44px;letter-spacing:.12em;margin:6px 0">${NET.code}</p>${NET.status==='ready'?'<p>En attente de votre adversaire…</p>':'<p>Ouverture…</p>'}<button class="btn" data-a="copy" data-v="${l}">Copier le lien d’invitation</button>`:`<p>Connexion à ${NET.code}…</p>`}</div><button class="btn sec" data-a="quit">Retour</button></div>`;}
 function who(l){const v=viewer();return l.p===v?'Vous':NET.names[l.p]||'Adversaire';}
-function logLine(l){const w=`<b>${esc(who(l))}</b>`,n=(l.cs||[]).map(nm).join(', '),by=l.by!=null?`<b>${esc(nm(l.by))}</b>`:w,mine=l.p===viewer()||ui.pz!=null;switch(l.k){case'draw':return`${by} ${icon('draw')} ${mine?esc(n):l.cs.length+' carte'+(l.cs.length>1?'s':'')}`;case'play':return`${w} joue <b>${esc(nm(l.c))}</b>`;case'swap':return`${by} change de camp contre <b>${esc(nm(l.c))}</b>`;case'gift':return`${w} recouvre ${esc(nm(l.over))} avec <b>${esc(nm(l.c))}</b>`;case'cover':return`${esc(nm(l.c))} est recouvert ${icon('sac')}`;case'mill':return`${by} ${icon('discard')} ${esc(n)}`;case'discard':return`${by} ${icon('discard')} ${esc(n)}`;case'move':return`${by} ${icon('move')} ${esc(n)}`;case'sac':return`${by} ${icon('sac')} ${esc(nm(l.c))}`;case'bounce':return`${by} ${icon('bounce')} ${esc(nm(l.c))}`;case'recover':return`${by} ${icon('recover')} ${esc(nm(l.c))}`;case'act':return`${by} ${icon('act')} ${esc(nm(l.c))}`;case'oppDiscard':return`${by} fait défausser ${esc(n)}`;case'place':return l.free?`${icon('play')} ${esc(nm(l.c))} arrive gratuitement`:null;case'loop':return'∞ La boucle est bouclée';case'pay':return`paie avec ${esc(n)}`;case'reshuffle':return'Les défausses reforment la pioche';default:return l.t2?esc(l.t2):null;}}
-const why=c=>{const me=S.p[viewer()],k=C[c].cost||{},n=me.b.filter(x=>x>=0).length;if(me.h.length-1<(k.d||0))return'Pas assez de cartes en main pour payer.';if(n<(k.s||0)+(k.b||0))return'Pas assez de cartes sur votre plateau pour payer.';if(me.d.length<Math.max(k.x||0,k.cd||0))return'Pas assez de cartes dans votre défausse.';return`Condition non remplie : ${T.cost(C[c]).toLowerCase()}.`;};
+function logLine(l){const w=`<b>${esc(who(l))}</b>`,n=(l.cs||[]).map(nm).join(', '),by=l.by!=null?`<b>${esc(nm(l.by))}</b>`:w,mine=l.p===viewer()||ui.pz!=null;switch(l.k){case'draw':return`${by} ${icon('draw')} ${mine?esc(n):l.cs.length+' carte'+(l.cs.length>1?'s':'')}`;case'play':return`${w} joue <b>${esc(nm(l.c))}</b>`;case'swap':return`${by} change de camp contre <b>${esc(nm(l.c))}</b>`;case'gift':return`${w} remplace ${esc(nm(l.over))} par <b>${esc(nm(l.c))}</b>`;case'cover':return`${esc(nm(l.c))} laisse sa place ${icon('sac')}`;case'fizzle':return`${by} : rien à cibler`;case'mill':return`${by} ${icon('discard')} ${esc(n)}`;case'discard':return`${by} ${icon('discard')} ${esc(n)}`;case'move':return`${by} ${icon('move')} ${esc(n)}`;case'sac':return`${by} ${icon('sac')} ${esc(nm(l.c))}`;case'bounce':return`${by} ${icon('bounce')} ${esc(nm(l.c))}`;case'recover':return`${by} ${icon('recover')} ${esc(nm(l.c))}`;case'act':return`${by} ${icon('act')} ${esc(nm(l.c))}`;case'oppDiscard':return`${by} fait défausser ${esc(n)}`;case'place':return l.free?`${icon('play')} ${esc(nm(l.c))} arrive gratuitement`:null;case'loop':return'∞ La boucle est bouclée';case'pay':return`paie avec ${esc(n)}`;case'reshuffle':return'La défausse reforme la pioche';default:return l.t2?esc(l.t2):null;}}
+const why=c=>{const me=S.p[viewer()],k=C[c].cost||{},n=me.b.filter(x=>x>=0).length;if(me.h.length-1<(k.d||0))return'Pas assez de cartes en main pour payer.';if(n<(k.s||0)+(k.b||0))return'Pas assez de cartes sur votre plateau pour payer.';if(S.d.length<Math.max(k.x||0,k.cd||0))return'Pas assez de cartes dans la défausse.';return`Condition non remplie : ${T.cost(C[c]).toLowerCase()}.`;};
 function game(){
   const v=viewer(),o=1-v,me=S.p[v],op=S.p[o],my=S.cur===v&&S.win==null,L=my?E.legal(S):[];
   const picks=new Set(L.filter(m=>m.a==='pick').map(m=>m.c)),cells=new Set(L.filter(m=>m.a==='cell').map(m=>m.p)),pend={};if(my)S.pend.forEach(p=>pend[p.c]=(pend[p.c]||0)+1);
-  const chain=my&&S.ph==='chain',dpick=[...picks].some(c=>me.d.includes(c)||op.d.includes(c)),fxs=S.fx&&S.fx.t!=null?E.stepsOf(S.fx)[S.fx.i]:null,oppCell=!!fxs&&fxs.o!=='play'&&op.b.includes(S.fx.t),om0=omen()||[],choosing=picks.size||cells.size;
+  const chain=my&&S.ph==='chain',dpick=[...picks].some(c=>S.d.includes(c)),fxs=S.fx&&S.fx.t!=null?E.stepsOf(S.fx)[S.fx.i]:null,oppCell=!!fxs&&fxs.o!=='play'&&op.b.includes(S.fx.t),om0=omen()||[],choosing=picks.size||cells.size;
   const cell=(b,p,mine)=>{const c=b[p],t=mine?!oppCell:oppCell,hit=S.hold?cells.has(mine?p:p+9):t&&cells.has(p);let cls='';if(c>=0){if(picks.has(c))cls='tgt';else if(chain&&pend[c]&&mine)cls='glow';else if(choosing&&!cells.size)cls='dim';if(S.fx&&S.fx.t===c)cls='glow';if(!mine&&om0.includes(c)&&S.ph==='main')cls='omen';}
     return `<div class="cell ${mine?'r'+(p/3|0):''} ${hit?'tgt':''}">${c>=0?cardHtml(c,{cls,badge:chain&&mine&&pend[c]>1?'×'+pend[c]:''}):mine&&p%3===1&&!hit?`<span class="z">${['Ciel','Terre','Enfers'][p/3|0]}</span>`:''}${hit?`<button class="hit" data-cell="${S.hold&&!mine?p+9:p}" aria-label="Case ${p+1}"></button>`:''}</div>`;};
   const log=S.log.map(logLine).filter(Boolean).slice(-(innerWidth>899?14:5));
@@ -801,18 +830,21 @@ function game(){
   const u=NET.mode==='guest'?ui.canUndo:undo.length;const ub=u?'<button class="btn sec" data-a="undo" aria-label="Annuler">↶</button>':'';
   if(S.win!=null)msg='Partie terminée.';
   else if(!my)msg=`${esc(NET.names[S.cur])} joue…`;
-  else if(S.ph==='main'){const om=omen();msg=ui.pz!=null?'<b>Énigme.</b> Bouclez à l’infini ce tour-ci.':om?`<b class="k-sac">Présage !</b> ${esc(NET.names[o])} peut boucler dès sa prochaine pioche. Recouvrez une carte signalée.`:'<b>À vous.</b> Piochez, ou touchez une carte pour la jouer.';btn=L.some(m=>m.a==='draw')?`<button class="btn" data-a="draw">Piocher ${E.R.DRAW}</button>`:'<span class="sub">Main pleine :<br>jouez une carte</span>';}
+  else if(S.ph==='main'){const om=omen();msg=ui.pz!=null?'<b>Énigme.</b> Bouclez à l’infini ce tour-ci.':om?`<b class="k-warn">Présage !</b> ${esc(NET.names[o])} peut boucler dès sa prochaine pioche. Remplacez une carte signalée.`:'<b>À vous.</b> Touchez la pioche, ou une carte de votre main pour la jouer.';}
   else if(S.ph==='limit')msg=`Main pleine : défaussez jusqu’à ${E.R.LIMIT} cartes.`;
-  else if(S.hold){const n=S.hold.need,i=S.hold.paid.length;msg=i<n.length?`<b>${esc(nm(S.hold.c))}</b> : ${({d:'défaussez une carte de votre main',s:'sacrifiez une carte',b:'remontez une carte',x:'choisissez une carte de votre défausse à remettre sous la pioche'})[n[i]]}${n.length>1?` (${i+1}/${n.length})`:''}.`:`Où poser <b>${esc(nm(S.hold.c))}</b> ? Sur votre plateau, ou par-dessus une carte adverse pour la sacrifier.`;btn=ub;}
+  else if(S.hold){const n=S.hold.need,i=S.hold.paid.length;msg=i<n.length?`<b>${esc(nm(S.hold.c))}</b> : ${({d:'défaussez une carte de votre main',s:'sacrifiez une carte',b:'remontez une carte',x:'choisissez une carte de la défausse à remettre sous la pioche'})[n[i]]}${n.length>1?` (${i+1}/${n.length})`:''}.`:`Où poser <b>${esc(nm(S.hold.c))}</b> ? Sur votre plateau, ou à la place d’une carte adverse, qui part à la défausse.`;btn=ub;}
   else if(S.fx){const s=E.stepsOf(S.fx)[S.fx.i];msg=`<b>${esc(nm(S.fx.c))}</b> : ${S.fx.t!=null?`où ${s.o==='play'?'jouer':'déplacer'} ${esc(nm(S.fx.t))} ?`:rich(T.step(s))+'.'}`;btn=(L.some(m=>m.a==='skip')?'<button class="btn sec" data-a="skip">Passer</button>':'')+ub;if(dpick)btn='<button class="btn" data-a="pickd">Choisir</button>'+btn;}
-  else if(chain){msg='Touchez une carte <b>illuminée</b> pour déclencher son effet.';btn=ub+'<button class="btn sec" data-a="end">Finir</button>';}
+  else if(chain){msg=S.pend.length>1?`<b>${S.pend.length} effets</b> à résoudre. Touchez une carte illuminée.`:'Touchez la carte <b>illuminée</b> pour déclencher son effet.';btn=ub+'<button class="btn sec" data-a="end">Finir</button>';}
   if(S.hold&&S.hold.need[S.hold.paid.length]==='x')btn='<button class="btn" data-a="pickd">Choisir</button>'+btn;
   const dup=chain?S.pend.map((p,i)=>({p,i})).filter(q=>q.p.x&&E.usesThat[q.p.c]&&S.pend.filter(z=>z.c===q.p.c).length>1):[];const off=chain?[...new Set(S.pend.filter(p=>!me.b.includes(p.c)&&!dup.some(q=>q.p===p)).map(p=>p.c))]:[];
   const playable=new Set(L.filter(m=>m.a==='play').map(m=>m.c));
-  return `<div class="game"><div class="top"><button data-a="menu" aria-label="Menu">☰</button><span class="t">${ui.pz!=null?'Énigme '+(ui.pz+1):'Tour '+Math.ceil(S.turn/2)}</span><button data-a="wheel">Roue</button><button data-a="rules">Règles</button></div>
-  ${ui.pz!=null&&PUZZLES[ui.pz].intro?`<div class="panel pzh">${coach()}</div>`:ui.pz!=null?`<div class="panel pzh"><p><b>Un seul tour pour trouver l’infini.</b> Piochez ou jouez une carte, puis enchaînez les effets jusqu’à revenir au même plateau.</p><p class="sub">Appui long sur une carte : son texte. Menu ☰ : un indice.</p></div>`:''}<div class="opp" ${ui.pz!=null?'style="display:none"':''}><div class="mini">${op.b.map((c,p)=>cell(op.b,p,false)).join('')}</div><div class="inf"><div class="st"><span class="chip">${esc(NET.names[o])}</span><span class="chip">${op.h.length} en main</span><button class="chip" data-a="dis" data-v="${o}">Défausse ${op.d.length}</button></div><div class="log" aria-live="polite">${log.map(x=>`<div>${x}</div>`).join('')}</div></div></div>
+  const canDraw=L.some(m=>m.a==='draw'),nd=S.deck.length,top=S.d.length?S.d[S.d.length-1]:null;
+  const mid=`<div class="mid"><span class="sub">Votre main<br><b>${me.h.length}</b> / ${E.R.LIMIT}</span><button class="deck ${canDraw?'on':''}" ${canDraw?'data-a="draw"':'disabled'} aria-label="${canDraw?`Piocher ${E.R.DRAW} cartes, `:'Pioche, '}${nd} restantes"><span class="bks">${nd?[0,1,2].slice(0,nd>20?3:nd>8?2:1).reverse().map(i=>`<span class="bk" style="transform:translate(${-i*3}px,${-i*2}px)">∞</span>`).join(''):''}</span><span class="lb"><b>${canDraw?'Piocher '+E.R.DRAW:'Pioche'}</b>${nd} carte${nd>1?'s':''}</span></button><button class="disc" data-a="${dpick?'pickd':'dis'}" aria-label="Défausse commune, ${S.d.length} cartes"><span class="lb"><b>Défausse</b>${S.d.length} carte${S.d.length>1?'s':''}</span><span class="top ${dpick?'glow':''}" ${top!=null?`data-c="${top}"`:''}>${top!=null?artOf(top):icon('discard')}</span></button></div>`;
+  return `<div class="game ${ui.pz!=null?'ispz':''}"><div class="top"><button data-a="menu" aria-label="Menu">☰</button><span class="t">${ui.pz!=null?'Énigme '+(ui.pz+1):'Tour '+Math.ceil(S.turn/2)}</span><button data-a="wheel">Roue</button><button data-a="rules">Règles</button><button data-a="fb" class="fbb">Avis</button></div>
+  ${ui.pz!=null&&PUZZLES[ui.pz].intro?`<div class="panel pzh">${coach()}</div>`:ui.pz!=null?`<div class="panel pzh"><p><b>Un seul tour pour trouver l’infini.</b> Piochez ou jouez une carte, puis enchaînez les effets jusqu’à revenir au même plateau.</p><p class="sub">Appui long sur une carte : son texte. Menu ☰ : un indice.</p></div>`:''}<div class="opp" ${ui.pz!=null?'style="display:none"':''}><div class="mini">${op.b.map((c,p)=>cell(op.b,p,false)).join('')}</div><div class="inf"><div class="st"><span class="chip">${esc(NET.names[o])}</span><span class="chip oh">${op.h.length} en main</span></div><div class="log" aria-live="polite">${log.map(x=>`<div>${x}</div>`).join('')}</div></div></div>
+  ${mid}
   <div class="board">${me.b.map((c,p)=>cell(me.b,p,true)).join('')}</div>
-  <div><div class="bar"><div class="msg" aria-live="polite">${msg}</div>${btn}</div>${off.length||dup.length?`<div class="pend">${dup.map(q=>`<button data-idx="${q.i}"><i>${artOf(q.p.c)}</i>${esc(nm(q.p.c))} : ${esc(q.p.x.map(nm).join(', '))}</button>`).join('')}${off.map(c=>`<button data-res="${c}"><i>${artOf(c)}</i>${esc(nm(c))}</button>`).join('')}</div>`:''}<div class="row" style="justify-content:space-between;font-size:13.5px"><span class="sub">Main ${me.h.length} · Pioche ${S.deck.length}</span><button class="chip ${dpick?'glow':''}" data-a="${dpick?'pickd':'dis'}" data-v="${v}">Votre défausse ${me.d.length}</button></div></div>
+  <div><div class="bar"><div class="msg" aria-live="polite">${msg}</div>${btn}</div>${off.length||dup.length?`<div class="pend">${dup.map(q=>`<button data-idx="${q.i}"><i>${artOf(q.p.c)}</i>${esc(nm(q.p.c))} : ${esc(q.p.x.map(nm).join(', '))}</button>`).join('')}${off.map(c=>`<button data-res="${c}"><i>${artOf(c)}</i>${esc(nm(c))}</button>`).join('')}</div>`:''}</div>
   <div class="hand">${me.h.map(c=>c<0?'':`<div class="hc ${my&&S.ph==='main'&&!playable.has(c)?'no':''}">${cardHtml(c,{cost:1,cls:picks.has(c)?'tgt':choosing?'dim':''})}</div>`).join('')}</div></div>
   ${NET.mode==='local'&&ui.cover!==S.cur&&S.win==null?`<div class="cover"><h1>${esc(NET.names[S.cur])}</h1><p>Prenez le téléphone. ${esc(NET.names[1-S.cur])} ne regarde plus.</p><button class="btn" data-a="uncover">Je suis prêt</button></div>`:''}
   ${S.win!=null&&!ui.hideWin?winHtml():ui.fail&&S.win==null?`<div class="win"><div><h2>Pas encore l’infini</h2><p class="path">Le tour s’est terminé sans boucle. Cherchez comment revenir exactement au même plateau.</p><button class="btn" data-a="again">Réessayer</button><button class="btn sec" data-a="hint">Un indice</button><button class="btn sec" data-a="quit">Accueil</button></div></div>`:''}`;}
@@ -830,13 +862,13 @@ function winHtml(){
   const cy=[...new Set(S.cycle)],v=viewer(),mine=NET.mode==='local'||S.win===NET.me,n=cy.length;
   return `<div class="win"><div><div class="wr"><div class="in">${cy.map((c,i)=>{const a=i/n*2*Math.PI-Math.PI/2;return `<i style="left:${50+38*Math.cos(a)}%;top:${50+38*Math.sin(a)}%"><span>${artOf(c)}</span></i>`;}).join('')}</div><div class="inf8">∞</div></div>
   <h2>${ui.pz!=null?'Énigme résolue !':NET.mode==='local'?esc(NET.names[S.win])+' gagne !':mine?'Vous avez trouvé l’infini !':esc(NET.names[S.win])+' a bouclé'}</h2><p class="path">${S.cycle.slice(0,12).map(nm).map(esc).join(' → ')}${S.cycle.length>12?' …':''} → ∞</p>${ui.fresh?'<p><b class="k-recover">Nouvelle boucle ajoutée à votre grimoire.</b></p>':''}
-  ${ui.pz!=null?(ui.pz+1<PUZZLES.length?'<button class="btn" data-a="nextpz">Énigme suivante</button>':''):'<button class="btn" data-a="again">Rejouer</button>'}<button class="btn sec" data-a="seeboard">Voir le plateau</button><button class="btn sec" data-a="quit">Accueil</button></div></div>`;}
+  ${ui.pz!=null?(ui.pz+1<PUZZLES.length?'<button class="btn" data-a="nextpz">Énigme suivante</button>':''):'<button class="btn" data-a="again">Rejouer</button>'}<button class="btn sec" data-a="seeboard">Voir le plateau</button><button class="btn sec" data-a="fb">Donner un avis</button><button class="btn sec" data-a="quit">Accueil</button></div></div>`;}
 /* ---------- feuilles ---------- */
 const li=(c,x='')=>`<button class="li" ${x||`data-a="info" data-v="${c}"`}><i>${artOf(c)}</i><span class="d"><b class="t">${esc(C[c].n)}</b>${T.parts(C[c]).map(p=>rich(p.t)).join(' ')}</span></button>`;
 function big(c){const k=C[c];return `<div class="big"><div class="bart" style="--pc:${PAN[k.pan].a}">${artOf(c)}</div><div><h2>${esc(k.n)}</h2><div class="pan">${PAN[k.pan].n}</div><div class="ctext"><p><b>Coût :</b> ${rich(T.cost(k))}</p>${T.parts(k).map(p=>`<p>${rich(p.t)}</p>`).join('')}</div></div></div>`;}
-function sheet(){const el=$('#sheet'),s=ui.sheet;if(!s){el.hidden=true;el.innerHTML='';return;}const keep=el.dataset.k===s.k&&el.firstChild?el.firstChild.scrollTop:0;el.dataset.k=s.k;let h='';
+function sheet(force){const el=$('#sheet'),s=ui.sheet;if(!s){el.hidden=true;el.innerHTML='';return;}if(!force&&s.k==='fb'&&el.dataset.k==='fb'&&el.firstChild)return;const keep=el.dataset.k===s.k&&el.firstChild?el.firstChild.scrollTop:0;el.dataset.k=s.k;let h='';
   if(s.k==='card'){const c=s.c,can=S&&S.win==null&&S.cur===viewer()&&S.ph==='main'&&S.p[viewer()].h.includes(c); const ok=can&&E.canPlay(S,c);h=big(c)+(can?`<div class="row" style="margin-top:14px"><button class="btn" data-a="play" data-v="${c}" ${ok?'':'disabled'}>Jouer cette carte</button></div>${ok?'':`<p class="sub" style="margin-top:8px">${why(c)}</p>`}`:'');}
-  if(s.k==='dis'||s.k==='pickd'){const p=s.k==='pickd'?viewer():s.v,d=s.k==='pickd'?S.p[0].d.concat(S.p[1].d):S.p[p].d,pk=s.k==='pickd'?new Set(E.legal(S).filter(m=>m.a==='pick').map(m=>m.c)):null,l=pk?d.filter(c=>pk.has(c)):d.slice().reverse();h=`<h2>${pk?'Choisissez une carte':'Défausse de '+esc(p===viewer()&&NET.mode!=='local'?'vous':NET.names[p])}</h2>${l.length?l.map(c=>li(c,pk?`data-pick="${c}"`:'')).join(''):'<p class="sub">Vide pour l’instant.</p>'}`;}
+  if(s.k==='dis'||s.k==='pickd'){const d=S.d,pk=s.k==='pickd'?new Set(E.legal(S).filter(m=>m.a==='pick').map(m=>m.c)):null,l=pk?d.filter(c=>pk.has(c)):d.slice().reverse();h=`<h2>${pk?'Choisissez une carte':'Défausse commune'}</h2>${l.length?l.map(c=>li(c,pk?`data-pick="${c}"`:'')).join(''):'<p class="sub">Vide pour l’instant.</p>'}`;}
   if(s.k==='rules')h=RULES();
   if(s.k==='all')h=`<h2>Les ${E.N} cartes</h2>`+Object.keys(PAN).map(p=>`<h3>${PAN[p].n}</h3>`+C.map((c,i)=>c.pan===p?li(i):'').join('')).join('');
   if(s.k==='wheel')h=`<h2>La roue des verbes</h2><p class="sub">Chaque carte est une flèche. Trait plein : votre plateau. Pointillé : votre main. Une boucle est un chemin fermé.</p>${wheel()}`;
@@ -844,7 +876,7 @@ function sheet(){const el=$('#sheet'),s=ui.sheet;if(!s){el.hidden=true;el.innerH
   if(s.k==='puzzles'){const d=store.get('pz',{});h=`<h2>Énigmes</h2><p class="sub">Une main, un plateau, un seul tour : trouvez la boucle infinie. Le petit nombre indique combien de cartes elle utilise.</p><div class="pz" style="margin-top:12px">${PUZZLES.map((p,i)=>`<button data-a="pz" data-v="${i}" class="${d[p.id]?'ok':''}">${i+1}<small>${p.n} cartes</small></button>`).join('')}</div>`;}
   if(s.k==='menu')h=`<h2>Menu</h2><div class="row"><button class="btn sec" data-a="all">Les ${E.N} cartes</button><button class="btn sec" data-a="grim">Grimoire</button></div><div class="row" style="margin-top:10px"><button class="btn sec" data-a="mute">${store.get('mute',false)?'Activer le son':'Couper le son'}</button><button class="btn sec" data-a="fb">Donner un avis</button></div><div class="row" style="margin-top:10px"><button class="btn sec" data-a="omen">Présages : ${store.get('noomen',false)?'non':'oui'}</button></div><div class="row" style="margin-top:10px">${ui.pz!=null?'<button class="btn sec" data-a="hint">Un indice</button><button class="btn sec" data-a="again">Recommencer</button>':''}<button class="btn sec" data-a="quit">Quitter la partie</button></div>`;
   if(s.k==='hint'){const p=PUZZLES[ui.pz];h=`<h2>Indice</h2><p>Les cartes qui font tourner cette boucle :</p>${p.cyc.map(c=>li(c)).join('')}`;}
-  if(s.k==='fb')h=`<h2>Donner un avis</h2><div class="seg" style="flex-wrap:wrap">${FORM.types.map((t,i)=>`<button data-a="fbt" data-v="${i}" class="${(ui.fbt||0)===i?'on':''}">${t}</button>`).join('')}</div><p><textarea id="fbx" rows="5" style="width:100%;font:inherit;color:inherit;background:#0004;border:1px solid var(--line);border-radius:12px;padding:10px" placeholder="Une carte trop forte, une boucle surprenante, un texte pas clair…">${esc(ui.fbx||'')}</textarea></p><button class="btn" data-a="fbs">Envoyer</button>`;
+  if(s.k==='fb')h=`<h2>Donner un avis</h2><p class="sub">Une idée, un bug, une règle à revoir ? La version, votre plateau et les derniers coups sont joints. La partie continue derrière.</p><div class="seg" style="flex-wrap:wrap">${FORM.types.map((t,i)=>`<button data-a="fbt" data-v="${i}" class="${(ui.fbt||0)===i?'on':''}">${t}</button>`).join('')}</div><p><textarea id="fbx" rows="5" style="width:100%;font:inherit;color:inherit;background:#0004;border:1px solid var(--line);border-radius:12px;padding:10px" placeholder="Une carte trop forte, une boucle surprenante, un texte pas clair…">${esc(ui.fbx||'')}</textarea></p><div class="row"><button class="btn" data-a="fbs">${LIVE?'Envoyer':'Copier mon avis'}</button></div>`;
   el.innerHTML=`<div class="sh" role="dialog" aria-modal="true"><button class="x" data-a="close" aria-label="Fermer">✕</button>${h}</div>`;el.hidden=false;el.firstChild.scrollTop=keep;}
 const EVO={draw:'draw',mill:'discard',discard:'discard',move:'move',sac:'sac',recover:'recover',bounce:'bounce',play:'play',act:'act',oppMove:'move',oppSac:'sac',oppBounce:'bounce',steal:'recover'};
 function wheel(){const N=['draw','discard','recover','play','sac','bounce','move'],R=128,cx=190,cy=180,pos={act:[cx,cy]};N.forEach((k,i)=>{const a=i/7*6.2832-1.5708;pos[k]=[cx+R*Math.cos(a),cy+R*Math.sin(a)];});
@@ -854,12 +886,13 @@ function wheel(){const N=['draw','discard','recover','play','sac','bounce','move
 const RULES=()=>`<h2>Règles</h2>
 <p><b>But :</b> créer une boucle infinie, un enchaînement d’effets qui revient au même état et peut continuer sans fin.</p>
 <h3>À votre tour, une seule action</h3><ul><li><b>Piocher ${E.R.DRAW} cartes</b>, ou</li><li><b>jouer une carte</b> de votre main : payez, posez, puis résolvez les effets déclenchés.</li></ul>
-<p>Payer compte comme une vraie action : défausser pour payer déclenche « chaque fois que vous défaussez ». Sur votre plateau, vous posez où vous voulez ; une carte recouverte est sacrifiée.</p>
-<p><b>Pour gêner l’adversaire</b>, posez votre carte par-dessus une des siennes. La sienne part dans sa défausse, la vôtre lui appartient désormais, sans effet d’arrivée.</p>
+<p>Payer compte comme une vraie action : défausser pour payer déclenche « chaque fois que vous défaussez ». Sur votre plateau, vous posez où vous voulez ; si la case est prise, la carte présente est d’abord sacrifiée.</p>
+<p><b>Pour gêner l’adversaire</b>, remplacez une de ses cartes : elle part à la défausse et la vôtre prend sa place. Votre carte lui appartient désormais, sans effet d’arrivée.</p>
+<p><b>La pioche et la défausse sont communes</b> aux deux joueurs.</p>
 <h3>Les cartes s’illuminent</h3><p>Quand sa condition est remplie, une carte s’illumine. Résolvez les effets un par un, dans l’ordre que vous voulez. Chaque effet est facultatif, mais un effet commencé se termine. Vos cartes ne réagissent qu’à vos actions, sauf si elles disent « un joueur ». Si l’adversaire déplace une de vos cartes, elle ne réagit pas. « Puis » veut dire « si vous l’avez fait ».</p>
-<h3>Gagner</h3><p>Vous gagnez dès que le même effet se présente une deuxième fois dans le tour et que <b>tout est revenu à sa place</b> :</p><ul><li>les deux plateaux sont identiques à la première fois ;</li><li>chaque carte jouée entre-temps est revenue où elle était (plateau, main ou défausse) ;</li><li>vous avez au moins autant de cartes en main et en défausse, et votre adversaire au moins autant dans sa défausse.</li></ul>
+<h3>Gagner</h3><p>Vous gagnez dès que le même effet se présente une deuxième fois dans le tour et que <b>tout est revenu à sa place</b> :</p><ul><li>les deux plateaux sont identiques à la première fois ;</li><li>chaque carte jouée entre-temps est revenue où elle était (plateau, main ou défausse) ;</li><li>les effets qui attendaient d’être résolus attendent toujours ;</li><li>il y a au moins autant de cartes dans votre main et dans la défausse.</li></ul>
 <h3>À table, sans écran</h3><p>Annoncez « Boucle ! », posez un jeton sur la carte dont l’effet va se résoudre, photographiez le plateau, puis faites un tour complet à voix haute. L’adversaire contrôle.</p><h3>Les verbes</h3>${Object.keys(VERBS).map(k=>`<div class="verb">${icon(k)}<span><b class="k-${k}">${VERBS[k][0]}</b> : ${VERBS[k][1]}.</span></div>`).join('')}
-<h3>Précisions</h3><ul><li>${E.R.LIMIT} cartes en main au plus en fin de tour. Main pleine, vous ne pouvez pas choisir de piocher, sauf si rien n’est jouable. Défausser l’excédent ne déclenche rien.</li><li>Un effet déclenché se résout même si sa carte a quitté le plateau.</li><li>« Coût 1 ou moins » : le nombre de cartes à payer ; une condition compte pour 1.</li><li>Une carte prise à l’adversaire est désormais à vous. Échanger deux cartes entre les plateaux ne déclenche rien.</li><li>Agir sur une carte adverse compte comme votre action.</li><li>Si « la » peut désigner plusieurs cartes, choisissez-en une.</li><li>« Un joueur » : pendant le tour adverse, l’effet se résout tout seul.</li><li>Piocher ou défausser plusieurs cartes d’un coup ne compte qu’une fois.</li><li>« Une autre carte » : autre que celle qui porte l’effet. « Une carte différente » : autre que celle qui a déclenché l’effet.</li><li>Une carte qui active ne peut pas être activée, ni une carte dont l’effet parle de « la » carte.</li><li>Carte ou case voisine : en haut, en bas, à gauche ou à droite.</li><li>Pioche vide : les deux défausses la reforment.</li></ul>`;
+<h3>Précisions</h3><ul><li>${E.R.LIMIT} cartes en main au plus en fin de tour. Vous pouvez toujours choisir de piocher. Défausser l’excédent ne déclenche rien.</li><li>Un effet déclenché se résout même si sa carte a quitté le plateau.</li><li>« Coût 1 ou moins » : le nombre de cartes à payer ; une condition compte pour 1.</li><li>Une carte prise à l’adversaire est désormais à vous. Échanger deux cartes entre les plateaux ne déclenche rien.</li><li>Agir sur une carte adverse compte comme votre action.</li><li>« Un joueur » : pendant le tour adverse, l’effet se résout tout seul.</li><li><b>Une action qui touche plusieurs cartes déclenche une fois par carte</b> : défausser 2 cartes déclenche deux fois « chaque fois que vous défaussez une carte ». Exception : « chaque fois que vous piochez » compte une fois par pioche.</li><li>« Une autre carte » : autre que celle qui porte l’effet. « Une carte différente » : autre que celle qui a déclenché l’effet.</li><li>Une carte qui active ne peut pas être activée, ni une carte dont l’effet parle de « la » carte.</li><li>Carte ou case voisine : en haut, en bas, à gauche ou à droite.</li><li>Pioche vide : la défausse, mélangée, la reforme.</li></ul>`;
 /* ---------- actions ---------- */
 const A={
   close(){ui.sheet=null;sheet();},menu(){ui.sheet={k:'menu'};sheet();},rules(){ui.sheet={k:'rules'};sheet();},wheel(){ui.sheet={k:'wheel'};sheet();},all(){ui.sheet={k:'all'};sheet();},grim(){ui.sheet={k:'grim'};sheet();},puzzles(){ui.sheet={k:'puzzles'};sheet();},fb(){ui.sheet={k:'fb'};sheet();},hint(){ui.sheet={k:'hint'};sheet();},
@@ -869,8 +902,11 @@ const A={
   quit(){quit();},again(){again();},pz(v){startPuzzle(+v);},nextpz(){startPuzzle(ui.pz+1);},seeboard(){ui.hideWin=true;render();},uncover(){ui.cover=S.cur;render();},
   draw(){act({a:'draw'});},play(v){act({a:'play',c:+v});},skip(){act({a:'skip'});},end(){if(S.pend.length&&ui.sure!==S.log.length){ui.sure=S.log.length;toast('Il reste des effets à résoudre. Touchez encore « Finir » pour terminer le tour.');return;}act({a:'end'});},undo(){if(NET.mode==='guest')NET.host.send({t:'undo'});else doUndo(viewer());},
   omen(){store.set('noomen',!store.get('noomen',false));ui.omt=null;render();},mute(){store.set('mute',!store.get('mute',false));sheet();},
-  fbt(v){ui.fbx=$('#fbx').value;ui.fbt=+v;sheet();},fbs(){const t=$('#fbx').value.trim();if(!t)return toast('Écrivez votre avis d’abord.');if(!LIVE)return toast('L’envoi marche seulement sur la page publiée.');const b=new FormData(),e=FORM.e;b.set(e.jeu,'Boucle Infinie');b.set(e.version,E.VERSION);b.set(e.pseudo,myName()||'Anonyme');b.set(e.type,FORM.types[ui.fbt||0]);b.set(e.commentaire,t);b.set(e.contexte,S?JSON.stringify({tour:S.turn,b:S.p.map(p=>p.b.map(c=>c>=0?C[c].id:0)),main:S.p[viewer()].h.map(c=>c>=0?C[c].id:0),pz:ui.pz}):'accueil');fetch(FORM.action,{method:'POST',mode:'no-cors',body:b}).then(()=>{ui.fbx='';ui.sheet=null;sheet();toast('Merci, c’est envoyé.');},()=>toast('Envoi impossible, réessayez.'));}
+  fbt(v){ui.fbx=$('#fbx').value;ui.fbt=+v;sheet(1);},fbs(){const t=$('#fbx').value.trim();if(!t)return toast('Écrivez votre avis d’abord.');if(!LIVE){const x=`Boucle Infinie v${E.VERSION} · ${FORM.types[ui.fbt||0]}\n${t}\n${fbctx()}`;return navigator.clipboard.writeText(x).then(()=>toast('Avis copié : collez-le à Claude.'),()=>toast('Copie impossible : sélectionnez le texte.'));}const b=new FormData(),e=FORM.e;b.set(e.jeu,'Boucle Infinie');b.set(e.version,E.VERSION);b.set(e.pseudo,myName()||'Anonyme');b.set(e.type,FORM.types[ui.fbt||0]);b.set(e.commentaire,t);b.set(e.contexte,fbctx());fetch(FORM.action,{method:'POST',mode:'no-cors',body:b}).then(()=>{ui.fbx='';ui.sheet=null;sheet();toast('Merci, c’est envoyé.');},()=>toast('Envoi impossible, réessayez.'));}
 };
+/* contexte joint à un avis : plateau, main visible, effets en attente et 15 derniers coups */
+function fbctx(){if(!S)return'accueil';const id=c=>c>=0?C[c].id:0,v=viewer();return JSON.stringify({tour:S.turn,moi:v,b:S.p.map(p=>p.b.map(id)),main:S.p[v].h.map(id),def:S.d.slice(-8).map(id),att:S.pend.map(p=>id(p.c)),pz:ui.pz,log:S.log.slice(-15).map(l=>[l.p,l.k,l.by!=null?id(l.by):0,l.k==='draw'?l.cs.length:(l.cs||(l.c!=null?[l.c]:[])).map(id).join('+')])});}
+document.addEventListener('input',e=>{if(e.target.id==='fbx')ui.fbx=e.target.value;});
 function keepName(){const n=$('#name');if(n)store.set('name',n.value.trim().slice(0,18));}
 let lp=null,lpd=false;
 document.addEventListener('pointerdown',e=>{const c=e.target.closest('.game [data-c]');lpd=false;if(c)lp=setTimeout(()=>{lpd=true;A.info(c.dataset.c);},420);});

@@ -12,7 +12,7 @@ const LAY=[[4,1,3,5],[1,4,7,3],[7,4,6,3],[4,7,1,5],[7,6,4,8],[6,7,4,3]];
 let sd=1;const rng=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 function test(K,bud){
   for(const lay of LAY.slice(0,K.length>3?5:6))for(const src of K){
-    const S=E.newGame(1);S.p[0].h=[-1,-1,-1,B2];S.p[0].d=[-1,-1,B3];S.p[1].h=[];S.p[1].b[4]=N+3;S.p[1].d=[N+4];S.deck=[];S.sim=1;
+    const S=E.newGame(1);S.p[0].h=[-1,-1,-1,B2];S.d=[-1,-1,B3,N+4];S.p[1].h=[];S.p[1].b[4]=N+3;S.deck=[];S.sim=1;
     let ok=true;const used=[];
     const ord=K.slice().sort((a,b)=>(C[b].zone?1:0)-(C[a].zone?1:0));
     for(const c of ord){let p=lay.find(q=>!used.includes(q)&&(!C[c].zone||C[c].zone.includes(q/3|0)));if(p==null){ok=false;break;}used.push(p);S.p[0].b[p]=c;}
