@@ -1,0 +1,1 @@
+const C=require('./cards.js'),f=JSON.parse(require('fs').readFileSync(process.argv[2]||'book.json'));f.filter(k=>k.length<=(+process.argv[3]||3)).forEach(k=>console.log(k.map(c=>C[c].n).join(' + ')));

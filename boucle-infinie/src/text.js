@@ -1,0 +1,67 @@
+/* Génère le texte français d'une carte depuis ses données. */
+(function(r,f){if(typeof module=='object')module.exports=f();else r.TEXT=f();})(this,function(){
+const Z=['au Ciel','sur Terre','aux Enfers'];
+const num=['zéro','une','deux','trois','quatre','cinq'];
+const S=n=>n>1?'s':'';
+const cards=(n)=>`${num[n]} carte${S(n)}`;
+const maxT=m=>m==null?'':m===0?' sans coût':` de coût ${m} ou moins`;
+function tgt(s){ // cible sur son plateau
+  if(s.self)return 'cette carte';
+  let t=s.adj?'une carte adjacente':s.other?'une autre carte':s.diff?'une carte différente':'une carte';
+  if(s.zone!=null)t+=' située '+Z[s.zone];
+  return t+maxT(s.max);
+}
+function step(s){
+  switch(s.o){
+    case'draw':return `piochez ${cards(s.n)}`;
+    case'mill':return `défaussez ${s.n>1?`les ${num[s.n]} premières cartes`:'la première carte'} de la pioche`;
+    case'discard':return `défaussez ${cards(s.n)} de votre main`;
+    case'move':return `déplacez ${tgt(s)}${s.any?' de n’importe quel plateau':''}`;
+    case'sac':return `sacrifiez ${tgt(s)}`;
+    case'recover':return s.that?'récupérez-la':`récupérez ${s.diff?'une carte différente':'une carte'}${maxT(s.max)}${s.any?' de n’importe quelle défausse':''}`;
+    case'bounce':return `remontez ${tgt(s)}`;
+    case'play':return s.that?'jouez-la gratuitement':`jouez gratuitement ${s.diff?'une carte différente':'une carte'}${maxT(s.max)} ${s.from=='d'?(s.any?'de n’importe quelle défausse':'de votre défausse'):'de votre main'}`;
+    case'act':return `activez ${tgt(s)}${s.orOpp?' ou une carte adverse':''}`;
+    case'oppDiscard':return `l’adversaire défausse ${cards(s.n)} au hasard`;
+    case'oppBounce':return 'remontez une carte adverse dans la main de son propriétaire';
+    case'oppMove':return 'déplacez une carte adverse';
+    case'swap':return 'échangez cette carte avec une carte adverse';
+    case'oppSac':return 'sacrifiez une carte adverse';
+  }
+  return '?'+s.o;
+}
+const steps=a=>a.map(step).join(', puis ');
+const PV={draw:'piochez',discard:'défaussez',move:'déplacez',sac:'sacrifiez',recover:'récupérez',bounce:'remontez',play:'jouez'};
+const P3={draw:'pioche',discard:'défausse',move:'déplace',sac:'sacrifie',recover:'récupère',bounce:'remonte',play:'joue'};
+function trig(w){
+  const hub={'sac,bounce':w.both?'une carte quitte un plateau':w.self?'cette carte quitte votre plateau':'une carte quitte votre plateau','discard,sac':'une carte rejoint votre défausse','draw,recover,bounce':'une carte rejoint votre main'}[w.e.join()];
+  if(hub)return `Chaque fois qu’${hub}`.replace('qu’cette','que cette');
+  const vs=w.e.map(e=>PV[e]);
+  const v=vs.length>1?vs.slice(0,-1).join(', ')+' ou '+vs[vs.length-1]:vs[0];
+  let o='';
+  if(w.e[0]=='draw'&&w.e.length==1)o='';
+  else if(w.self)o=' cette carte';
+  else if(w.adj)o=w.e[0]=='move'?' une carte vers une case adjacente à celle-ci':' une carte adjacente à celle-ci';
+  else o=w.other?' une autre carte':' une carte';
+  if(w.free)o+=' gratuitement';
+  if(w.from=='d')o+=' depuis votre défausse';
+  if(w.from=='h')o+=' depuis votre main';
+  if(w.tz!=null)o+=['  vers le Ciel',' vers la Terre',' vers les Enfers'][w.tz].replace('  ',' ');
+  if(w.both)return `Chaque fois qu’un joueur ${P3[w.e[0]]}${o}`;
+  if(w.opp)return `Chaque fois que l’adversaire ${P3[w.e[0]]}${o}`;
+  return `Chaque fois que vous ${v}${o}`;
+}
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function parts(c){const r=[];
+  if(c.zone)r.push({k:'z',t:`Se place ${c.zone.map(z=>Z[z]).join(' ou ')}.`});
+  if(c.arr)r.push({k:'a',t:`Arrivée : ${steps(c.arr)}.`});
+  if(c.w)r.push({k:'w',t:`${trig(c.w)}, ${steps(c.do)}.`});
+  return r;}
+function cost(c){const k=c.cost||{},r=[];
+  if(k.d)r.push(`défausser ${cards(k.d)}`);if(k.s)r.push(`sacrifier ${cards(k.s)}`);if(k.b)r.push(`remonter ${cards(k.b)}`);
+  if(k.x)r.push(`remettre ${cards(k.x)} de votre défausse sous la pioche`);
+  if(k.cd)r.push(`avoir au moins ${cards(k.cd)} dans votre défausse`);if(k.cb)r.push(`avoir au moins ${cards(k.cb)} sur votre plateau`);
+  if(k.hm!=null)r.push(k.hm?`avoir au plus ${num[k.hm]} autre${S(k.hm)} carte${S(k.hm)} en main`:'n’avoir aucune autre carte en main');if(k.co)r.push(`l’adversaire a au moins ${cards(k.co)} sur son plateau`);
+  return r.length?cap(r.join(' et ')):'Gratuit';}
+return {parts,cost,step,steps,trig,full:c=>`${c.n} [${cost(c)}] ${parts(c).map(p=>p.t).join(' ')}`};
+});
