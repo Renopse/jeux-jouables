@@ -21,11 +21,14 @@ Page : https://renopse.github.io/jeux-jouables/boucle-infinie/ (`index.html`, pr
 - Un effet est facultatif, mais une fois commencé il se termine.
 - Pas de compensation (pioche) après un remplacement adverse.
 
-## Interface (v0.7)
+## Interface (v0.8)
 - Icônes `IP` : piocher = une carte, jouer = une carte avec flèche vers le bas, défausser = carte déchirée en rouge, déplacer = inchangé. Rouge réservé à la défausse : sacrifier est violet, l'alerte utilise `--warn`.
 - Pioche au centre (`.mid`), bouton pour piocher ; `flyDraws` anime les pioches des deux joueurs et la défausse depuis la pioche.
 - Bouton « Avis » toujours visible (formulaire commun « Retours – Jeux jouables », jeu = « Boucle Infinie »). Contexte joint : `fbctx`. Hors page publiée, il copie l'avis.
 - Les 24 énigmes de la v0.6 sont gardées : toujours solubles en v0.7. Ne pas les régénérer sans raison, elles plaisent.
+
+## Retours traités
+- v0.8 (retour du 28/12/2026, « le Púca a détruit la carte au lieu de l'échanger », « Sisyphe s'est activée à tort ») : règles inchangées, le moteur était juste. Le Púca avait été posé À LA PLACE d'une carte adverse (remplacement, sans arrivée) et Sisyphe était la carte remontée pour le payer. L'interface le dit maintenant : remplacer avec une carte « Arrivée » demande une confirmation (`ui.sureG`), le journal précise comment le coût est payé, et le message nomme la carte hors plateau dont l'effet attend.
 
 ## Playtests (agents)
 v0.1 : 7 et 7,5/10, aucune réponse à la boucle adverse. v0.4 : 7,5/10 ; 8 puzzle, 5 duel. v0.5 : 9 puzzle, 7 duel. À ne pas toucher : la carte qui recouvre est donnée à l’adversaire.
