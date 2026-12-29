@@ -6,6 +6,11 @@
  arr  : étapes à l'arrivée ; w : {e:[événements], self, other, adj, from:'d'|'h', free, tz:zone d'arrivée, opp} ; do : étapes
  « other » = autre que la carte qui porte l'effet ; « diff » = autre que la carte qui a déclenché l'effet.
  étape: {o:op, n, other, diff, adj, self, zone, max(coût), that, from, opp}  ops: draw mill discard move sac recover bounce play act oppDiscard oppBounce oppMove oppSac swap (échange la carte qui porte l'effet avec une carte adverse)
+ ops v0.9 : tuck (n cartes de la défausse sous la pioche), take (prendre une carte adverse sur une case vide) ; if:'behind' : étape faite seulement si l'adversaire a plus de cartes en jeu
+ rip:'sac'|'bounce' : Riposte, jouée de la main quand l'adversaire boucle
+ statiques : ward (l'adversaire ne peut ni viser ni remplacer les cartes voisines), pts:n (compte pour n cartes à la fin) ; w.opp : « chaque fois que l'adversaire »
+ keep : défaussée de la pioche, la carte va en main ; per : autant de fois que de cartes en jeu
+ w.own : seulement une carte de votre plateau
  any : aussi chez l'adversaire (déplacer) ; orOpp : aussi une carte adverse (activer) ; w.both : « chaque fois qu'un joueur » ; br : panthéon relié (carte pont)
  coûts de condition : hm au plus n autres cartes en main, co l'adversaire a n+ cartes sur son plateau */
 (function(r,f){if(typeof module=='object')module.exports=f();else r.CARDS=f();})(this,function(){
@@ -29,7 +34,7 @@ return [
 {id:'horus',n:'Horus',pan:'E',br:'N',cost:{x:1},w:{e:['play'],free:1},do:[RE({})]},
 {id:'bastet',n:'Bastet',pan:'E',br:'C',cost:{},w:{e:['bounce']},do:[RE({})]},
 {id:'khepri',n:'Khépri',pan:'E',br:'J',cost:{},w:{e:['move'],self:1},do:[RE({})]},
-{id:'ammout',n:'Ammout',pan:'E',br:'M',cost:{},w:{e:['recover']},do:[SA({other:1})]},
+{id:'ammout',n:'Ammout',pan:'E',br:'M',cost:{d:1},w:{e:['recover']},do:[SA({other:1})]},
 // MEXICA — le sang nourrit le soleil : sacrifier
 {id:'quetzal',n:'Quetzalcóatl',pan:'M',br:'J',cost:{},w:{e:['sac']},do:[MV({})]},
 {id:'tezca',n:'Tezcatlipoca',pan:'M',cost:{s:1},w:{e:['play'],other:1,from:'h'},do:[SA({diff:1})]},
@@ -41,7 +46,7 @@ return [
 {id:'xolotl',n:'Xólotl',pan:'M',br:'C',cost:{},w:{e:['sac'],adj:1},do:[BO({})]},
 // NORD — les neuf mondes communiquent : jouer gratuitement
 {id:'odin',n:'Odin',pan:'N',cost:{s:1},w:{e:['discard']},do:[PL('d',{max:1})]},
-{id:'loki',n:'Loki',pan:'N',cost:{d:1},w:{e:['bounce']},do:[AC({adj:1,orOpp:1})]},
+{id:'loki',n:'Loki',pan:'N',cost:{d:1},w:{e:['bounce'],own:1},do:[AC({adj:1,orOpp:1})]},
 {id:'thor',n:'Thor',pan:'N',cost:{co:2},arr:[{o:'oppSac'}]},
 {id:'freyja',n:'Freyja',pan:'N',br:'C',cost:{d:1},w:{e:['bounce']},do:[PL('h',{diff:1})]},
 {id:'heimdall',n:'Heimdall',pan:'N',cost:{},w:{e:['play'],free:1,both:1},do:[D(1)]},
@@ -73,5 +78,24 @@ return [
 {id:'chimere',n:'La Chimère',pan:'P',cost:{d:2},w:{e:['sac','bounce']},do:[D(1)]},
 {id:'golem',n:'Le Golem',pan:'P',cost:{x:2},w:{e:['draw','recover','bounce']},do:[MV({self:1})]},
 {id:'pandore',n:'Pandore',pan:'P',cost:{d:1},arr:[MILL(3),PL('d',{max:1})]},
+// v0.9 — toujours ajouter à la FIN : book.json, puzzles.json et les parties utilisent les numéros de cartes
+{id:'meduse',n:'Méduse',pan:'G',cost:{d:2},arr:[{o:'oppSac'}],rip:'sac'},
+{id:'atlas',n:'Atlas',pan:'G',cost:{d:1},pts:3,keep:1},
+{id:'seth',n:'Seth',pan:'E',cost:{},arr:[{o:'oppDiscard',n:1}]},
+{id:'maat',n:'Maât',pan:'E',cost:{},arr:[{o:'tuck',n:2},D(1)],rip:'bounce'},
+{id:'tlalte',n:'Tlaltecuhtli',pan:'M',cost:{s:1},arr:[{o:'oppSac',max:1}]},
+{id:'tonatiuh',n:'Tonatiuh',pan:'M',cost:{d:1},arr:[{o:'mill',per:1}]},
+{id:'valkyries',n:'Les Valkyries',pan:'N',cost:{d:1},arr:[PL('d',{max:0}),PL('h',{max:0})]},
+{id:'jormun',n:'Jörmungand',pan:'N',cost:{d:1},arr:[{o:'oppBounce'}],rip:'bounce'},
+{id:'raijin',n:'Raijin',pan:'J',cost:{d:1},w:{e:['play'],free:1,opp:1},do:[{o:'oppDiscard',n:1}]},
+{id:'ebisu',n:'Ebisu',pan:'J',cost:{},arr:[D(1),D(2,{if:'behind'})]},
+{id:'changelin',n:'Le Changelin',pan:'C',cost:{d:2},arr:[{o:'take'}]},
+{id:'dana',n:'Dana',pan:'C',cost:{},ward:1},
+{id:'charybde',n:'Charybde',pan:'G',cost:{d:1},w:{e:['play'],other:1,from:'h'},do:[MILL(4)]},
+{id:'apophis',n:'Apophis',pan:'E',cost:{s:1},arr:[MILL(9)]},
+{id:'itzpa',n:'Itzpapalotl',pan:'M',cost:{d:1},arr:[{o:'oppSac',max:0},MILL(3)],rip:'sac'},
+{id:'nidhogg',n:'Nídhögg',pan:'N',cost:{d:1},w:{e:['draw'],opp:1},do:[MILL(3)]},
+{id:'komainu',n:'Les Komainu',pan:'J',cost:{d:1},ward:2,rip:'bounce'},
+{id:'cerridwen',n:'Cerridwen',pan:'C',cost:{},arr:[{o:'tuck',n:4}],rip:'bounce'},
 ];
 });

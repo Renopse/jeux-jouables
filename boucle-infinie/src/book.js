@@ -18,7 +18,7 @@ function test(K,bud){
     for(const c of ord){let p=lay.find(q=>!used.includes(q)&&(!C[c].zone||C[c].zone.includes(q/3|0)));if(p==null){ok=false;break;}used.push(p);S.p[0].b[p]=c;}
     if(!ok)continue;
     {const q=[...lay,0,2,8,6].find(q=>!used.includes(q));S.p[0].b[q]=B1;}
-    const c=C[src];
+    const c=C[src];if(!c.arr&&(!c.do||c.w.opp))continue; // sans effet propre à son tour
     if(c.arr)S.pend=[{c:src,k:'a',x:null}];else if(E.usesThat[src])continue;else S.pend=[{c:src,k:'w',x:null}];
     S.ph='chain';
     const r=AI.solve(S,bud,26,rng);if(r)return true;

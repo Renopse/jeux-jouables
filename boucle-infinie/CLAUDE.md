@@ -1,11 +1,11 @@
 # Boucle Infinie — prototype jouable
 
-Jeu de Renaud (Olémains Games). Répondre en français. 1 contre 1, 54 cartes uniques, plateau 3×3 : le premier qui crée une boucle infinie gagne.
+Jeu de Renaud (Olémains Games). Répondre en français. 1 contre 1, 72 cartes uniques, plateau 3×3. Deux victoires : créer une boucle infinie, ou avoir le plus de cartes en jeu quand la pioche est vide.
 Page : https://renopse.github.io/jeux-jouables/boucle-infinie/ (`index.html`, produit par `python3 src/build.py`).
 
 ## Sources (`src/`)
-- `cards.js` : les 54 cartes en données (déclencheur → effet). `text.js` GÉNÈRE le texte français : ne jamais écrire un texte à la main. `REGLES.md` : règles complètes.
-- `engine.js` : règles pures, réglages dans `R` (mains 4/5, limite 8, pioche 2). Défausse commune : `S.d`. `ai.js` : recherche de boucles, bots, présage (`threat`). Le bot ne voit ni la pioche ni la main adverse.
+- `cards.js` : les 72 cartes en données (déclencheur → effet). Ajouter toujours à la FIN : `book.json`, `puzzles.json` et les parties utilisent les numéros de cartes. `text.js` GÉNÈRE le texte français : ne jamais écrire un texte à la main. `REGLES.md` : règles complètes.
+- `engine.js` : règles pures, réglages dans `R` (mains 5/6, limite 8, pioche 2). Défausse commune : `S.d`. `ai.js` : recherche de boucles, bots, présage (`threat`). Le bot ne voit ni la pioche ni la main adverse.
 - `book.js` recense les boucles à 2, 3 et 4 cartes ; `book.json` sert aux bots et aux énigmes. `art.js` : illustrations SVG originales. `app.js`, `style.css`, `shell.html` : interface (bot dans un Worker, en ligne par PeerJS, `#bctest` pour tester).
 - `cli.js` : jouer en texte (utile aux agents testeurs). `sim.js` : statistiques entre bots. `verif.js` : conservation des cartes.
 
@@ -21,11 +21,18 @@ Page : https://renopse.github.io/jeux-jouables/boucle-infinie/ (`index.html`, pr
 - Un effet est facultatif, mais une fois commencé il se termine.
 - Pas de compensation (pioche) après un remplacement adverse.
 
+## Fin de pioche et interaction (v0.9, 29/12/2026)
+- La pioche ne se reforme jamais. Vide en fin de tour : un dernier tour pour l'autre joueur, puis comptage (`finish`) ; égalité : le plus de cartes en main.
+- Demande de l'auteur : ne JAMAIS retirer de cartes au hasard de la pioche. La fin de pioche est portée par des cartes : défausser la pioche (Charybde, Apophis, Tonatiuh, Nídhögg, Itzpapalotl), détruire (Méduse, Tlaltecuhtli…), protéger (Dana, Les Komainu : `ward`), remettre sous la pioche (Maât, Cerridwen), Atlas (`pts`, `keep`).
+- Riposte (`rip`, phase `rip`) : 6 cartes, seulement quand l'adversaire boucle. `E.actor(S)` dit qui décide : ne pas utiliser `S.cur` pour cela.
+- `mkey` compare aussi la carte exclue ou visée (`needX`) : sans cela, de fausses boucles étaient validées.
+- Comptes rendus des testeurs, notes et pistes : `TESTS.md`.
+
 ## Interface (v0.8)
 - Icônes `IP` : piocher = une carte, jouer = une carte avec flèche vers le bas, défausser = carte déchirée en rouge, déplacer = inchangé. Rouge réservé à la défausse : sacrifier est violet, l'alerte utilise `--warn`.
 - Pioche au centre (`.mid`), bouton pour piocher ; `flyDraws` anime les pioches des deux joueurs et la défausse depuis la pioche.
 - Bouton « Avis » toujours visible (formulaire commun « Retours – Jeux jouables », jeu = « Boucle Infinie »). Contexte joint : `fbctx`. Hors page publiée, il copie l'avis.
-- Les 24 énigmes de la v0.6 sont gardées : toujours solubles en v0.7. Ne pas les régénérer sans raison, elles plaisent.
+- Les 24 énigmes de la v0.6 sont gardées (sauf la 21, qui était une fausse boucle, remplacée en v0.9) et solubles en v0.9. Ne pas les régénérer sans raison, elles plaisent.
 
 ## Retours traités
 - v0.8 (retour du 28/12/2026, « le Púca a détruit la carte au lieu de l'échanger », « Sisyphe s'est activée à tort ») : règles inchangées, le moteur était juste. Le Púca avait été posé À LA PLACE d'une carte adverse (remplacement, sans arrivée) et Sisyphe était la carte remontée pour le payer. L'interface le dit maintenant : remplacer avec une carte « Arrivée » demande une confirmation (`ui.sureG`), le journal précise comment le coût est payé, et le message nomme la carte hors plateau dont l'effet attend.

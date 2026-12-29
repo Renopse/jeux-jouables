@@ -53,6 +53,7 @@ input{font:inherit;color:var(--ink);background:#0004;border:1px solid var(--line
 .bk{position:absolute;inset:0;display:grid;place-items:center;border-radius:6px;font:400 21px/1 Marcellus,serif;color:var(--gold);background:radial-gradient(circle,#5a45a8,#2a1f5c);box-shadow:inset 0 0 0 2px #2a1f5c,inset 0 0 0 3px #f2c86b99,0 1px 4px #0009}
 .deck.on{background:var(--gold)}.deck.on .lb,.deck.on .lb b{color:#2a1c05}
 .disc .top{width:36px;height:50px;min-height:0;flex:none;border-radius:6px;overflow:hidden;display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--discard);color:var(--discard)}
+.k-take{color:var(--warn)}.k-tuck{color:var(--draw)}.k-ward,.k-rip{color:#9fd0ff}.x2{color:var(--gold);font-size:17px}.score{font:400 64px/1 Marcellus,serif;color:var(--gold);margin:8px 0}
 .fly{position:fixed;inset:auto;z-index:12;pointer-events:none;transform-origin:0 0}
 .top .fbb{background:var(--gold);color:#2a1c05;font-weight:800}
 .tgt{box-shadow:0 0 0 3px var(--move),0 0 14px var(--move)}.cell.tgt{background:#4fd6c333}.dim{filter:brightness(.45) saturate(.6)}
