@@ -1,6 +1,6 @@
 /* Génère le texte français d'une carte depuis ses données. */
 (function(r,f){if(typeof module=='object')module.exports=f();else r.TEXT=f();})(this,function(){
-const Z=['au Ciel','sur Terre','aux Enfers'];
+const Z=['sur les Toits','dans la Rue','aux Égouts'];
 const num=['zéro','une','deux','trois','quatre','cinq'];
 const S=n=>n>1?'s':'';
 const cards=(n)=>`${num[n]} carte${S(n)}`;
@@ -47,7 +47,7 @@ function trig(w){
   if(w.free)o+=' gratuitement';
   if(w.from=='d')o+=' depuis la défausse';
   if(w.from=='h')o+=' depuis votre main';
-  if(w.tz!=null)o+=['  vers le Ciel',' vers la Terre',' vers les Enfers'][w.tz].replace('  ',' ');
+  if(w.tz!=null)o+=[' vers les Toits',' vers la Rue',' vers les Égouts'][w.tz];
   if(w.both)return `Chaque fois qu’un joueur ${P3[w.e[0]]}${o}`;
   if(w.opp)return `Chaque fois que l’adversaire ${P3[w.e[0]]}${o}`;
   return `Chaque fois que vous ${v}${o}`;

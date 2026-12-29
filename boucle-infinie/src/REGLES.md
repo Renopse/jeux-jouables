@@ -2,7 +2,7 @@
 
 **But** : créer une boucle infinie, c'est-à-dire un enchaînement d'effets qui revient au même état et peut donc continuer sans fin.
 
-**Mise en place** : chacun a un plateau 3×3 vide (ligne du haut = Ciel, milieu = Terre, bas = Enfers). La pioche et la défausse sont communes. Le premier joueur prend 4 cartes, le second 5.
+**Mise en place** : chacun a un plateau 3×3 vide (ligne du haut = Toits, milieu = Rue, bas = Égouts). La pioche et la défausse sont communes. Le premier joueur prend 4 cartes, le second 5.
 
 **À son tour, une seule action** : piocher 2 cartes OU jouer 1 carte de sa main en payant son coût.
 - Dans l'ordre : payez, posez, puis résolvez tous les effets déclenchés. Payer compte comme une vraie action : défausser pour payer déclenche « chaque fois que vous défaussez ».

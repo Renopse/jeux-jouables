@@ -21,6 +21,14 @@ Page : https://renopse.github.io/jeux-jouables/boucle-infinie/ (`index.html`, pr
 - Un effet est facultatif, mais une fois commencé il se termine.
 - Pas de compensation (pioche) après un remplacement adverse.
 
+## Thème « La rue des revenants » (v0.9, 29/12/2026)
+- Demande de Renaud : le nom ET l'illustration doivent faire deviner l'effet (éboueur = récupérer, démon = sacrifier). Quatre thèmes comparés (quartier, manoir hanté, pirates, contes) ; retenu : un quartier où monstres et gens ordinaires exercent leur métier.
+- Le personnage fait l'EFFET ; le décor ou le petit rôle (`mini`) montre le DÉCLENCHEUR. Même grammaire partout : défausse = poubelles et cimetière, sacrifier = quelqu'un disparaît, remonter = rentrer chez soi, déplacer = bouger dans la rue. Lignes : Toits, Rue, Égouts.
+- `cards.js` : `n` nom, `fl` phrase d'accroche (affichée sur la fiche), `pan` famille = verbe principal de l'effet, qui donne la couleur du cadre. Les `id` restent ceux de l'ancien thème : ne pas les changer, ni l'ordre des cartes (énigmes, grimoires des joueurs). Coûts et effets inchangés par rapport à la v0.8.
+- Le nom perd son article sur les petites cartes (place). Le bandeau d'effet couvre le bas de l'image : dessiner l'action entre y = 25 et y = 150.
+- Liens nom/effet encore faibles : Corbillard, Hôte du manoir, Croque-mort, Sorcière au balai, Électricien, Collectionneur, Banshee. Les cohérences sont un jugement de Claude, pas un test auprès de joueurs.
+- Dans ce fichier, les noms mythologiques des sections plus anciennes désignent les `id`.
+
 ## Interface (v0.8)
 - Icônes `IP` : piocher = une carte, jouer = une carte avec flèche vers le bas, défausser = carte déchirée en rouge, déplacer = inchangé. Rouge réservé à la défausse : sacrifier est violet, l'alerte utilise `--warn`.
 - Pioche au centre (`.mid`), bouton pour piocher ; `flyDraws` anime les pioches des deux joueurs et la défausse depuis la pioche.
