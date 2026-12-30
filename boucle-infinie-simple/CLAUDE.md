@@ -9,8 +9,9 @@ Page : https://renopse.github.io/jeux-jouables/boucle-infinie-simple/ (`index.ht
 - Ne jamais retirer de cartes au hasard de la pioche.
 
 ## Choix de conception (Claude, à valider par l'auteur)
-- 40 cartes, une carte = un déclencheur + un effet, aucun coût, 15 textes différents. `text.js` génère les textes.
-- Une action par tour : piocher 3, jouer 1, ou attaquer (défausser 2 cartes, détruire 1 carte adverse). Réglages dans `R` (engine.js).
+- 40 cartes, une carte = un déclencheur + un effet, aucun coût. `text.js` génère les textes.
+- Une action par tour : piocher 3 ou jouer 1. Demande de l'auteur (30/12/2026) : PAS d'action d'attaque universelle (essayée en 0.1-0.2 : défausser 2 pour détruire 1) ; la destruction vient des cartes.
+- 13 cartes détruisent : à l'arrivée (en face `kill`, au choix `killc`) et sur chaque verbe de la roue (plateau plein : jouer remplace une de ses cartes, sinon on ne peut plus se défendre) (jouer : Raijin ; déplacer : Athéna, Tezcatlipoca, Huitzilopochtli ; remonter : Heimdall, Manannán). 3 pièces de roue de chaque sorte.
 - La roue : jouer → déplacer → remonter → jouer. L'écran montre les pièces en jeu des deux joueurs.
 - « En face » : même case sur le plateau adverse ; poser une carte choisit sa cible.
 - Piocher et détruire sont automatiques. L'effet d'une carte qui a quitté le jeu est perdu (sinon une carte remontée se rejouait elle-même).

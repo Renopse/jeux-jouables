@@ -39,7 +39,7 @@ function choose(S,level,mem,rng){rng=rng||Math.random;mem=mem||{};const pl=S.cur
   const T=toSim(S);let best=L[0],bv=-1e9;
   for(const m of L){let X=E.apply(E.clone(T),m),v;
     if(m.a==='end'||m.a==='skip')v=evalS(m.a==='end'?T:X,pl,cfg.P)+.01;
-    else if(X.cur===pl&&(X.ph==='hold'||X.ph==='atk'||X.ph==='atkpay'||(X.fx&&X.fx.t!=null))){v=-1e9;for(const q of E.legal(X))v=Math.max(v,evalS(greedy(E.apply(E.clone(X),q),pl,cfg.P,rng,12),pl,cfg.P));}
+    else if(X.cur===pl&&(X.ph==='hold'||(X.fx&&X.fx.t!=null))){v=-1e9;for(const q of E.legal(X))v=Math.max(v,evalS(greedy(E.apply(E.clone(X),q),pl,cfg.P,rng,12),pl,cfg.P));}
     else v=evalS(greedy(X,pl,cfg.P,rng,12),pl,cfg.P);
     v+=rng()*(S.ph==='main'?cfg.noise:.05);if(v>bv){bv=v;best=m;}}
   return best;}

@@ -98,14 +98,15 @@ input{font:inherit;color:var(--ink);background:#0004;border:1px solid var(--line
 .roue{display:inline-flex;gap:4px;align-items:center;font-size:14px}.roue i{display:inline-flex;align-items:center;gap:1px;padding:2px 5px;border-radius:8px;background:#ffffff0d;opacity:.4;filter:grayscale(1)}.roue i.on{opacity:1;filter:none;background:#ffffff1f;box-shadow:0 0 0 1.5px var(--gold)}.roue em{font-style:normal;font-size:10px;color:#fff9}
 .rl{margin:10px 0 2px;text-align:center}.rl .roue{font-size:21px;gap:8px}.mr{text-align:center;min-height:26px}
 .hit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:13px;color:var(--kill);padding:2px}.hit .ic{width:26px;height:26px}
-.board .cell.r0,.board .cell.r1,.board .cell.r2{background:#ffffff0a}.btn.atk{display:flex;align-items:center;gap:6px;color:var(--kill)}
+.board .cell.r0,.board .cell.r1,.board .cell.r2{background:#ffffff0a}.k-killc{color:var(--kill)}
 .inf .roue{font-size:12.5px;gap:3px}.inf .roue i{padding:2px 3px}
+.hit span{background:#0e0a1fe6;border-radius:7px;padding:1px 7px}.hit .ic{background:#0e0a1fcc;border-radius:50%;padding:3px}
 </style></head><body><div id="app"></div><div id="sheet" hidden></div><div id="toast" role="status" hidden></div>
 <script id="core">/* Boucle Infinie, version simple. Une carte = UN déclencheur + UN effet. Aucun coût. Le texte est généré par text.js.
  w : déclencheur « quand vous… » : play (jouez une carte), draw (votre action est de piocher), move (déplacez), bounce (remontez), kill (détruisez)
      self : seulement cette carte ; opp : « quand l'adversaire… »
  sans w : effet d'arrivée.
- do : draw n | kill (la carte adverse en face) | move | bounce (other : une autre carte) | play (de la main) | playd (de la défausse) | back (cette carte remonte)
+ do : draw n | kill (la carte adverse en face) | killc (la carte adverse de son choix) | move | bounce (other : une autre carte) | play (de la main) | playd (de la défausse) | back (cette carte remonte)
  pan : panthéon, pour l'illustration seulement. */
 (function(r,f){if(typeof module=='object')module.exports=f();else r.CARDS=f();})(this,function(){
 const c=(id,n,pan,w,o,x)=>({id,n,pan,w:w?{e:w,...(x&&x.w)}:null,do:{o,...(x&&x.d)}});
@@ -113,23 +114,23 @@ return [
 // LA ROUE — jouer → déplacer → remonter → jouer
 c('sleipnir','Sleipnir','N','play','move'),
 c('quetzal','Quetzalcóatl','M','play','move'),
-c('fujin','Fūjin','J','play','move'),
+c('fujin','Fūjin','J','move','draw',{w:{self:1},d:{n:1}}),
 c('hermes','Hermès','G','play','move'),
 c('susanoo','Susanoo','J','move','bounce'),
 c('morrigan','La Morrígan','C','move','bounce'),
 c('selkie','La Selkie','C','move','bounce'),
-c('inari','Inari','J','move','bounce'),
+c('inari','Inari','J',null,'kill'),
 c('freyja','Freyja','N','bounce','play'),
 c('sisyphe','Sisyphe','G','bounce','play'),
 c('hel','Hel','N','bounce','play'),
-c('manannan','Manannán','C','bounce','play'),
+c('manannan','Manannán','C','bounce','killc'),
 // ARRIVÉE
 c('meduse','Méduse','G',null,'kill'),
-c('thor','Thor','N',null,'kill'),
+c('thor','Thor','N',null,'killc'),
 c('jormun','Jörmungand','N',null,'kill'),
-c('tlalte','Tlaltecuhtli','M',null,'kill'),
+c('tlalte','Tlaltecuhtli','M',null,'killc'),
 c('ammout','Ammout','E',null,'kill'),
-c('apophis','Apophis','E',null,'kill'),
+c('apophis','Apophis','E',null,'killc'),
 c('pythie','La Pythie','G',null,'draw',{d:{n:2}}),
 c('moires','Les Moires','P',null,'draw',{d:{n:2}}),
 c('ebisu','Ebisu','J',null,'draw',{d:{n:2}}),
@@ -143,15 +144,15 @@ c('mictlan','Mictlantecuhtli','M',null,'playd'),
 c('brigid','Brigid','C',null,'bounce',{d:{other:1}}),
 c('xolotl','Xólotl','M',null,'bounce',{d:{other:1}}),
 // RÉACTIONS
-c('athena','Athéna','G',null,'move'),
-c('promethee','Prométhée','G','draw','play'),
+c('athena','Athéna','G','move','kill'),
+c('raijin','Raijin','J','play','kill'),
 c('cernunnos','Cernunnos','C','bounce','draw',{d:{n:1}}),
 c('seth','Seth','E',null,'move'),
 c('tezca','Tezcatlipoca','M','move','kill',{w:{self:1}}),
 c('cerbere','Cerbère','G','kill','draw',{d:{n:2}}),
 c('odin','Odin','N','kill','playd'),
 c('huitzi','Huitzilopochtli','M','move','kill',{w:{self:1}}),
-c('heimdall','Heimdall','N',null,'draw',{d:{n:2}}),
+c('heimdall','Heimdall','N','bounce','kill'),
 c('phenix','Le Phénix','P','kill','back',{w:{opp:1,self:1}}),
 ];
 });
@@ -163,6 +164,7 @@ const num=['zéro','une','deux','trois'];
 function step(s){switch(s.o){
   case'draw':return `piochez ${num[s.n]} carte${s.n>1?'s':''}`;
   case'kill':return 'détruisez la carte adverse en face';
+  case'killc':return 'détruisez la carte adverse de votre choix';
   case'move':return 'déplacez une carte';
   case'bounce':return s.other?'remontez une autre carte':'remontez une carte';
   case'play':return 'jouez gratuitement une carte de votre main';
@@ -171,14 +173,14 @@ function step(s){switch(s.o){
 function when(c){const w=c.w;if(!w)return 'Arrivée';
   if(w.opp)return w.self?'Quand l’adversaire détruit cette carte':w.e==='kill'?'Quand l’adversaire détruit une de vos cartes':'Quand l’adversaire joue gratuitement une carte';
   return w.self?'Quand vous déplacez cette carte':WHEN[w.e];}
-const text=c=>`${when(c)}${c.w?', ':' : '}${step(c.do)}.`;
+const text=c=>`${when(c)}${c.w?', ':' : '}${step(c.do)}${c.w&&c.do.o==='kill'?' de celle-ci':''}.`;
 return {step,when,text,parts:c=>[{t:text(c)}],full:c=>`${c.n}. ${text(c)}`};
 });
 
 /* Moteur de Boucle Infinie, version simple : règles pures, état JSON clonable. Navigateur + Node. */
 (function(r,f){if(typeof module=='object')module.exports=f(require('./cards.js'));else r.ENGINE=f(r.CARDS);})(this,function(CARDS){
-const VERSION='simple 0.2';
-const R={HAND:[4,5],LIMIT:8,DRAW:3,ATK:2,CAP:160}; // ATK : cartes à défausser pour l'action « attaquer »
+const VERSION='simple 0.4';
+const R={HAND:[4,5],LIMIT:8,DRAW:3,CAP:160};
 const N=CARDS.length,U=-1; // U = carte inconnue (recherche des bots)
 const IX={};CARDS.forEach((c,i)=>{IX[c.id]=i;});
 const ADJ=[...Array(9)].map((_,i)=>{const r=i/3|0,c=i%3,o=[];if(r)o.push(i-3);if(r<2)o.push(i+3);if(c)o.push(i-1);if(c<2)o.push(i+1);return o;});
@@ -186,7 +188,7 @@ const score=(S,k)=>S.p[k].b.reduce((n,c)=>n+(c!==-2?1:0),0),deckN=S=>S.sim?(S.le
 function rnd(S){let t=S.rng=(S.rng+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
 function shuffle(S,a){for(let i=a.length-1;i>0;i--){const j=rnd(S)*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
 function newGame(seed){
-  const S={v:VERSION,rng:seed|0,deck:[],d:[],p:[{b:Array(9).fill(-2),h:[]},{b:Array(9).fill(-2),h:[]}],cur:0,turn:1,fin:null,ph:'main',pend:[],fx:null,hold:null,atk:null,hist:[],trace:[],win:null,log:[],sim:0};
+  const S={v:VERSION,rng:seed|0,deck:[],d:[],p:[{b:Array(9).fill(-2),h:[]},{b:Array(9).fill(-2),h:[]}],cur:0,turn:1,fin:null,ph:'main',pend:[],fx:null,hold:null,hist:[],trace:[],win:null,log:[],sim:0};
   S.deck=shuffle(S,[...Array(N).keys()]);
   for(let k=0;k<2;k++)for(let i=0;i<R.HAND[k];i++)S.p[k].h.push(S.deck.pop());
   return S;}
@@ -196,6 +198,7 @@ const rm=(a,x)=>{const i=a.indexOf(x);if(i<0)return false;a.splice(i,1);return t
 const top=S=>{if(S.sim){if(S.left===0)return null;if(S.left>0)S.left--;return U;}return S.deck.length?S.deck.pop():null;};
 const AUTO={draw:1,kill:1,back:1}; // sans choix : se résolvent aussitôt
 const empty=b=>{const r=[];for(let p=0;p<9;p++)if(b[p]===-2)r.push(p);return r;};
+const slots=b=>{const r=empty(b);return r.length?r:[0,1,2,3,4,5,6,7,8];}; // plateau plein : l'action de jouer remplace une de ses cartes
 function drawN(S,k,n,by){const g=[];for(let i=0;i<n;i++){const c=top(S);if(c==null)break;S.p[k].h.push(c);g.push(c);}
   if(!g.length)return;log(S,{k:'draw',cs:g,by,p:k,react:k!==S.cur?1:0});if(k===S.cur&&by==null)emit(S,'draw');} // seule l'ACTION de piocher déclenche : aucune boucle ne peut dépendre de la pioche
 /* un événement de mon tour : mes cartes réagissent ; cards = cartes concernées */
@@ -216,18 +219,17 @@ function place(S,c,p,by){S.p[S.cur].b[p]=c;log(S,{k:'place',c,at:p,by,free:by!=n
   if(c>=0&&!CARDS[c].w)trigger(S,c);
   emit(S,'play',[c]);}
 function targets(S,i){const s=CARDS[i].do,me=S.p[S.cur];
+  if(s.o==='killc')return S.p[1-S.cur].b.filter(c=>c!==-2);
   if(s.o==='move')return score(S,S.cur)?me.b.filter(c=>c!==-2):[];
   if(s.o==='bounce')return me.b.filter(c=>c!==-2&&!(s.other&&c===i));
   if(!empty(me.b).length)return[];
   return[...new Set((s.o==='playd'?S.d:me.h).filter(c=>c>=0))];}
 const ready=(S,i)=>S.p[S.cur].b.includes(i)&&targets(S,i).length>0; // l'effet d'une carte qui a quitté le jeu est perdu
 function legal(S){
-  if(S.win!=null)return[];const me=S.p[S.cur],op=S.p[1-S.cur];
-  if(S.ph==='main'){const r=[{a:'draw'}],ok=empty(me.b).length,at=op.b.some(c=>c!==-2);for(const c of me.h){if(ok&&c>=0)r.push({a:'play',c});if(at&&me.h.length>=R.ATK)r.push({a:'atk',c});}return r;}
-  if(S.ph==='atkpay')return[...new Set(me.h)].map(c=>({a:'pick',c}));
-  if(S.ph==='atk')return op.b.filter(c=>c!==-2).map(c=>({a:'pick',c}));
+  if(S.win!=null)return[];const me=S.p[S.cur];
+  if(S.ph==='main'){const r=[{a:'draw'}];for(const c of me.h)if(c>=0)r.push({a:'play',c});return r;}
   if(S.ph==='limit')return[...new Set(me.h)].map(c=>({a:'pick',c}));
-  if(S.hold!=null)return empty(me.b).map(p=>({a:'cell',p}));
+  if(S.hold!=null)return slots(me.b).map(p=>({a:'cell',p}));
   if(S.fx){if(S.fx.t==null)return targets(S,S.fx.c).map(c=>({a:'pick',c})).concat({a:'skip'});
     return(CARDS[S.fx.c].do.o==='move'?ADJ[me.b.indexOf(S.fx.t)]:empty(me.b)).map(p=>({a:'cell',p}));}
   const r=[],seen={};S.pend.forEach((c,i)=>{if(seen[c]||!ready(S,c))return;seen[c]=1;r.push({a:'res',i});});r.push({a:'end'});return r;}
@@ -248,14 +250,13 @@ function finish(S){const a=score(S,0),b=score(S,1),d=a-b||S.p[0].h.length-S.p[1]
 function apply(S,m){const me=S.p[S.cur];
   if(S.ph==='main'){
     if(m.a==='draw'){if(deckN(S))drawN(S,S.cur,R.DRAW);else log(S,{k:'pass'});return settle(S);}
-    rm(me.h,m.c);if(m.a==='atk'){S.d.push(m.c);S.atk=[m.c];S.ph=R.ATK>1?'atkpay':'atk';return S;}
-    S.hold=m.c;S.ph='hold';return S;}
-  if(S.ph==='atkpay'){rm(me.h,m.c);S.d.push(m.c);S.atk=S.atk.concat(m.c);if(S.atk.length>=R.ATK)S.ph='atk';return S;}
-  if(S.ph==='atk'){log(S,{k:'atk',cs:S.atk,o:m.c});S.atk=null;destroy(S,m.c);return settle(S);}
+    rm(me.h,m.c);S.hold=m.c;S.ph='hold';return S;}
+
   if(S.ph==='limit'){rm(me.h,m.c);S.d.push(m.c);log(S,{k:'limit',c:m.c});if(me.h.length<=R.LIMIT)endTurn(S);return S;}
-  if(S.hold!=null){const c=S.hold;S.hold=null;place(S,c,m.p);return settle(S);}
+  if(S.hold!=null){const c=S.hold,old=me.b[m.p];S.hold=null;if(old!==-2){S.d.push(old);log(S,{k:'cover',c:old,o:c});}place(S,c,m.p);return settle(S);}
   if(S.fx){const f=S.fx,o=CARDS[f.c].do.o;
     if(m.a==='skip')return settle(S);
+    if(o==='killc'){destroy(S,m.c,f.c);return settle(S);}
     if(f.t==null){
       if(o==='bounce'){me.b[me.b.indexOf(m.c)]=-2;me.h.push(m.c);log(S,{k:'bounce',c:m.c,by:f.c});emit(S,'bounce',[m.c]);return settle(S);}
       f.t=m.c;return S;}
@@ -264,7 +265,7 @@ function apply(S,m){const me=S.p[S.cur];
   if(m.a==='end'){endTurn(S);return S;}
   const c=S.pend[m.i];S.hist.push({c,pk:S.pend.slice(),b:me.b.filter(x=>x!==-2).sort((a,b)=>a-b).join(),o:S.p[1-S.cur].b.filter(x=>x!==-2).length,h:me.h.slice(),d:S.d.slice(),at:S.trace.length});
   S.pend.splice(m.i,1);S.trace.push(c);S.fx={c,t:null};S.ph='fx';log(S,{k:'res',c});return S;}
-return{VERSION,R,N,U,IX,ADJ,CARDS,newGame,clone,legal,apply,score,deckN,targets,ready,empty};
+return{VERSION,R,N,U,IX,ADJ,CARDS,newGame,clone,legal,apply,score,deckN,targets,ready,empty,slots};
 });
 
 /* Recherche de boucles et bots. Le bot ne voit ni la pioche ni la main adverse (cartes U). */
@@ -308,14 +309,14 @@ function choose(S,level,mem,rng){rng=rng||Math.random;mem=mem||{};const pl=S.cur
   const T=toSim(S);let best=L[0],bv=-1e9;
   for(const m of L){let X=E.apply(E.clone(T),m),v;
     if(m.a==='end'||m.a==='skip')v=evalS(m.a==='end'?T:X,pl,cfg.P)+.01;
-    else if(X.cur===pl&&(X.ph==='hold'||X.ph==='atk'||X.ph==='atkpay'||(X.fx&&X.fx.t!=null))){v=-1e9;for(const q of E.legal(X))v=Math.max(v,evalS(greedy(E.apply(E.clone(X),q),pl,cfg.P,rng,12),pl,cfg.P));}
+    else if(X.cur===pl&&(X.ph==='hold'||(X.fx&&X.fx.t!=null))){v=-1e9;for(const q of E.legal(X))v=Math.max(v,evalS(greedy(E.apply(E.clone(X),q),pl,cfg.P,rng,12),pl,cfg.P));}
     else v=evalS(greedy(X,pl,cfg.P,rng,12),pl,cfg.P);
     v+=rng()*(S.ph==='main'?cfg.noise:.05);if(v>bv){bv=v;best=m;}}
   return best;}
 return{solve,choose,menace,potential,setBook,evalS,toSim,LV};
 });
 
-const BOOK=[[0,4,8],[0,4,9],[0,4,10],[0,4,11],[0,5,8],[0,5,9],[0,5,10],[0,5,11],[0,6,8],[0,6,9],[0,6,10],[0,6,11],[0,7,8],[0,7,9],[0,7,10],[0,7,11],[1,4,8],[1,4,9],[1,4,10],[1,4,11],[1,5,8],[1,5,9],[1,5,10],[1,5,11],[1,6,8],[1,6,9],[1,6,10],[1,6,11],[1,7,8],[1,7,9],[1,7,10],[1,7,11],[2,4,8],[2,4,9],[2,4,10],[2,4,11],[2,5,8],[2,5,9],[2,5,10],[2,5,11],[2,6,8],[2,6,9],[2,6,10],[2,6,11],[2,7,8],[2,7,9],[2,7,10],[2,7,11],[3,4,8],[3,4,9],[3,4,10],[3,4,11],[3,5,8],[3,5,9],[3,5,10],[3,5,11],[3,6,8],[3,6,9],[3,6,10],[3,6,11],[3,7,8],[3,7,9],[3,7,10],[3,7,11],[4,8,30],[4,8,33],[4,9,30],[4,9,33],[4,10,30],[4,10,33],[4,11,30],[4,11,33],[5,8,30],[5,8,33],[5,9,30],[5,9,33],[5,10,30],[5,10,33],[5,11,30],[5,11,33],[6,8,30],[6,8,33],[6,9,30],[6,9,33],[6,10,30],[6,10,33],[6,11,30],[6,11,33],[7,8,30],[7,8,33],[7,9,30],[7,9,33],[7,10,30],[7,10,33],[7,11,30],[7,11,33],[8,28,29],[9,28,29],[10,28,29],[11,28,29]];</script>
+const BOOK=[[0,4,8],[0,4,9],[0,4,10],[0,5,8],[0,5,9],[0,5,10],[0,6,8],[0,6,9],[0,6,10],[1,4,8],[1,4,9],[1,4,10],[1,5,8],[1,5,9],[1,5,10],[1,6,8],[1,6,9],[1,6,10],[3,4,8],[3,4,9],[3,4,10],[3,5,8],[3,5,9],[3,5,10],[3,6,8],[3,6,9],[3,6,10],[4,8,33],[4,9,33],[4,10,33],[5,8,33],[5,9,33],[5,10,33],[6,8,33],[6,9,33],[6,10,33],[8,28,29],[9,28,29],[10,28,29]];</script>
 <script>/* Illustrations originales en SVG : décor par panthéon + divinité en masque symétrique. ART(id, pan) → <svg> 200×200 */
 (function(r,f){if(typeof module=='object')module.exports=f();else r.ART=f();})(this,function(){
 const PAN={
@@ -458,7 +459,7 @@ function svg(id,pan,cls=''){return`<svg class="art ${cls}" viewBox="0 0 200 200"
 return{svg,inner,PAN,has:id=>!!F[id]};
 });
 
-const PUZZLES=[{"b":[-2,-2,-2,10,-2,-2,2,6,-2],"h":[3,33],"d":[],"cyc":[2,6,10],"id":"10,2,6","n":3,"first":3},{"b":[-2,-2,-2,-2,3,24,4,-2,-2],"h":[19,11,28],"d":[],"cyc":[3,4,11],"id":"11,3,4","n":3,"first":11},{"b":[30,0,5,-2,-2,-2,-2,-2,-2],"h":[8,7],"d":[],"cyc":[0,5,8],"id":"0,5,8","n":3,"first":8},{"b":[-2,-2,-2,-2,-2,9,-2,-2,4],"h":[2,28,0],"d":[],"cyc":[2,4,9],"id":"2,4,9","n":3,"first":2},{"b":[-2,-2,-2,-2,-2,26,-2,1,5],"h":[11,30],"d":[22,6],"cyc":[11,30,5],"id":"11,30,5","n":5,"first":11},{"b":[0,20,-2,-2,8,38,-2,-2,-2],"h":[9,26],"d":[4,19],"cyc":[0,4,8],"id":"0,4,8","n":5,"first":26},{"b":[9,7,19,-2,-2,-2,24,-2,-2],"h":[0,6],"d":[28,22,30],"cyc":[0,6,9],"id":"0,6,9","n":6,"first":0},{"b":[-2,7,11,-2,-2,-2,29,28,-2],"h":[0,32,10],"d":[23,22],"cyc":[0,7,11],"id":"0,11,7","n":6,"first":0},{"b":[-2,-2,11,-2,-2,9,4,-2,29],"h":[10,28],"d":[30,19,0],"cyc":[11,29,10,28],"id":"10,11,28,29","n":6,"first":28},{"b":[32,10,-2,-2,9,26,-2,-2,-2],"h":[6,28,3],"d":[27,25,19],"cyc":[3,6,9],"id":"3,6,9","n":7,"first":28},{"b":[-2,8,1,-2,-2,-2,-2,-2,25],"h":[29,20],"d":[7,27],"cyc":[1,7,8],"id":"1,7,8","n":8,"first":29},{"b":[26,-2,22,11,-2,-2,-2,-2,25],"h":[29,23],"d":[33,18,28],"cyc":[28,11,29],"id":"11,28,29","n":8,"first":23}];
+const PUZZLES=[{"b":[-2,0,-2,-2,-2,8,32,-2,-2],"h":[5,9],"d":[],"cyc":[0,5,8],"id":"0,5,8","n":3,"first":5},{"b":[-2,25,-2,-2,-2,0,-2,-2,5],"h":[9,3,1],"d":[],"cyc":[0,5,9],"id":"0,5,9","n":3,"first":9},{"b":[-2,-2,-2,-2,5,9,-2,-2,-2],"h":[4,27,33],"d":[],"cyc":[33,5,9],"id":"33,5,9","n":3,"first":33},{"b":[-2,10,-2,-2,19,-2,29,-2,-2],"h":[8,28,20],"d":[],"cyc":[28,10,29],"id":"10,28,29","n":4,"first":28},{"b":[-2,-2,5,-2,-2,10,-2,-2,-2],"h":[4,27],"d":[20,8,0],"cyc":[0,5,10],"id":"0,10,5","n":4,"first":27},{"b":[-2,9,-2,-2,-2,27,25,-2,28],"h":[29,0,33],"d":[19,4,1],"cyc":[29,9,28],"id":"28,29,9","n":4,"first":29},{"b":[-2,-2,1,-2,-2,19,-2,10,-2],"h":[20,4],"d":[32],"cyc":[10,1,4],"id":"1,10,4","n":5,"first":4},{"b":[-2,10,29,-2,-2,-2,21,4,-2],"h":[3,32,20],"d":[26,22],"cyc":[10,3,4],"id":"10,3,4","n":8,"first":3},{"b":[-2,-2,5,-2,-2,24,-2,10,-2],"h":[32,29,8],"d":[27,25,33],"cyc":[33,5,10],"id":"10,33,5","n":8,"first":29},{"b":[24,-2,8,-2,-2,19,-2,-2,1],"h":[21,27,18],"d":[6,25],"cyc":[8,1,6],"id":"1,6,8","n":9,"first":27},{"b":[33,18,-2,0,-2,-2,-2,-2,5],"h":[8,21,23],"d":[19,9,26],"cyc":[0,5,8,33],"id":"0,33,5,8","n":9,"first":8},{"b":[10,-2,28,-2,-2,-2,-2,-2,8],"h":[0,25],"d":[29,3],"cyc":[0,10,28,8,29],"id":"0,10,28,29,8","n":9,"first":25}];
 /* Interface de Boucle Infinie, version simple */
 const E=ENGINE,C=E.CARDS,T=TEXT,PAN=ART.PAN,U=-1;
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -469,14 +470,16 @@ let WK=null,wid=0;const wcb={};
 try{WK=new Worker(URL.createObjectURL(new Blob([document.getElementById('core').textContent+';AI.setBook(BOOK);const mem={};onmessage=e=>{const d=e.data;let r=null;try{r=AI.choose(d.S,d.lvl,mem[d.g]=mem[d.g]||{});}catch(x){r={err:String(x)};}postMessage({id:d.id,r});};'],{type:'text/javascript'})));WK.onmessage=e=>{const f=wcb[e.data.id];delete wcb[e.data.id];f&&f(e.data.r);};WK.onerror=()=>{WK=null;};}catch(e){WK=null;}
 function think(o,cb){if(!WK){setTimeout(()=>cb(AI.choose(o.S,o.lvl,ui.mem)),0);return;}const id=++wid;wcb[id]=cb;WK.postMessage({id,g:gen,...o});}
 /* ---------- les six verbes ---------- */
-const VERBS={draw:['Piocher','de la pioche vers votre main'],play:['Jouer gratuitement','une carte de votre main sur une case vide, en plus de votre action'],playd:['Jouer depuis la défausse','pareil, avec n’importe quelle carte de la défausse commune'],move:['Déplacer','une de vos cartes vers une case voisine ; si elle est occupée, les deux cartes échangent leurs places'],bounce:['Remonter','une de vos cartes en jeu revient dans votre main'],kill:['Détruire','une carte adverse part à la défausse']};
+const VERBS={draw:['Piocher','de la pioche vers votre main'],play:['Jouer gratuitement','une carte de votre main sur une case vide, en plus de votre action'],playd:['Jouer depuis la défausse','pareil, avec n’importe quelle carte de la défausse commune'],move:['Déplacer','une de vos cartes vers une case voisine ; si elle est occupée, les deux cartes échangent leurs places'],bounce:['Remonter','une de vos cartes en jeu revient dans votre main'],kill:['Détruire','une carte adverse part à la défausse : celle d’en face, ou celle de votre choix si la carte le dit']};
 const CARD='<rect x="5.5" y="3" width="13" height="18" rx="2.2"/><path d="M12 7.5v8M9 12.8l3 3 3-3"/>';
 const IP={draw:'<rect x="5.5" y="3" width="13" height="18" rx="2.2" fill="currentColor" fill-opacity=".28"/>',
 discard:'<g fill="currentColor" fill-opacity=".3" stroke-width="1.9"><path d="M10.6 3.2L5 4.2a1.8 1.8 0 00-1.5 2.1l2 12.6a1.8 1.8 0 002.1 1.5l2.2-.4 1.3-4.1-2.7-3 2.6-3.4-1.9-2.8z"/><path d="M14.6 3.6l4.4.8a1.8 1.8 0 011.5 2.1l-2 12.6a1.8 1.8 0 01-2.1 1.5l-3-.5 1.4-4.2-2.6-2.9 2.6-3.5-1.8-2.7z"/></g>',
 move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',bounce:'<path d="M7 20h7a5 5 0 000-10H5M9 6l-4 4 4 4"/>',play:CARD,
 kill:'<circle cx="12" cy="12" r="7.6"/><path d="M12 1.6v5M12 17.4v5M1.6 12h5M17.4 12h5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>'};
-IP.playd='<g stroke="var(--discard)" transform="translate(-2 1.5) scale(.86)">'+IP.discard+'</g><g transform="translate(12 0)"><rect x="4" y="1" width="16" height="21" rx="3" fill="#0e0a1f" stroke="none"/>'+CARD+'</g>';IP.back=IP.bounce;IP.free=IP.play;
-const COL={back:'bounce',free:'play',playd:'play'},wide={playd:1};
+IP.playd='<g stroke="var(--discard)" transform="translate(-2 1.5) scale(.86)">'+IP.discard+'</g><g transform="translate(12 0)"><rect x="4" y="1" width="16" height="21" rx="3" fill="#0e0a1f" stroke="none"/>'+CARD+'</g>';IP.back=IP.bounce;
+/* détruire : viseur ; au choix : viseur avec étoile */
+IP.killc=IP.kill.replace(/<circle cx="12" cy="12" r="1.6".*$/,'<path d="M12 8.2l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="currentColor" stroke-width=".8"/>');
+const COL={back:'bounce',playd:'play',killc:'kill'},wide={playd:1};
 const icon=(o,cls='')=>`<svg class="ic k-${COL[o]||o} ${wide[o]?'wide':''} ${cls}" viewBox="0 0 ${wide[o]?34:24} 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[o]}</svg>`;
 const ribbon=c=>`<span class="rib">${c.w?icon(c.w.e,c.w.opp?'opm':'')+'<span class="ar">▶</span>':'<span class="ar">✦</span>'}${icon(c.do.o)}${c.do.n>1?`<small class="k-draw">${c.do.n}</small>`:''}</span>`;
 const artOf=i=>ART.svg(C[i].id,C[i].pan);
@@ -503,8 +506,8 @@ function runMove(m,pid){
   if(S.turn!==turn||nl.some(l=>l.k==='draw'))undo=[];else undo.push(snap);
   if(ui.pz!=null&&S.turn!==turn&&S.win==null)ui.fail=true;return null;}
 const single=s=>{if(s.ph!=='chain')return null;const L=E.legal(s).filter(m=>m.a==='res');return L.length===1?L[0]:null;}; // un seul effet possible : on l'ouvre directement
-function doUndo(pid){if(!undo.length||S.cur!==pid)return;let s=undo.pop();while((single(s)||s.hold!=null)&&undo.length)s=undo.pop();S=s;ui.sel=null;ui.atk=0;changed(1);}
-function act(m){ui.sel=null;ui.atk=0;
+function doUndo(pid){if(!undo.length||S.cur!==pid)return;let s=undo.pop();while((single(s)||s.hold!=null)&&undo.length)s=undo.pop();S=s;ui.sel=null;changed(1);}
+function act(m){ui.sel=null;
   if(NET.mode==='guest'){if(NET.host&&NET.host.open)NET.host.send({t:'m',m});else toast('Connexion perdue avec l’hôte.');return;}
   const e=runMove(m,viewer());if(e){toast(e);return;}changed();}
 const viewer=()=>NET.mode==='local'?S.cur:NET.me;
@@ -512,7 +515,7 @@ let botT=null;
 const shut=()=>{if(!ui.sheet||ui.sheet.k!=='fb')ui.sheet=null;};
 function changed(noauto){let n=0;if(!noauto&&!(NET.mode==="solo"&&S.cur!==NET.me))while(S.win==null&&single(S)&&n++<2)if(runMove(single(S),S.cur))break;
   shut();render();broadcast();if(S.win!=null){onEnd();return;}if(NET.mode==='solo'&&ui.pz==null&&S.cur!==NET.me)botStep();if(NET.mode!=='guest')save();}
-function botStep(){clearTimeout(botT);const g=gen;botT=setTimeout(()=>{if(g!==gen||!S||S.win!=null||S.cur===NET.me)return;const ref=S;think({S,lvl:NET.lvl},m=>{if(g!==gen||S!==ref||S.win!=null||S.cur===NET.me)return;if(runMove(m,S.cur))runMove(E.legal(S)[0],S.cur);changed();});},S.ph==='main'?900:S.ph==='atk'||S.ph==='hold'?650:750);}
+function botStep(){clearTimeout(botT);const g=gen;botT=setTimeout(()=>{if(g!==gen||!S||S.win!=null||S.cur===NET.me)return;const ref=S;think({S,lvl:NET.lvl},m=>{if(g!==gen||S!==ref||S.win!=null||S.cur===NET.me)return;if(runMove(m,S.cur))runMove(E.legal(S)[0],S.cur);changed();});},S.ph==='main'?900:S.ph==="hold"?650:750);}
 /* ---------- parties ---------- */
 function reset(){gen++;clearTimeout(botT);undo=[];ui={sheet:null,mem:{},pz:null};}
 function newSolo(lvl){reset();closeNet();NET.mode='solo';NET.lvl=lvl;NET.me=Math.random()<.5?0:1;NET.names=[];NET.names[NET.me]=myName()||'Vous';NET.names[1-NET.me]=LVN[lvl];S=E.newGame(Math.random()*2**31|0);changed();if(NET.me===1)toast(LVN[lvl]+' commence.');}
@@ -530,7 +533,7 @@ function onEnd(){
 const FORM={action:'https://docs.google.com/forms/d/e/1FAIpQLSefkUPeCIZba-5x42CTYerjVR5bwCQd6EMdini0qW-qYxzghA/formResponse',e:{jeu:'entry.1920235885',version:'entry.157449768',pseudo:'entry.819056228',type:'entry.863097991',commentaire:'entry.1290281517',contexte:'entry.822375313'},types:['Bug','Interface','Règle ou équilibrage','Erreur sur le matériel','Autre']};
 const GAMES={action:'https://docs.google.com/forms/d/e/1FAIpQLScd9r26LJ8K5S16NX7Ja17Zr3qmZal2Xl3HWK-tQpsu0ulD7g/formResponse',e:{jeu:'entry.1143671763',version:'entry.2076394480',partie:'entry.1756075576'}};
 const LIVE=/github\.io$/.test(location.hostname);
-function sendGame(){if(!LIVE||NET.mode==='guest'||ui.pz!=null)return;const b=new FormData();b.set(GAMES.e.jeu,'Boucle Infinie');b.set(GAMES.e.version,E.VERSION);b.set(GAMES.e.partie,JSON.stringify({mode:NET.mode,lvl:NET.lvl,humain:NET.mode==='solo'?S.win===NET.me:null,tours:S.turn,fin:S.how,score:S.score||null,pioche:S.deck.length,boucle:[...new Set(S.cycle||[])].map(i=>C[i].id),attaques:S.log.filter(l=>l.k==='atk').length,joues:S.log.filter(l=>l.k==='place').map(l=>[l.p,C[l.c].id,l.free])}));fetch(GAMES.action,{method:'POST',mode:'no-cors',body:b}).catch(()=>{});}
+function sendGame(){if(!LIVE||NET.mode==='guest'||ui.pz!=null)return;const b=new FormData();b.set(GAMES.e.jeu,'Boucle Infinie');b.set(GAMES.e.version,E.VERSION);b.set(GAMES.e.partie,JSON.stringify({mode:NET.mode,lvl:NET.lvl,humain:NET.mode==='solo'?S.win===NET.me:null,tours:S.turn,fin:S.how,score:S.score||null,pioche:S.deck.length,boucle:[...new Set(S.cycle||[])].map(i=>C[i].id),detruites:S.log.filter(l=>l.k==='kill').length,joues:S.log.filter(l=>l.k==='place').map(l=>[l.p,C[l.c].id,l.free])}));fetch(GAMES.action,{method:'POST',mode:'no-cors',body:b}).catch(()=>{});}
 const PEER_URL='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const INVITE=((location.hash.match(/j([A-Z0-9]{5})/i)||[])[1]||'').toUpperCase(),TBC=/bctest/.test(location.hash);
 const loadPeer=()=>window.Peer?Promise.resolve(window.Peer):new Promise((r,j)=>{const s=document.createElement('script');s.src=PEER_URL;s.onload=()=>window.Peer?r(window.Peer):j();s.onerror=j;document.head.appendChild(s);});
@@ -579,13 +582,13 @@ function who(l){const v=viewer();return l.p===v?'Vous':NET.names[l.p]||'Adversai
 function logLine(l){const w=`<b>${esc(who(l))}</b>`,b=x=>`<b>${esc(nm(x))}</b>`,by=l.by!=null?b(l.by):w;switch(l.k){
   case'draw':return `${l.react?w+', ':''}${by} ${icon('draw')} ${l.p===viewer()?esc(l.cs.map(nm).join(', ')):l.cs.length+' carte'+(l.cs.length>1?'s':'')}`;
   case'place':return l.free?`${by} ${icon('play')} ${b(l.c)}`:`${w} : ${icon('play')} ${b(l.c)}`;
-  case'atk':return `${w} attaque ${b(l.o)}`;case'kill':return `${by} ${icon('kill')} ${b(l.c)}${l.back?' (remonte en main)':''}`;
+  case'cover':return `${b(l.o)} remplace ${b(l.c)}`;case'kill':return `${by} ${icon('kill')} ${b(l.c)}${l.back?' (remonte en main)':''}`;
   case'move':return `${by} ${icon('move')} ${esc(l.cs.map(nm).join(', '))}`;case'bounce':return `${by} ${icon('bounce')} ${b(l.c)}`;
   case'pass':return w+' passe';case'fin':return'<b>Pioche vide : dernier tour !</b>';case'loop':return'<b>∞ Boucle !</b>';case'count':return`<b>Comptage : ${l.sc.join(' à ')}</b>`;}return null;}
 function game(){
   const v=viewer(),o=1-v,me=S.p[v],op=S.p[o],my=S.cur===v&&S.win==null,L=my?E.legal(S):[],pz=ui.pz!=null;
   const picks=new Set(L.filter(m=>m.a==='pick').map(m=>m.c)),cells=new Set(L.filter(m=>m.a==='cell').map(m=>m.p)),res=new Set(L.filter(m=>m.a==='res').map(m=>S.pend[m.i]));
-  const main=my&&S.ph==='main',sel=main&&me.h.includes(ui.sel)?ui.sel:null,canAtk=L.some(m=>m.a==='atk');if(sel!=null)E.empty(me.b).forEach(p=>cells.add(p));
+  const main=my&&S.ph==='main',sel=main&&me.h.includes(ui.sel)?ui.sel:null;if(sel!=null)E.slots(me.b).forEach(p=>cells.add(p));
   const put=sel??(S.hold!=null?S.hold:S.fx&&S.fx.t!=null&&C[S.fx.c].do.o!=='move'?S.fx.t:null),aim=put!=null&&!C[put].w&&C[put].do.o==='kill';
   const dpick=S.fx&&S.fx.t==null&&C[S.fx.c].do.o==='playd',men=my&&!pz?AI.menace(S,o):[],busy=picks.size||cells.size;
   const cell=(b,p,mine)=>{const c=b[p],hit=mine&&cells.has(p),foe=mine&&aim&&op.b[p]!==-2?op.b[p]:null;let cls='';if(c>=0){if(picks.has(c))cls='tgt';else if(mine&&res.has(c))cls='glow';else if(S.fx&&mine&&(S.fx.t??S.fx.c)===c)cls='glow';else if(!mine&&men.includes(c))cls='omen';else if(busy&&!hit&&mine)cls='dim';}
@@ -594,23 +597,20 @@ function game(){
   if(S.win!=null)msg='Partie terminée.';
   else if(!my)msg=`${esc(NET.names[S.cur])} joue…`;
   else if(main){
-    if(ui.atk){msg=`<b class="k-kill">Attaquer</b> : choisissez ${E.R.ATK} cartes à défausser.`;btn='<button class="btn sec" data-a="noatk">Annuler</button>';}
-    else if(sel!=null){msg=say(sel)+(E.empty(me.b).length?' Touchez une case.':' Plus de case vide.');}
-    else{msg=pz?'<b>Énigme.</b> Bouclez ce tour-ci.':S.fin!=null?`<b>Dernier tour !</b> On compte ensuite les cartes en jeu : ${E.score(S,v)} contre ${E.score(S,o)}.`:men.length?men.full?`<b class="k-warn">Alerte !</b> La boucle adverse est prête : détruisez une pièce maintenant.`:`<b class="k-warn">Danger !</b> Il ne manque qu’une pièce à ${esc(NET.names[o])} pour boucler.`:`<b>À vous.</b> ${miss.length===1?`Il vous manque ${icon(ROUE[miss[0]][0])} ▸ ${icon(ROUE[miss[0]][1])} pour boucler.`:miss.length?'Piochez, jouez une carte ou attaquez.':'Votre roue est prête : jouez une carte pour la lancer !'}`;}
-    if(!ui.atk&&canAtk)btn=`<button class="btn sec atk" data-a="atk">${icon('kill')} Attaquer</button>`;}
-  else if(S.ph==='atkpay'){msg=`<b class="k-kill">Attaquer</b> : encore ${E.R.ATK-S.atk.length} carte à défausser.`;btn=ub;}
-  else if(S.ph==='atk'){msg='<b class="k-kill">Attaquer</b> : touchez la carte adverse à détruire.';btn=ub;}
+    if(sel!=null){msg=say(sel)+(E.empty(me.b).length?' Touchez une case.':' Plateau plein : touchez la carte à remplacer.');}
+    else{msg=pz?'<b>Énigme.</b> Bouclez ce tour-ci.':S.fin!=null?`<b>Dernier tour !</b> On compte ensuite les cartes en jeu : ${E.score(S,v)} contre ${E.score(S,o)}.`:men.length?men.full?`<b class="k-warn">Alerte !</b> La boucle adverse est prête : détruisez une pièce maintenant.`:`<b class="k-warn">Danger !</b> Il ne manque qu’une pièce à ${esc(NET.names[o])} pour boucler.`:`<b>À vous.</b> ${miss.length===1?`Il vous manque ${icon(ROUE[miss[0]][0])} ▸ ${icon(ROUE[miss[0]][1])} pour boucler.`:miss.length?'Piochez, ou touchez une carte pour la jouer.':'Votre roue est prête : jouez une carte pour la lancer !'}`;}}
+
   else if(S.ph==='limit')msg=`Trop de cartes : défaussez jusqu’à ${E.R.LIMIT}.`;
   else if(S.hold!=null){msg=`Où poser <b>${esc(nm(S.hold))}</b> ?`;btn=ub;}
   else if(S.fx){msg=S.fx.t==null?say(S.fx.c):`Où ${C[S.fx.c].do.o==='move'?'déplacer':'jouer'} <b>${esc(nm(S.fx.t))}</b> ?`;btn=(dpick?'<button class="btn" data-a="pickd">Choisir</button>':'')+(S.fx.t==null?'<button class="btn sec" data-a="skip">Passer</button>':'')+ub;}
   else{msg='Plusieurs effets : touchez celui à résoudre en premier.';btn=ub+'<button class="btn sec" data-a="end">Finir</button>';}
-  const off=[...res].filter(c=>!me.b.includes(c)),nd=S.deck.length,topc=S.d.length?S.d[S.d.length-1]:null,log=S.log.map(logLine).filter(Boolean).slice(-(innerWidth>899?14:4)),canDraw=main&&sel==null&&!ui.atk;
+  const off=[...res].filter(c=>!me.b.includes(c)),nd=S.deck.length,topc=S.d.length?S.d[S.d.length-1]:null,log=S.log.map(logLine).filter(Boolean).slice(-(innerWidth>899?14:4)),canDraw=main&&sel==null;
   const mid=`<div class="mid"><span class="sub">En jeu <b>${E.score(S,v)}</b>${pz?'':` contre <b>${E.score(S,o)}</b>`}</span><button class="deck ${canDraw?'on':''}" ${main?'data-a="draw"':'disabled'} aria-label="Pioche, ${nd} cartes"><span class="bks">${nd?[0,1,2].slice(0,nd>16?3:nd>6?2:1).reverse().map(i=>`<span class="bk" style="transform:translate(${-i*3}px,${-i*2}px)">∞</span>`).join(''):''}</span><span class="lb"><b>${main?nd?'Piocher '+Math.min(nd,E.R.DRAW):'Passer':'Pioche'}</b>${nd?nd+' carte'+(nd>1?'s':''):'vide'}</span></button><button class="disc" data-a="${dpick?'pickd':'dis'}" aria-label="Défausse commune, ${S.d.length} cartes"><span class="lb"><b>Défausse</b>${S.d.length} carte${S.d.length>1?'s':''}</span><span class="top ${dpick?'glow':''}" ${topc!=null?`data-c="${topc}"`:''}>${topc!=null?artOf(topc):icon('discard')}</span></button></div>`;
   return `<div class="game"><div class="top"><button data-a="menu" aria-label="Menu">☰</button><span class="t">${pz?'Énigme '+(ui.pz+1):'Tour '+Math.ceil(S.turn/2)}</span><button data-a="rules">Règles</button><button data-a="fb" class="fbb">Avis</button></div>
   ${pz?`<div class="panel pzh"><p><b>Un seul tour pour boucler.</b> Il faut les trois pièces de la roue en jeu et une carte jouée pour la lancer.</p><p class="sub">Appui long sur une carte : son texte en grand.</p></div>`:`<div class="opp"><div class="mini">${op.b.map((c,p)=>cell(op.b,p,false)).join('')}</div><div class="inf"><div class="st"><span class="chip">${esc(NET.names[o])}</span><span class="chip oh">${op.h.length} en main</span></div>${roue(op.b)}<div class="log" aria-live="polite">${log.map(x=>`<div>${x}</div>`).join('')}</div></div></div>`}
   ${mid}<div class="board">${me.b.map((c,p)=>cell(me.b,p,true)).join('')}</div>
   <div><div class="mr">${roue(me.b)}</div><div class="bar"><div class="msg" aria-live="polite">${msg}</div>${btn}</div>${off.length?`<div class="pend">${off.map(c=>`<button data-res="${c}"><i>${artOf(c)}</i>${esc(nm(c))}</button>`).join('')}</div>`:''}</div>
-  <div class="hand">${me.h.map(c=>c<0?'':`<div class="hc">${cardHtml(c,{cls:c===sel?'glow':picks.has(c)||(main&&ui.atk)?'tgt':S.fx||S.ph==='atk'?'dim':''})}</div>`).join('')}</div></div>
+  <div class="hand">${me.h.map(c=>c<0?'':`<div class="hc">${cardHtml(c,{cls:c===sel?'glow':picks.has(c)?'tgt':S.fx?'dim':''})}</div>`).join('')}</div></div>
   ${NET.mode==='local'&&ui.cover!==S.cur&&S.win==null?`<div class="cover"><h1>${esc(NET.names[S.cur])}</h1><p>Prenez le téléphone. ${esc(NET.names[1-S.cur])} ne regarde plus.</p><button class="btn" data-a="uncover">Je suis prêt</button></div>`:''}
   ${S.win!=null&&!ui.hideWin?winHtml():ui.fail&&S.win==null?`<div class="win"><div><h2>Pas encore l’infini</h2><p class="path">Le tour s’est terminé sans boucle.</p><button class="btn" data-a="again">Réessayer</button><button class="btn sec" data-a="hint">Un indice</button><button class="btn sec" data-a="quit">Accueil</button></div></div>`:''}`;}
 function winHtml(){
@@ -622,7 +622,7 @@ function winHtml(){
   return `<div class="win"><div><div class="wr"><div class="in">${cy.map((c,i)=>{const a=i/cy.length*2*Math.PI-Math.PI/2;return `<i style="left:${50+38*Math.cos(a)}%;top:${50+38*Math.sin(a)}%"><span>${artOf(c)}</span></i>`;}).join('')}</div><div class="inf8">∞</div></div><h2>${ui.pz!=null?'Énigme résolue !':loc?n+' gagne !':w?'Vous avez trouvé l’infini !':n+' a bouclé'}</h2><p class="path">${cy.map(c=>`${esc(nm(c))} (${icon(C[c].w?C[c].w.e:'play')} ▸ ${icon(C[c].do.o)})`).join(' → ')} → ∞</p>${ui.pz!=null?(ui.pz+1<PUZZLES.length?'<button class="btn" data-a="nextpz">Énigme suivante</button>':''):'<button class="btn" data-a="again">Rejouer</button>'}${end}`;}
 /* ---------- feuilles ---------- */
 const li=(c,x='')=>`<button class="li" ${x||`data-a="info" data-v="${c}"`}><i>${artOf(c)}</i><span class="d"><b class="t">${esc(C[c].n)}</b>${rich(T.text(C[c]))}</span></button>`;
-const GROUPS=[['La roue : jouer ▸ déplacer',i=>role(i)===0],['La roue : déplacer ▸ remonter',i=>role(i)===1],['La roue : remonter ▸ jouer',i=>role(i)===2],['Arrivée : effet immédiat',i=>!C[i].w],['Réactions',i=>C[i].w&&role(i)<0]];
+const isK=i=>COL[C[i].do.o]==='kill'||C[i].do.o==='kill',GROUPS=[['La roue : jouer ▸ déplacer',i=>role(i)===0],['La roue : déplacer ▸ remonter',i=>role(i)===1],['La roue : remonter ▸ jouer',i=>role(i)===2],['Détruire',isK],['Arrivée : effet immédiat',i=>!C[i].w&&!isK(i)],['Réactions',i=>C[i].w&&role(i)<0&&!isK(i)]];
 function sheet(force){const el=$('#sheet'),s=ui.sheet;if(!s){el.hidden=true;el.innerHTML='';return;}if(!force&&s.k==='fb'&&el.dataset.k==='fb'&&el.firstChild)return;const keep=el.dataset.k===s.k&&el.firstChild?el.firstChild.scrollTop:0;el.dataset.k=s.k;let h='';
   if(s.k==='card'){const k=C[s.c];h=`<div class="big"><div class="bart" style="--pc:${PAN[k.pan].a}">${artOf(s.c)}</div><div><h2>${esc(k.n)}</h2><div class="ctext"><p>${rich(T.text(k))}</p>${k.do.o==='kill'?'<p class="sub">En face : la même case sur le plateau adverse.</p>':''}</div></div></div>`;}
   if(s.k==='dis'||s.k==='pickd'){const pk=s.k==='pickd',l=S.d.slice().reverse();h=`<h2>${pk?'Choisissez une carte':'Défausse commune'}</h2>${l.length?l.map(c=>li(c,pk?`data-pick="${c}"`:'')).join(''):'<p class="sub">Vide pour l’instant.</p>'}`;}
@@ -634,21 +634,21 @@ function sheet(force){const el=$('#sheet'),s=ui.sheet;if(!s){el.hidden=true;el.i
   if(s.k==='fb')h=`<h2>Donner un avis</h2><p class="sub">Une idée, un bug, une règle à revoir ? La version, votre plateau et les derniers coups sont joints. La partie continue derrière.</p><div class="seg" style="flex-wrap:wrap">${FORM.types.map((t,i)=>`<button data-a="fbt" data-v="${i}" class="${(ui.fbt||0)===i?'on':''}">${t}</button>`).join('')}</div><p><textarea id="fbx" rows="5" style="width:100%;font:inherit;color:inherit;background:#0004;border:1px solid var(--line);border-radius:12px;padding:10px" placeholder="Une carte trop forte, une boucle surprenante, un texte pas clair…">${esc(ui.fbx||'')}</textarea></p><div class="row"><button class="btn" data-a="fbs">${LIVE?'Envoyer':'Copier mon avis'}</button></div>`;
   el.innerHTML=`<div class="sh" role="dialog" aria-modal="true"><button class="x" data-a="close" aria-label="Fermer">✕</button>${h}</div>`;el.hidden=false;el.firstChild.scrollTop=keep;}
 const RULES=()=>`<h2>Règles</h2><h3>Deux façons de gagner</h3><ul><li><b>La boucle</b> : vos effets s’enchaînent en rond, sans fin. Vous gagnez aussitôt.</li><li><b>Le comptage</b> : quand la pioche est vide, le plus de cartes en jeu gagne.</li></ul>
-<h3>À votre tour, une seule action</h3><ul><li><b>Piocher</b> ${E.R.DRAW} cartes ;</li><li><b>jouer</b> une carte de votre main sur une case vide de votre plateau, sans rien payer ;</li><li><b>attaquer</b> : défaussez ${E.R.ATK} cartes de votre main pour détruire la carte adverse de votre choix.</li></ul>
-<h3>Une carte, un effet</h3><p><b>✦ Arrivée</b> : l’effet a lieu une fois, quand la carte arrive en jeu. <b>▶ Quand…</b> : l’effet a lieu chaque fois que la condition se produit. Piocher et détruire se font tout seuls ; les autres effets sont facultatifs.</p>
+<h3>À votre tour, une seule action</h3><ul><li><b>Piocher</b> ${E.R.DRAW} cartes, ou</li><li><b>jouer</b> une carte de votre main sur une case vide de votre plateau, sans rien payer.</li></ul>
+<h3>Une carte, un effet</h3><p><b>✦ Arrivée</b> : l’effet a lieu une fois, quand la carte arrive en jeu. <b>▶ Quand…</b> : l’effet a lieu chaque fois que la condition se produit. Piocher et détruire en face se font tout seuls et aussitôt ; les autres effets viennent ensuite, dans l’ordre de votre choix, et sont facultatifs.</p>
 <h3>Les verbes</h3>${Object.keys(VERBS).map(k=>`<div class="verb">${icon(k)}<span><b class="k-${COL[k]||k}">${VERBS[k][0]}</b> : ${VERBS[k][1]}.</span></div>`).join('')}
 <p><b>En face</b> : la même case, sur le plateau adverse. L’endroit où vous posez une carte choisit donc sa cible.</p>
 <h3>La roue, pour boucler</h3><p>Réunissez ces trois pièces en jeu, puis lancez-les en jouant une carte :</p><div class="rl">${roue([E.IX.sleipnir,E.IX.susanoo,E.IX.freyja])}</div>
-<p>Vous jouez une carte, donc vous en déplacez une, donc vous en remontez une, donc vous en jouez une… et ainsi de suite. Dès que le même effet revient avec <b>les mêmes cartes en jeu et au moins les mêmes en main</b>, c’est gagné. Le jeu le voit tout seul.</p><p><b>Exemple :</b> Sleipnir, Susanoo et Freyja sont en jeu, vous jouez Thor. Sleipnir déplace une carte, Susanoo remonte Thor, Freyja rejoue Thor, Sleipnir réagit de nouveau : c’est gagné.</p>
-<h3>Se défendre</h3><p>Deux pièces en face ? Danger : détruisez-en une. Pour protéger les vôtres, posez-les <b>face à une case déjà occupée</b> : aucune carte ne pourra y arriver pour les détruire.</p>
-<h3>Précisions</h3><ul><li>${E.R.LIMIT} cartes en main au plus à la fin de votre tour.</li><li>Une carte réagit aussi à sa propre arrivée.</li><li>Si une carte quitte le jeu avant son effet, l’effet est perdu.</li><li>Plateau plein (9 cartes) : on ne peut plus jouer de carte, même gratuitement, tant qu’une case ne se libère pas.</li><li>Vos cartes réagissent à vos actions, sauf celles qui disent « l’adversaire ».</li><li>Un échange compte comme un seul déplacement.</li><li>La défausse est commune et la pioche ne se remélange pas. Quand elle est vide à la fin d’un tour, l’autre joueur joue un dernier tour. À égalité, le plus de cartes en main l’emporte.</li></ul>`;
+<p>Vous jouez une carte, donc vous en déplacez une, donc vous en remontez une, donc vous en jouez une… et ainsi de suite. Dès que le même effet revient avec <b>les mêmes cartes en jeu et au moins les mêmes en main</b>, c’est gagné. Le jeu le voit tout seul.</p><p>La carte qui tourne peut être une des trois pièces elle-même : trois cartes suffisent donc. Seth (« Arrivée : déplacez une carte ») peut remplacer la première, puisqu’il est remonté et rejoué.</p><p><b>La petite roue :</b> Brigid et Xólotl (« Arrivée : remontez une autre carte ») se remontent l’une l’autre. Avec une pièce ${icon('bounce')} ▸ ${icon('play')}, elles bouclent aussi.</p><p><b>Exemple :</b> Sleipnir, Susanoo et Freyja sont en jeu, vous jouez Thor. Sleipnir déplace une carte, Susanoo remonte Thor, Freyja rejoue Thor, Sleipnir réagit de nouveau : c’est gagné.</p>
+<h3>Se défendre</h3><p>Deux pièces en face ? Danger : détruisez-en une. Gardez en main une carte ${icon('kill')} ou ${icon('killc')} pour ce moment. Une pièce posée <b>face à une case déjà occupée</b> est plus difficile à viser : aucune carte ne peut y arriver.</p>
+<h3>Précisions</h3><ul><li>${E.R.LIMIT} cartes en main au plus à la fin de votre tour.</li><li>Une carte réagit aussi à sa propre arrivée.</li><li>Si une carte quitte le jeu avant son effet, l’effet est perdu.</li><li>Plateau plein (9 cartes) : la carte que vous jouez comme action remplace une des vôtres, qui part à la défausse. Un effet « jouez gratuitement », lui, a besoin d’une case vide.</li><li>Vos cartes réagissent à vos actions, sauf celles qui disent « l’adversaire ».</li><li>Un échange compte comme un seul déplacement.</li><li>La défausse est commune et la pioche ne se remélange pas. Quand elle est vide à la fin d’un tour, l’autre joueur joue un dernier tour. À égalité, le plus de cartes en main l’emporte.</li></ul>`;
 /* ---------- actions ---------- */
 const open=k=>()=>{ui.sheet={k};sheet();};
 const A={close(){ui.sheet=null;sheet();},menu:open('menu'),rules:open('rules'),all:open('all'),puzzles:open('puzzles'),fb:open('fb'),hint:open('hint'),dis:open('dis'),pickd:open('pickd'),info(v){ui.sheet={k:'card',c:+v};sheet();},
   lvl(v){store.set('lvl',+v);keepName();render();},solo(){keepName();newSolo(store.get('lvl',0));},resume,local(){newLocal();},host(){keepName();hostGame();},join(v){keepName();joinGame(v);},joincode(){const c=$('#code').value.trim();keepName();if(c.length<5)return toast('Entrez le code à 5 caractères.');joinGame(c);},
   copy(v){navigator.clipboard.writeText(v||NET.code).then(()=>toast('Lien copié.'),()=>toast(v||NET.code));},
   quit(){quit();},again(){again();},pz(v){startPuzzle(+v);},nextpz(){startPuzzle(ui.pz+1);},seeboard(){ui.hideWin=true;render();},uncover(){ui.cover=S.cur;render();},
-  draw(){act({a:'draw'});},atk(){ui.sel=null;ui.atk=1;render();},noatk(){ui.atk=0;render();},skip(){act({a:'skip'});},end(){act({a:'end'});},undo(){if(NET.mode==='guest')NET.host.send({t:'undo'});else doUndo(viewer());},mute(){store.set('mute',!store.get('mute',false));sheet();},
+  draw(){act({a:'draw'});},skip(){act({a:'skip'});},end(){if(ui.sure!==S.log.length){ui.sure=S.log.length;toast('Il reste des effets. Touchez encore « Finir » pour les abandonner.');return;}act({a:'end'});},undo(){if(NET.mode==='guest')NET.host.send({t:'undo'});else doUndo(viewer());},mute(){store.set('mute',!store.get('mute',false));sheet();},
   fbt(v){ui.fbx=$('#fbx').value;ui.fbt=+v;sheet(1);},fbs(){const t=$('#fbx').value.trim();if(!t)return toast('Écrivez votre avis d’abord.');if(!LIVE){const x=`Boucle Infinie v${E.VERSION} · ${FORM.types[ui.fbt||0]}\n${t}\n${fbctx()}`;return navigator.clipboard.writeText(x).then(()=>toast('Avis copié : collez-le à Claude.'),()=>toast('Copie impossible : sélectionnez le texte.'));}const b=new FormData(),e=FORM.e;b.set(e.jeu,'Boucle Infinie');b.set(e.version,E.VERSION);b.set(e.pseudo,myName()||'Anonyme');b.set(e.type,FORM.types[ui.fbt||0]);b.set(e.commentaire,t);b.set(e.contexte,fbctx());fetch(FORM.action,{method:'POST',mode:'no-cors',body:b}).then(()=>{ui.fbx='';ui.sheet=null;sheet();toast('Merci, c’est envoyé.');},()=>toast('Envoi impossible, réessayez.'));}
 };
 function fbctx(){if(!S)return'accueil';const id=c=>c>=0?C[c].id:0,v=viewer();return JSON.stringify({tour:S.turn,moi:v,b:S.p.map(p=>p.b.map(id)),main:S.p[v].h.map(id),def:S.d.slice(-8).map(id),pz:ui.pz,log:S.log.slice(-15).map(l=>[l.p,l.k,l.by!=null?id(l.by):0,l.k==='draw'?l.cs.length:(l.cs||(l.c!=null?[l.c]:[])).map(id).join('+')])});}
@@ -666,7 +666,7 @@ document.addEventListener('click',e=>{if(lpd){lpd=false;return;}
   if(d.pick!=null){ui.sheet=null;return act({a:'pick',c:+d.pick});}
   const c=+(d.res??d.c);if(!S||S.win!=null||S.cur!==viewer())return A.info(c);
   const L=E.legal(S),me=S.p[viewer()];
-  if(S.ph==='main'&&me.h.includes(c)){if(ui.atk)return act({a:'atk',c});ui.sel=ui.sel===c?null:c;return render();}
+  if(S.ph==='main'&&me.h.includes(c)){ui.sel=ui.sel===c?null:c;return render();}
   if(L.some(m=>m.a==='pick'&&m.c===c))return act({a:'pick',c});
   const r=L.find(m=>m.a==='res'&&S.pend[m.i]===c);if(r)return act(r);A.info(c);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet)A.close();});

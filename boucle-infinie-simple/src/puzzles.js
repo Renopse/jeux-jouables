@@ -1,7 +1,7 @@
 /* Fabrique des énigmes : node puzzles.js [nb] [graine]. Une seule carte à jouer gagne, et la solution ne pioche pas. */
 const E=require('./engine.js'),AI=require('./ai.js'),fs=require('fs'),C=E.CARDS;AI.setBook(JSON.parse(fs.readFileSync(__dirname+'/book.json')));
 const want=+process.argv[2]||12;let sd=+process.argv[3]||5;const rng=()=>{sd=sd*16807%2147483647;return sd/2147483647;},sh=a=>{for(let i=a.length-1;i>0;i--){const j=rng()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
-const ok=i=>{const c=C[i];return !(c.w&&(c.w.opp||c.w.self||c.w.e==='kill'||c.w.e==='draw'))&&c.do.o!=='kill';};
+const ok=i=>{const c=C[i];return !(c.w&&(c.w.opp||c.w.self||c.w.e==='kill'||c.w.e==='draw'))&&!/^kill/.test(c.do.o);};
 const mk=p=>{const S=E.newGame(1);S.p=[{b:p.b.slice(),h:p.h.slice()},{b:Array(9).fill(-2),h:[]}];S.d=p.d.slice();S.deck=[...Array(E.N).keys()].filter(c=>![...p.b,...p.h,...p.d].includes(c));return S;};
 const out=[],t0=Date.now();let n=0;
 while(out.length<want&&Date.now()-t0<50000){n++;const hard=out.length>=want/3,A=sh([...Array(E.N).keys()].filter(ok)),nb=2+(rng()*(hard?3:2)|0),nh=2+(rng()*2|0),nd=hard?1+(rng()*3|0):0;

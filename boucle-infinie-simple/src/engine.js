@@ -1,7 +1,7 @@
 /* Moteur de Boucle Infinie, version simple : règles pures, état JSON clonable. Navigateur + Node. */
 (function(r,f){if(typeof module=='object')module.exports=f(require('./cards.js'));else r.ENGINE=f(r.CARDS);})(this,function(CARDS){
-const VERSION='simple 0.2';
-const R={HAND:[4,5],LIMIT:8,DRAW:3,ATK:2,CAP:160}; // ATK : cartes à défausser pour l'action « attaquer »
+const VERSION='simple 0.4';
+const R={HAND:[4,5],LIMIT:8,DRAW:3,CAP:160};
 const N=CARDS.length,U=-1; // U = carte inconnue (recherche des bots)
 const IX={};CARDS.forEach((c,i)=>{IX[c.id]=i;});
 const ADJ=[...Array(9)].map((_,i)=>{const r=i/3|0,c=i%3,o=[];if(r)o.push(i-3);if(r<2)o.push(i+3);if(c)o.push(i-1);if(c<2)o.push(i+1);return o;});
@@ -9,7 +9,7 @@ const score=(S,k)=>S.p[k].b.reduce((n,c)=>n+(c!==-2?1:0),0),deckN=S=>S.sim?(S.le
 function rnd(S){let t=S.rng=(S.rng+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
 function shuffle(S,a){for(let i=a.length-1;i>0;i--){const j=rnd(S)*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
 function newGame(seed){
-  const S={v:VERSION,rng:seed|0,deck:[],d:[],p:[{b:Array(9).fill(-2),h:[]},{b:Array(9).fill(-2),h:[]}],cur:0,turn:1,fin:null,ph:'main',pend:[],fx:null,hold:null,atk:null,hist:[],trace:[],win:null,log:[],sim:0};
+  const S={v:VERSION,rng:seed|0,deck:[],d:[],p:[{b:Array(9).fill(-2),h:[]},{b:Array(9).fill(-2),h:[]}],cur:0,turn:1,fin:null,ph:'main',pend:[],fx:null,hold:null,hist:[],trace:[],win:null,log:[],sim:0};
   S.deck=shuffle(S,[...Array(N).keys()]);
   for(let k=0;k<2;k++)for(let i=0;i<R.HAND[k];i++)S.p[k].h.push(S.deck.pop());
   return S;}
@@ -19,6 +19,7 @@ const rm=(a,x)=>{const i=a.indexOf(x);if(i<0)return false;a.splice(i,1);return t
 const top=S=>{if(S.sim){if(S.left===0)return null;if(S.left>0)S.left--;return U;}return S.deck.length?S.deck.pop():null;};
 const AUTO={draw:1,kill:1,back:1}; // sans choix : se résolvent aussitôt
 const empty=b=>{const r=[];for(let p=0;p<9;p++)if(b[p]===-2)r.push(p);return r;};
+const slots=b=>{const r=empty(b);return r.length?r:[0,1,2,3,4,5,6,7,8];}; // plateau plein : l'action de jouer remplace une de ses cartes
 function drawN(S,k,n,by){const g=[];for(let i=0;i<n;i++){const c=top(S);if(c==null)break;S.p[k].h.push(c);g.push(c);}
   if(!g.length)return;log(S,{k:'draw',cs:g,by,p:k,react:k!==S.cur?1:0});if(k===S.cur&&by==null)emit(S,'draw');} // seule l'ACTION de piocher déclenche : aucune boucle ne peut dépendre de la pioche
 /* un événement de mon tour : mes cartes réagissent ; cards = cartes concernées */
@@ -39,18 +40,17 @@ function place(S,c,p,by){S.p[S.cur].b[p]=c;log(S,{k:'place',c,at:p,by,free:by!=n
   if(c>=0&&!CARDS[c].w)trigger(S,c);
   emit(S,'play',[c]);}
 function targets(S,i){const s=CARDS[i].do,me=S.p[S.cur];
+  if(s.o==='killc')return S.p[1-S.cur].b.filter(c=>c!==-2);
   if(s.o==='move')return score(S,S.cur)?me.b.filter(c=>c!==-2):[];
   if(s.o==='bounce')return me.b.filter(c=>c!==-2&&!(s.other&&c===i));
   if(!empty(me.b).length)return[];
   return[...new Set((s.o==='playd'?S.d:me.h).filter(c=>c>=0))];}
 const ready=(S,i)=>S.p[S.cur].b.includes(i)&&targets(S,i).length>0; // l'effet d'une carte qui a quitté le jeu est perdu
 function legal(S){
-  if(S.win!=null)return[];const me=S.p[S.cur],op=S.p[1-S.cur];
-  if(S.ph==='main'){const r=[{a:'draw'}],ok=empty(me.b).length,at=op.b.some(c=>c!==-2);for(const c of me.h){if(ok&&c>=0)r.push({a:'play',c});if(at&&me.h.length>=R.ATK)r.push({a:'atk',c});}return r;}
-  if(S.ph==='atkpay')return[...new Set(me.h)].map(c=>({a:'pick',c}));
-  if(S.ph==='atk')return op.b.filter(c=>c!==-2).map(c=>({a:'pick',c}));
+  if(S.win!=null)return[];const me=S.p[S.cur];
+  if(S.ph==='main'){const r=[{a:'draw'}];for(const c of me.h)if(c>=0)r.push({a:'play',c});return r;}
   if(S.ph==='limit')return[...new Set(me.h)].map(c=>({a:'pick',c}));
-  if(S.hold!=null)return empty(me.b).map(p=>({a:'cell',p}));
+  if(S.hold!=null)return slots(me.b).map(p=>({a:'cell',p}));
   if(S.fx){if(S.fx.t==null)return targets(S,S.fx.c).map(c=>({a:'pick',c})).concat({a:'skip'});
     return(CARDS[S.fx.c].do.o==='move'?ADJ[me.b.indexOf(S.fx.t)]:empty(me.b)).map(p=>({a:'cell',p}));}
   const r=[],seen={};S.pend.forEach((c,i)=>{if(seen[c]||!ready(S,c))return;seen[c]=1;r.push({a:'res',i});});r.push({a:'end'});return r;}
@@ -71,14 +71,13 @@ function finish(S){const a=score(S,0),b=score(S,1),d=a-b||S.p[0].h.length-S.p[1]
 function apply(S,m){const me=S.p[S.cur];
   if(S.ph==='main'){
     if(m.a==='draw'){if(deckN(S))drawN(S,S.cur,R.DRAW);else log(S,{k:'pass'});return settle(S);}
-    rm(me.h,m.c);if(m.a==='atk'){S.d.push(m.c);S.atk=[m.c];S.ph=R.ATK>1?'atkpay':'atk';return S;}
-    S.hold=m.c;S.ph='hold';return S;}
-  if(S.ph==='atkpay'){rm(me.h,m.c);S.d.push(m.c);S.atk=S.atk.concat(m.c);if(S.atk.length>=R.ATK)S.ph='atk';return S;}
-  if(S.ph==='atk'){log(S,{k:'atk',cs:S.atk,o:m.c});S.atk=null;destroy(S,m.c);return settle(S);}
+    rm(me.h,m.c);S.hold=m.c;S.ph='hold';return S;}
+
   if(S.ph==='limit'){rm(me.h,m.c);S.d.push(m.c);log(S,{k:'limit',c:m.c});if(me.h.length<=R.LIMIT)endTurn(S);return S;}
-  if(S.hold!=null){const c=S.hold;S.hold=null;place(S,c,m.p);return settle(S);}
+  if(S.hold!=null){const c=S.hold,old=me.b[m.p];S.hold=null;if(old!==-2){S.d.push(old);log(S,{k:'cover',c:old,o:c});}place(S,c,m.p);return settle(S);}
   if(S.fx){const f=S.fx,o=CARDS[f.c].do.o;
     if(m.a==='skip')return settle(S);
+    if(o==='killc'){destroy(S,m.c,f.c);return settle(S);}
     if(f.t==null){
       if(o==='bounce'){me.b[me.b.indexOf(m.c)]=-2;me.h.push(m.c);log(S,{k:'bounce',c:m.c,by:f.c});emit(S,'bounce',[m.c]);return settle(S);}
       f.t=m.c;return S;}
@@ -87,5 +86,5 @@ function apply(S,m){const me=S.p[S.cur];
   if(m.a==='end'){endTurn(S);return S;}
   const c=S.pend[m.i];S.hist.push({c,pk:S.pend.slice(),b:me.b.filter(x=>x!==-2).sort((a,b)=>a-b).join(),o:S.p[1-S.cur].b.filter(x=>x!==-2).length,h:me.h.slice(),d:S.d.slice(),at:S.trace.length});
   S.pend.splice(m.i,1);S.trace.push(c);S.fx={c,t:null};S.ph='fx';log(S,{k:'res',c});return S;}
-return{VERSION,R,N,U,IX,ADJ,CARDS,newGame,clone,legal,apply,score,deckN,targets,ready,empty};
+return{VERSION,R,N,U,IX,ADJ,CARDS,newGame,clone,legal,apply,score,deckN,targets,ready,empty,slots};
 });
