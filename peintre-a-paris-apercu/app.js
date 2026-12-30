@@ -102,9 +102,10 @@ $("#versionTag").textContent = G.version;
 const JUMPS = (() => {
   const a2 = ["33", "i", "30", "63", "51", "13", "14", "39", "57", "29", "21", "17", "27", "22", "70", "87", "66", "4", "18", "26", "77", "44", "54", "45", "46", "47", "5", "98", "7", "25", "ML", "31", "32"];
   const a3 = a2.concat(["35", "52", "N", "C", "G", "F", "48", "53", "T", "10"]);
-  const fin = a3.concat(["11", "41", "90", "V", "35", "76", "86"]);
+  const sig = a3.concat(["11", "41", "90", "V", "35", "76"]);
+  const fin = sig.concat(["86"]);
   return [["Acte I · la toile disparue", []], ["Acte II · le tableau volé", a2], ["Acte III · la vraie signature", a3],
-          ["Énigme finale · carte 86", fin]];
+          ["Énigme de la signature · carte 76", sig], ["Énigme finale · carte 86", fin]];
 })();
 function jumpTo(n) {
   const [name, steps] = JUMPS[n];
@@ -135,7 +136,7 @@ $("#createBtn").onclick = () => { if (!needName()) return; enter(rid(5).toUpperC
 $("#joinBtn").onclick = () => { if (!needName()) return; const c = $("#codeInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c.length < 4) { toast("Entrez le code donné par l'hôte (5 caractères).", true); return; } enter(c, false); };
 const hashCode = location.hash.replace("#", "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 /* Lien d'aperçu : ?acte=2 (ou 3, ou fin) lance une nouvelle partie directement à cet acte, avec les bonnes cartes en jeu et défaussées. */
-const startAct = (() => { const v = (new URLSearchParams(location.search).get("acte") || "").toLowerCase(); return { "1": 0, "2": 1, "3": 2, "fin": 3 }[v]; })();
+const startAct = (() => { const v = (new URLSearchParams(location.search).get("acte") || "").toLowerCase(); return { "1": 0, "2": 1, "3": 2, "signature": 3, "fin": 4 }[v]; })();
 if (startAct !== undefined) {
   if (!myName) { myName = "Testeur"; nameInput.value = myName; store.set("pap.name", myName); }
   const code = rid(5).toUpperCase();
@@ -443,7 +444,7 @@ async function paintStudio({ title, src, crop, zones, check, onWin, failMsg, int
       ${tilt ? `<div class="zone-row"><span class="zl">Inclinaison</span>${TILTS.map(([a, t], i) => `<button class="btn tb${i ? "" : " on"}" data-t="${a}">${t}</button>`).join("")}</div>` : ""}
       ${!S.unlocked.red ? `<p class="small muted">Pas de rouge dans votre nécessaire pour l'instant.</p>` : ""}
       <button class="btn btn-gold" id="pv">Valider</button></div></div>`);
-  $$(".tb").forEach(b => b.onclick = () => { tiltA = +b.dataset.t; $("#pc").style.transform = `rotateX(${b.dataset.t}deg) scale(${(1 + .7 * b.dataset.t / 83).toFixed(2)})`; $$(".tb").forEach(x => x.classList.toggle("on", x === b)); });
+  $$(".tb").forEach(b => b.onclick = () => { tiltA = +b.dataset.t; $("#pc").style.transform = (b.dataset.t >= 85 ? "scaleY(1.7) " : "") + `rotateX(${b.dataset.t}deg) scale(${b.dataset.t >= 85 ? 2.3 : (1 + .7 * b.dataset.t / 83).toFixed(2)})`; $$(".tb").forEach(x => x.classList.toggle("on", x === b)); });
   const img = await loadImg(src); const cv = $("#pc"); if (!cv) return;
   const [sx, sy, sw, sh] = crop(img); const w = cv.width = Math.round(sw), h = cv.height = Math.round(sh);
   const ctx = cv.getContext("2d", { willReadFrequently: true });
@@ -491,7 +492,7 @@ function paintY() {
 }
 /* v1.9 : la signature de la carte 76. Les couleurs ne révèlent rien ; une fois l'oiseau (90) réussi,
    la Palette peut changer l'inclinaison : rasante, la toile laisse lire « Vincent », et Valider donne la carte 86. */
-const TILTS = [[0, "À plat"], [45, "Penchée"], [70, "Très penchée"], [83, "Rasante"]];
+const TILTS = [[0, "À plat"], [45, "Penchée"], [70, "Très penchée"], [87.6, "Rasante"]];
 function paintSig() {
   paintStudio({ title: "Palette · la signature", src: imgOf("76"), crop: () => [10, 220, 500, 500], tilt: !!S.unlocked.tilt,
     intro: S.unlocked.tilt ? "Repeignez la signature ou la toile… ou changez l'inclinaison du tableau." : "Repeignez la signature ou la toile, puis validez.",
