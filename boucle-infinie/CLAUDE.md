@@ -29,7 +29,7 @@ Page : https://renopse.github.io/jeux-jouables/boucle-infinie/ (`index.html`, pr
 - Comptes rendus des testeurs, notes et pistes : `TESTS.md`.
 
 ## Interface (v0.8)
-- Icônes `IP` : piocher = une carte, jouer = une carte avec flèche vers le bas, défausser = carte déchirée en rouge, déplacer = inchangé. Rouge réservé à la défausse : sacrifier est violet, l'alerte utilise `--warn`.
+- Icônes `IP` : piocher = une carte, jouer = une carte avec flèche vers le bas, défausser = carte déchirée en rouge, défausser de la pioche (`IP.mill`) = carte bleue de la pioche derrière + carte rouge déchirée devant (dessin plus large, `.wide`), déplacer = inchangé. Rouge réservé à la défausse : sacrifier est violet, l'alerte utilise `--warn`.
 - Pioche au centre (`.mid`), bouton pour piocher ; `flyDraws` anime les pioches des deux joueurs et la défausse depuis la pioche.
 - Bouton « Avis » toujours visible (formulaire commun « Retours – Jeux jouables », jeu = « Boucle Infinie »). Contexte joint : `fbctx`. Hors page publiée, il copie l'avis.
 - Les 24 énigmes de la v0.6 sont gardées (sauf la 21, qui était une fausse boucle, remplacée en v0.9) et solubles en v0.9. Ne pas les régénérer sans raison, elles plaisent.

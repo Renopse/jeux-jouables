@@ -1,6 +1,6 @@
 /* Moteur de Boucle Infinie : règles pures, état JSON clonable. Navigateur + Node. */
 (function(r,f){if(typeof module=='object')module.exports=f(require('./cards.js'));else r.ENGINE=f(r.CARDS);})(this,function(CARDS){
-const VERSION='0.9';
+const VERSION='0.9.1';
 const R={LOOPS:1,HAND:[5,6],GIFT:1,GDRAW:0,LIMIT:8,DRAW:2,CAP:160}; // réglages
 const N=CARDS.length,U=-1; // U = carte inconnue (utilisée par la recherche des bots)
 const IX={};CARDS.forEach((c,i)=>{IX[c.id]=i;});

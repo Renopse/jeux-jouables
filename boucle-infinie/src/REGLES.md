@@ -15,7 +15,7 @@
 **Effets** : une carte dont la condition est remplie s'illumine. On résout les effets illuminés un par un, dans l'ordre de son choix ; chacun est facultatif, mais un effet commencé se termine. Un effet déclenché se résout même si la carte a quitté le plateau. Vos cartes ne réagissent qu'à VOS actions, sauf mention contraire (« un joueur ») : si l'adversaire déplace une de vos cartes, elle ne réagit pas. Une carte posée peut réagir à sa propre arrivée, sauf si elle dit « une autre carte ». Dans un effet, « puis » veut dire « si vous l'avez fait » (si la première partie n'a aucune cible, l'effet s'arrête). **Une action qui touche plusieurs cartes déclenche une fois par carte** : défausser 2 cartes déclenche deux fois « chaque fois que vous défaussez une carte », échanger deux cartes en déplace deux. Seule exception : « chaque fois que vous piochez » compte une fois par pioche, quel que soit le nombre de cartes.
 
 **Verbes**
-- Piocher : pioche → main. Défausser : main (ou pioche) → défausse. Récupérer : défausse → main, quelle que soit l'origine de la carte.
+- Piocher : pioche → main. Défausser : main → défausse. Défausser de la pioche : dessus de la pioche → défausse, sans passer par la main ; cela compte aussi comme défausser. Récupérer : défausse → main, quelle que soit l'origine de la carte.
 - Sacrifier : plateau → défausse (ce n'est PAS défausser). Remonter : plateau → main.
 - Déplacer : vers une case voisine (haut, bas, gauche, droite) ; si elle est occupée, les deux cartes échangent leurs places (les deux sont déplacées).
 - Jouer gratuitement : sans payer ni remplir de condition, sur une case vide de son plateau.
