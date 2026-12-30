@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.9-apercu12",
+  version: "v1.9-apercu13",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -152,7 +152,7 @@ window.GAME = {
                    "Onglet Défausse : remettez en jeu la carte 35 (ou tapez 35), puis combinez-la avec la loupe : 35 + 41 = 76."] },
     "76": { title: "La signature, à la loupe", color: "gray", shows: [], discards: ["41"],
             hint: ["Sous la signature d'Émile, d'étranges coups de pinceau. Comment les regarder ? Pensez à ce que vous a appris le tableau de l'oiseau.",
-                   "Palette → carte 76 → inclinez-la presque à plat. On lit « Vincent 86 » : prenez la carte 86."] },
+                   "Palette → carte 76 → cliquez sur la signature, puis Inclinaison « Rasante ». On lit « Vincent 86 » : prenez la carte 86."] },
     "86": { title: "Pris sur le fait", color: "gray", shows: [], discards: ["76", "V", "35"], final: true,
             hint: ["« Un grand artiste apprend de ses erreurs, celles qu'il a faites ou aurait pu faire. » Retournez TOUTES les cartes Pénalité (bouton sur cette carte) : leurs dos arrivent sur la table, assemblez-les.",
                    "Assemblés, les dos forment l'opération 5 − 3. Prenez la carte 2."] },

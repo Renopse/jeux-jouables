@@ -406,7 +406,7 @@ const loadImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload
 function openPaint() {
   openModal(`<div class="machine-head"><span class="dot"></span><h2>Palette</h2></div>
     <p>De quelle carte voulez-vous vous inspirer ?</p>
-    ${S.unlocked.tilt ? `<p class="small muted">Nouveau : la Palette peut aussi <b>incliner</b> un tableau.</p>` : ""}
+    ${S.unlocked.tilt ? `<p class="small muted">Nouveau : la Palette peut aussi changer l'<b>inclinaison</b> d'un tableau.</p>` : ""}
     <form id="pForm" class="take"><input id="pIn" maxlength="3" placeholder="N° / lettre" autocapitalize="characters"><button class="btn btn-gold">Choisir</button></form>
     <div class="quick-cards">${S.inPlay.map(id => `<button class="btn" data-p="${esc(id)}">${esc(label(id))}</button>`).join("")}</div>
     <div id="pMsg"></div>`);
@@ -417,23 +417,12 @@ function openPaint() {
     if (id === "18") { if (S.done.t18) return msg("Le portrait de Théophile est déjà fait (carte 7)."); return pickPart("18", [.35, .97, .06, .5], paintTheo); }
     if (id === "90") { if (S.done.l90) { if (!has("65") && !S.discard.includes("65")) { closeModal(); return grant("65", "Palette"); } return msg("L'oiseau est déjà apparu (carte 65)."); } return lightPuzzle(); }
     if (id === "73") { if (S.done.g73) return msg("Le jardin a déjà livré son secret (carte 37)."); return gardenPuzzle(); }
-    if (S.unlocked.tilt) return tiltView(id);
-    if (id === "76") return msg("Vous peignez la signature à l'identique… sans rien remarquer de plus. Il vous manque une façon de regarder. Ce n'est pas une pénalité.");
+    if (id === "76") return pickPart("76", [.04, .96, .27, .80], paintSig);
     msg("L'application ne permet pas de peindre cette carte. Ce n'est pas une pénalité.");
   };
   const msg = t => { $("#pMsg").innerHTML = `<p class="note">${esc(t)}</p>`; };
   $("#pForm").onsubmit = e => { e.preventDefault(); choose($("#pIn").value); };
   $$("[data-p]").forEach(b => b.onclick = () => choose(b.dataset.p));
-}
-/* v1.9 : incliner un tableau (débloqué par la carte 65) */
-function tiltView(id) {
-  openModal(`<div class="machine-head"><span class="dot"></span><h2>Palette · incliner la carte ${esc(label(id))}</h2></div>
-    <p>Penchez le tableau pour le regarder en rasant la toile.</p>
-    <div class="tilt-stage"><img id="tiltImg" src="${imgOf(id)}" alt="Carte ${esc(label(id))} inclinée"></div>
-    <label class="tilt-ctl">Inclinaison <input id="tiltR" type="range" min="0" max="86" value="0" step="1"></label>`);
-  const img = $("#tiltImg"), r = $("#tiltR");
-  const upd = () => { const a = +r.value; img.style.transform = `rotateX(${a}deg) scale(${(1 + 1.5 * a / 86).toFixed(3)})`; };
-  r.oninput = upd; upd();
 }
 function pickPart(id, box, next) {
   openModal(`<div class="machine-head"><span class="dot"></span><h2>Palette · carte ${esc(id)}</h2></div><p>Quelle partie voulez-vous peindre ? Cliquez sur l'image.</p>
@@ -445,13 +434,15 @@ function pickPart(id, box, next) {
   };
 }
 function palette() { return S.unlocked.red ? ["bleu", "jaune", "rouge"] : ["bleu", "jaune"]; }
-async function paintStudio({ title, src, crop, zones, check, onWin, failMsg, intro }) {
+async function paintStudio({ title, src, crop, zones, check, onWin, failMsg, intro, tilt }) {
   const cols = palette(); const assign = {};
   openModal(`<div class="machine-head"><span class="dot"></span><h2>${esc(title)}</h2></div><p class="muted">${esc(intro)}</p>
-    <div class="paint-wrap"><canvas id="pc" class="paint-canvas"></canvas><div>
+    <div class="paint-wrap"><div class="pc-box${tilt ? " tiltable" : ""}"><canvas id="pc" class="paint-canvas"></canvas></div><div>
       ${zones.map(z => `<div class="zone-row"><span class="zl">${esc(z.label)}</span><button class="sw orig on" data-z="${z.key}" data-c="" title="Couleur d'origine"></button>${cols.map(c => `<button class="sw" style="background:${COL[c]}" data-z="${z.key}" data-c="${c}" title="${c}"></button>`).join("")}</div>`).join("")}
+      ${tilt ? `<div class="zone-row"><span class="zl">Inclinaison</span>${TILTS.map(([a, t], i) => `<button class="btn tb${i ? "" : " on"}" data-t="${a}">${t}</button>`).join("")}</div>` : ""}
       ${!S.unlocked.red ? `<p class="small muted">Pas de rouge dans votre nécessaire pour l'instant.</p>` : ""}
       <button class="btn btn-gold" id="pv">Valider</button></div></div>`);
+  $$(".tb").forEach(b => b.onclick = () => { $("#pc").style.transform = `rotateX(${b.dataset.t}deg) scale(${(1 + .7 * b.dataset.t / 83).toFixed(2)})`; $$(".tb").forEach(x => x.classList.toggle("on", x === b)); });
   const img = await loadImg(src); const cv = $("#pc"); if (!cv) return;
   const [sx, sy, sw, sh] = crop(img); const w = cv.width = Math.round(sw), h = cv.height = Math.round(sh);
   const ctx = cv.getContext("2d", { willReadFrequently: true });
@@ -496,6 +487,16 @@ function paintY() {
     check: a => Object.values(a).filter(c => c === "bleu").length >= 3,
     failMsg: "Théophile n'est pas convaincu par ce tableau.",
     onWin: () => { commit(s => { s.done.Y = true; }); grant("18", "Palette"); } });
+}
+/* v1.9 : la signature de la carte 76. Les couleurs ne révèlent rien ; une fois la clé (65) obtenue,
+   la Palette peut changer l'inclinaison : rasante, la toile laisse lire « Vincent 86 ». */
+const TILTS = [[0, "À plat"], [45, "Penchée"], [70, "Très penchée"], [83, "Rasante"]];
+function paintSig() {
+  paintStudio({ title: "Palette · la signature", src: imgOf("76"), crop: () => [10, 220, 500, 500], tilt: !!S.unlocked.tilt,
+    intro: S.unlocked.tilt ? "Repeignez la signature ou la toile… ou changez l'inclinaison du tableau." : "Repeignez la signature ou la toile, puis validez.",
+    zones: [{ key: "sig", label: "Signature", mask: "assets/masks/76_sig.png" }, { key: "toile", label: "Toile", mask: "assets/masks/76_toile.png", amount: .6 }],
+    check: () => true, failMsg: "",
+    onWin: () => toast("Une signature d'Émile, comme une autre… À moins de regarder autrement ?") });
 }
 function paintTheo() {
   paintStudio({ title: "Palette · portrait de Théophile", src: "assets/theophile.png", crop: i => [0, 0, i.width * .62, i.height],
