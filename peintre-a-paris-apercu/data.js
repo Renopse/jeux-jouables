@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.9-apercu13",
+  version: "v1.9-apercu15",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -137,22 +137,19 @@ window.GAME = {
                    "Les rues visibles dans les fentes forment 11 : prenez la carte 11."] },
     "11": { title: "Chez Alice, rue des Saules", color: "gray", shows: ["90", "41"], discards: ["10", "13", "14"],
             hint: ["Alice vous donne rendez-vous ce soir. D'abord, son tableau (90) et la loupe (41). Ensuite, l'heure : comment représenter 23h05 ?",
-                   "Palette sur 90, lampe en bas à droite → 65. Puis les aiguilles d'une horloge à 23h05 forment un V : prenez la carte V."] },
+                   "Palette sur 90, lampe en bas à droite : l'inclinaison s'ajoute à la Palette. Puis les aiguilles d'une horloge à 23h05 forment un V : prenez la carte V."] },
     "41": { title: "Une loupe", color: "blue", shows: [],
             hint: ["Une loupe sert à regarder un détail de près. Quel tableau voulez-vous examiner ?",
                    "Quand votre toile sera revenue en jeu : 35 + 41 = 76."] },
     "90": { title: "Le tableau de l'oiseau", color: "gray", shows: [],
             hint: ["Un bec, un œil… et une feuille. Dans la Palette, on ne change pas les couleurs de ce tableau : on déplace la lumière.",
-                   "Palette → carte 90 : placez la lampe en bas à droite. L'ombre de la feuille forme le corps de l'oiseau → carte 65."] },
-    "65": { title: "La clé de la galerie", color: "gray", shows: [], unlock: "tilt",
-            hint: ["« Sous le bon angle, tout se révèle » : la Palette sait maintenant incliner un tableau. Et Alice vous attend ce soir, à l'heure dite…",
-                   "Les aiguilles d'une horloge à 23h05 forment un V : prenez la carte V."] },
-    "V":  { title: "La galerie, la nuit", color: "gray", shows: [], revives: ["35"], discards: ["65", "11", "90"],
+                   "Palette → carte 90 : placez la lampe en bas à droite. L'ombre de la feuille forme le corps de l'oiseau, et la Palette apprend à incliner un tableau."] },
+    "V":  { title: "La galerie, la nuit", color: "gray", shows: [], revives: ["35"], discards: ["11", "90"],
             hint: ["Votre toile est là, au mur… mais sa carte a été défaussée. Allez la chercher.",
                    "Onglet Défausse : remettez en jeu la carte 35 (ou tapez 35), puis combinez-la avec la loupe : 35 + 41 = 76."] },
     "76": { title: "La signature, à la loupe", color: "gray", shows: [], discards: ["41"],
             hint: ["Sous la signature d'Émile, d'étranges coups de pinceau. Comment les regarder ? Pensez à ce que vous a appris le tableau de l'oiseau.",
-                   "Palette → carte 76 → cliquez sur la signature, puis Inclinaison « Rasante ». On lit « Vincent 86 » : prenez la carte 86."] },
+                   "Palette → carte 76 → cliquez sur la signature, choisissez l'inclinaison « Rasante » : on lit « Vincent ». Validez : carte 86."] },
     "86": { title: "Pris sur le fait", color: "gray", shows: [], discards: ["76", "V", "35"], final: true,
             hint: ["« Un grand artiste apprend de ses erreurs, celles qu'il a faites ou aurait pu faire. » Retournez TOUTES les cartes Pénalité (bouton sur cette carte) : leurs dos arrivent sur la table, assemblez-les.",
                    "Assemblés, les dos forment l'opération 5 − 3. Prenez la carte 2."] },
@@ -205,7 +202,7 @@ window.GAME = {
     "ML": { all: ["25"] },
     "T":  { all: ["N", "C", "G", "F"] },
     "11": { all: ["10", "13"] },
-    "V":  { all: ["11", "65"] },
+    "V":  { all: ["11"], done: "l90" },
     "23": { all: ["11"] },
     "28": { all: ["11"] },
     "86": { all: ["76"] },
@@ -218,7 +215,7 @@ window.GAME = {
     "14": [[330, 196], [204, 520], [410, 620], [140, 330]] } },
 
   /* Cartes données uniquement par une machine */
-  machineOnly: ["18", "7", "65", "5"],
+  machineOnly: ["18", "7", "5", "86"],
 
   penaltyIds: ["W", "8", "15", "34", "23", "93", "28", "92"]
 };

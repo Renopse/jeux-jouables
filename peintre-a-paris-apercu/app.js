@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rid = (n = 6) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
-const LAND = new Set(["V", "72", "71"]);
+const LAND = new Set(["72", "71"]); // v1.9 : V redevient une carte portrait (la galerie de nuit)
 const PLAN = G.plan || null; // plan de Paris (v1.9) : grande carte paysage
 const isWide = id => LAND.has(id);
 const PEN_MS = G.penaltyMin * 60000, DUR_MS = G.durationMin * 60000;
@@ -102,7 +102,7 @@ $("#versionTag").textContent = G.version;
 const JUMPS = (() => {
   const a2 = ["33", "i", "30", "63", "51", "13", "14", "39", "57", "29", "21", "17", "27", "22", "70", "87", "66", "4", "18", "26", "77", "44", "54", "45", "46", "47", "5", "98", "7", "25", "ML", "31", "32"];
   const a3 = a2.concat(["35", "52", "N", "C", "G", "F", "48", "53", "T", "10"]);
-  const fin = a3.concat(["11", "41", "90", "65", "V", "35", "76", "86"]);
+  const fin = a3.concat(["11", "41", "90", "V", "35", "76", "86"]);
   return [["Acte I · la toile disparue", []], ["Acte II · le tableau volé", a2], ["Acte III · la vraie signature", a3],
           ["Énigme finale · carte 86", fin]];
 })();
@@ -116,6 +116,7 @@ function jumpTo(n) {
       if (!s.inPlay.includes(id)) s.inPlay.push(id);
       (c.discards || []).forEach(d => { const i = s.inPlay.indexOf(d); if (i >= 0) { s.inPlay.splice(i, 1); if (!s.discard.includes(d)) s.discard.push(d); } });
       if (c.unlock) s.unlocked[c.unlock] = true; if (id === "98") s.unlocked.red = true;
+      if (id === "V") { s.done.l90 = true; s.unlocked.tilt = true; } // l'oiseau (90) est forcément réussi avant la galerie de nuit
     }
   }, `a utilisé le raccourci de test : ${name}.`);
   closeModal(); toast(`Raccourci de test : ${name}.`);
@@ -230,7 +231,7 @@ function guardStarted() { if (!S.startedAt) { showIntro(); return false; } if (S
 
 /* ---------------- prendre / combiner ---------------- */
 function norm(x) { x = String(x).trim().toUpperCase(); if (x === "I") return "i"; if (x === "0" || x === "00") return "0"; return x.replace(/^0+(?=\d)/, ""); }
-function cond(id) { const h = G.hidden[id]; if (!h) return false; if (h.all) return h.all.every(has); if (h.any) return h.any.some(has); return false; }
+function cond(id) { const h = G.hidden[id]; if (!h) return false; if (h.done && !S.done[h.done]) return false; if (h.all) return h.all.every(has); if (h.any) return h.any.some(has); return false; }
 function comboOK(id, sel) { return G.combos.some(c => c.gives === id && c.needs.every(n => (sel ? sel.includes(n) : has(n)))); }
 function evaluate(id) {
   if (G.virtualPenalties[id] && comboOK(id)) return "vpen";
@@ -415,9 +416,9 @@ function openPaint() {
     if (!has(id)) { $("#pMsg").innerHTML = `<p class="note">La carte ${esc(label(id))} n'est pas en jeu.</p>`; return; }
     if (id === "63") { if (S.done.Y) return msg("Vous avez déjà peint cet autoportrait (carte 18)."); return pickPart("63", [.2, .95, .08, .62], paintY); }
     if (id === "18") { if (S.done.t18) return msg("Le portrait de Théophile est déjà fait (carte 7)."); return pickPart("18", [.35, .97, .06, .5], paintTheo); }
-    if (id === "90") { if (S.done.l90) { if (!has("65") && !S.discard.includes("65")) { closeModal(); return grant("65", "Palette"); } return msg("L'oiseau est déjà apparu (carte 65)."); } return lightPuzzle(); }
+    if (id === "90") { if (S.done.l90) return msg("L'oiseau est déjà apparu : la Palette sait maintenant changer l'inclinaison d'un tableau."); return lightPuzzle(); }
     if (id === "73") { if (S.done.g73) return msg("Le jardin a déjà livré son secret (carte 37)."); return gardenPuzzle(); }
-    if (id === "76") return pickPart("76", [.04, .96, .27, .80], paintSig);
+    if (id === "76") { if (S.done.sig) return msg("Vous avez déjà découvert la vraie signature (carte 86)."); return pickPart("76", [.04, .96, .27, .80], paintSig); }
     msg("L'application ne permet pas de peindre cette carte. Ce n'est pas une pénalité.");
   };
   const msg = t => { $("#pMsg").innerHTML = `<p class="note">${esc(t)}</p>`; };
@@ -435,14 +436,14 @@ function pickPart(id, box, next) {
 }
 function palette() { return S.unlocked.red ? ["bleu", "jaune", "rouge"] : ["bleu", "jaune"]; }
 async function paintStudio({ title, src, crop, zones, check, onWin, failMsg, intro, tilt }) {
-  const cols = palette(); const assign = {};
+  const cols = palette(); const assign = {}; let tiltA = 0;
   openModal(`<div class="machine-head"><span class="dot"></span><h2>${esc(title)}</h2></div><p class="muted">${esc(intro)}</p>
     <div class="paint-wrap"><div class="pc-box${tilt ? " tiltable" : ""}"><canvas id="pc" class="paint-canvas"></canvas></div><div>
       ${zones.map(z => `<div class="zone-row"><span class="zl">${esc(z.label)}</span><button class="sw orig on" data-z="${z.key}" data-c="" title="Couleur d'origine"></button>${cols.map(c => `<button class="sw" style="background:${COL[c]}" data-z="${z.key}" data-c="${c}" title="${c}"></button>`).join("")}</div>`).join("")}
       ${tilt ? `<div class="zone-row"><span class="zl">Inclinaison</span>${TILTS.map(([a, t], i) => `<button class="btn tb${i ? "" : " on"}" data-t="${a}">${t}</button>`).join("")}</div>` : ""}
       ${!S.unlocked.red ? `<p class="small muted">Pas de rouge dans votre nécessaire pour l'instant.</p>` : ""}
       <button class="btn btn-gold" id="pv">Valider</button></div></div>`);
-  $$(".tb").forEach(b => b.onclick = () => { $("#pc").style.transform = `rotateX(${b.dataset.t}deg) scale(${(1 + .7 * b.dataset.t / 83).toFixed(2)})`; $$(".tb").forEach(x => x.classList.toggle("on", x === b)); });
+  $$(".tb").forEach(b => b.onclick = () => { tiltA = +b.dataset.t; $("#pc").style.transform = `rotateX(${b.dataset.t}deg) scale(${(1 + .7 * b.dataset.t / 83).toFixed(2)})`; $$(".tb").forEach(x => x.classList.toggle("on", x === b)); });
   const img = await loadImg(src); const cv = $("#pc"); if (!cv) return;
   const [sx, sy, sw, sh] = crop(img); const w = cv.width = Math.round(sw), h = cv.height = Math.round(sh);
   const ctx = cv.getContext("2d", { willReadFrequently: true });
@@ -477,7 +478,7 @@ async function paintStudio({ title, src, crop, zones, check, onWin, failMsg, int
   };
   draw();
   $$(".sw").forEach(b => b.onclick = () => { assign[b.dataset.z] = b.dataset.c || null; $$(`.sw[data-z="${b.dataset.z}"]`).forEach(x => x.classList.toggle("on", x === b)); draw(); });
-  $("#pv").onclick = () => { if (check(assign)) { closeModal(); onWin(); } else { closeModal(); penalty(failMsg); } };
+  $("#pv").onclick = () => { if (check(assign, tiltA)) { closeModal(); onWin(); } else { closeModal(); penalty(failMsg); } };
 }
 function paintY() {
   paintStudio({ title: "Palette · autoportrait", src: "assets/portraitY.png", crop: i => [0, 0, i.width, i.height],
@@ -488,15 +489,15 @@ function paintY() {
     failMsg: "Théophile n'est pas convaincu par ce tableau.",
     onWin: () => { commit(s => { s.done.Y = true; }); grant("18", "Palette"); } });
 }
-/* v1.9 : la signature de la carte 76. Les couleurs ne révèlent rien ; une fois la clé (65) obtenue,
-   la Palette peut changer l'inclinaison : rasante, la toile laisse lire « Vincent 86 ». */
+/* v1.9 : la signature de la carte 76. Les couleurs ne révèlent rien ; une fois l'oiseau (90) réussi,
+   la Palette peut changer l'inclinaison : rasante, la toile laisse lire « Vincent », et Valider donne la carte 86. */
 const TILTS = [[0, "À plat"], [45, "Penchée"], [70, "Très penchée"], [83, "Rasante"]];
 function paintSig() {
   paintStudio({ title: "Palette · la signature", src: imgOf("76"), crop: () => [10, 220, 500, 500], tilt: !!S.unlocked.tilt,
     intro: S.unlocked.tilt ? "Repeignez la signature ou la toile… ou changez l'inclinaison du tableau." : "Repeignez la signature ou la toile, puis validez.",
     zones: [{ key: "sig", label: "Signature", mask: "assets/masks/76_sig.png" }, { key: "toile", label: "Toile", mask: "assets/masks/76_toile.png", amount: .6 }],
-    check: () => true, failMsg: "",
-    onWin: () => toast("Une signature d'Émile, comme une autre… À moins de regarder autrement ?") });
+    check: (a, t) => t >= 80, failMsg: "Vous ne remarquez rien de nouveau sur cette signature.",
+    onWin: () => { commit(s => { s.done.sig = true; }); grant("86", "Palette"); } });
 }
 function paintTheo() {
   paintStudio({ title: "Palette · portrait de Théophile", src: "assets/theophile.png", crop: i => [0, 0, i.width * .62, i.height],
@@ -534,7 +535,10 @@ function lightPuzzle() {
       commit(s => { s.done.l90 = true; });
       $$("[data-l]").forEach(b => b.disabled = true); $("#lv").disabled = true;
       toast("Bien placé : l'ombre de la feuille dessine un oiseau.");
-      setTimeout(() => { closeModal(); if (!has("65")) grant("65", "Palette"); }, 1400); // la récompense arrive seule : fermer la fenêtre ne la fait plus perdre
+      commit(s => { s.unlocked.tilt = true; }, "a fait apparaître l'oiseau : la Palette peut maintenant changer l'inclinaison d'un tableau.");
+      setTimeout(() => openModal(`<div class="machine-head"><span class="dot"></span><h2>Un oiseau apparaît !</h2></div>
+        <p>Alice sourit : « Vous avez l'œil. Sous le bon angle, tout se révèle… »</p>
+        <div class="note">Nouveau : la <b>Palette</b> permet maintenant de changer l'<b>inclinaison</b> d'un tableau.</div>`), 1200);
     } else { closeModal(); penalty("L'ombre ne forme rien de reconnaissable."); }
   };
 }
