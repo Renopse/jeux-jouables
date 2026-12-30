@@ -101,10 +101,10 @@ $("#versionTag").textContent = G.version;
 /* Raccourci de test (v1.6) : 5 clics rapides sur le numéro de version → aller directement à un acte. */
 const JUMPS = (() => {
   const a2 = ["33", "i", "30", "63", "51", "13", "14", "39", "57", "29", "21", "17", "27", "22", "70", "87", "66", "4", "18", "26", "77", "44", "54", "45", "46", "47", "5", "98", "7", "25", "ML", "31", "32"];
-  const a3 = a2.concat(["35", "52", "N", "C", "G", "F", "48", "53", "T", "10", "90", "89", "91", "M", "Z", "V"]);
-  const fin = a3.concat(["6", "99", "42", "71", "72", "73", "81", "37", "43", "D", "88"]);
-  return [["Acte I · la toile disparue", []], ["Acte II · le tableau volé", a2], ["Acte III · la réception", a3],
-          ["Énigme finale · carte 88", fin]];
+  const a3 = a2.concat(["35", "52", "N", "C", "G", "F", "48", "53", "T", "10"]);
+  const fin = a3.concat(["11", "41", "90", "65", "12", "35", "76", "86"]);
+  return [["Acte I · la toile disparue", []], ["Acte II · le tableau volé", a2], ["Acte III · la vraie signature", a3],
+          ["Énigme finale · carte 86", fin]];
 })();
 function jumpTo(n) {
   const [name, steps] = JUMPS[n];
@@ -112,6 +112,7 @@ function jumpTo(n) {
     Object.assign(s, fresh(), { v: s.v }); s.startedAt = Date.now();
     for (const id of steps) {
       const c = C[id]; if (!c) continue;
+      s.discard = s.discard.filter(x => x !== id);
       if (!s.inPlay.includes(id)) s.inPlay.push(id);
       (c.discards || []).forEach(d => { const i = s.inPlay.indexOf(d); if (i >= 0) { s.inPlay.splice(i, 1); if (!s.discard.includes(d)) s.discard.push(d); } });
       if (c.unlock) s.unlocked[c.unlock] = true; if (id === "98") s.unlocked.red = true;
@@ -222,6 +223,9 @@ document.addEventListener("click", e => {
   const mc = e.target.closest("[data-machine]");
   if (mc) { if (!guardStarted()) return; ({ paint: openPaint, cook: openCook, piano: openPiano })[mc.dataset.machine](); }
 });
+/* onglet « Inutilisé » : cartes mises de côté (aperçu auteurs) */
+$("#unusedGrid").innerHTML = (G.unused || []).map(([id, t, why]) => { const src = `cards/inutilise/${encodeURIComponent(id)}.jpg?v=${encodeURIComponent(G.version)}`;
+  return `<figure class="unused"><a href="${src}" target="_blank" rel="noopener"><img loading="lazy" src="${src}" alt="Carte ${esc(id)}"></a><figcaption><b>${esc(id)} · ${esc(t)}</b><br><span class="small muted">${esc(why)}</span></figcaption></figure>`; }).join("");
 $$(".tab").forEach(b => b.onclick = () => { tab = b.dataset.tab; $$(".tab").forEach(x => x.classList.toggle("active", x === b)); $$(".panel").forEach(p => p.hidden = p.id !== "tab-" + tab); });
 $("#pauseBtn").onclick = () => { if (!S.startedAt || S.finishedAt) return; commit(s => { if (s.pausedAt) { s.pausedMs += Date.now() - s.pausedAt; s.pausedAt = null; } else s.pausedAt = Date.now(); }, S.pausedAt ? "a relancé le chrono." : "a mis la partie en pause."); };
 
@@ -236,6 +240,7 @@ function evaluate(id) {
   if (G.traps && G.traps[id] && G.traps[id].all.every(has)) return "trap";
   const c = C[id]; if (!c) return "no";
   if (has(id)) return "have";
+  if (S.discard.includes(id) && S.inPlay.some(x => (C[x].revives || []).includes(id))) return "ok";
   if (S.discard.includes(id) || S.penalties.includes(id)) return "gone";
   if (G.machineOnly.includes(id)) return "no";
   const visible = S.inPlay.some(x => (C[x].shows || []).includes(id));
@@ -264,6 +269,7 @@ function grant(id, how) {
     showCard(id, true); return;
   }
   commit(s => {
+    s.discard = s.discard.filter(x => x !== id);
     if (!s.inPlay.includes(id)) s.inPlay.push(id);
     (c.discards || []).forEach(d => { const i = s.inPlay.indexOf(d); if (i >= 0) { s.inPlay.splice(i, 1); if (!s.discard.includes(d)) s.discard.push(d); } delete s.table[d]; });
     if (c.unlock) s.unlocked[c.unlock] = true;
@@ -343,11 +349,11 @@ function showCard(id, fresh) {
         ${c.plan ? `<div class="note">Posez dessus, dans la zone de jeu, la carte qui vous mène quelque part (ticket, mot, carte de visite…) : son viseur rond sur le lieu. La carte s'aimante au lieu le plus proche.</div>` : ""}
         ${c.unlock === "paint" ? `<div class="note">La machine <b>Palette</b> est disponible dans la barre d'actions.</div>` : ""}
         ${c.unlock === "cook" ? `<div class="note">La machine <b>Cuisine</b> est disponible dans la barre d'actions.</div>` : ""}
+        ${c.unlock === "tilt" ? `<div class="note">La <b>Palette</b> sait maintenant <b>incliner</b> un tableau.</div>` : ""}
         ${c.unlock === "piano" ? `<div class="note">La machine <b>Piano</b> est disponible dans la barre d'actions.</div>` : ""}
         <div class="btn-row">
           ${c.final && inPlay ? `<button class="btn btn-gold" id="backsBtn">Retourner les cartes Pénalité</button>` : ""}
           ${inPlay && !fresh && hintOf(id) ? `<button class="btn" id="hintThis">Indice</button>` : ""}
-          ${id === "91" ? `<button class="btn" id="tiltBtn">Incliner</button><button class="btn" id="rotBtn">Pivoter</button>` : ""}
           ${inPlay && !fresh && id !== "0" ? `<button class="btn ghost" id="discardBtn">Défausser</button>` : ""}
           ${S.discard.includes(id) ? `<button class="btn" id="backBtn">Remettre en jeu</button>` : ""}
         </div>
@@ -366,8 +372,6 @@ function showCard(id, fresh) {
   on("#backsBtn", () => { placePenaltyBacks(); closeModal(); });
   on("#hintThis", () => showHint(id));
   $$("[data-hot]").forEach(b => { if (pendingTakes.includes(b.dataset.hot)) b.classList.add("queued"); b.onclick = e => { e.stopPropagation(); const t = b.dataset.hot; if (!pendingTakes.includes(t)) pendingTakes.push(t); b.classList.add("queued"); toast(`La carte ${label(t)} s'ouvrira quand vous fermerez celle-ci.`); }; });
-  on("#tiltBtn", () => $("#bigImg").classList.toggle("tilt"));
-  on("#rotBtn", () => $("#bigImg").classList.toggle("rot90"));
   on("#discardBtn", () => { commit(s => { s.inPlay = s.inPlay.filter(x => x !== id); s.discard.push(id); delete s.table[id]; }, `a défaussé la carte ${label(id)}.`); closeModal(); });
   on("#backBtn", () => { commit(s => { s.discard = s.discard.filter(x => x !== id); s.inPlay.push(id); }, `a remis la carte ${label(id)} en jeu.`); closeModal(); });
 }
@@ -405,6 +409,7 @@ const loadImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload
 function openPaint() {
   openModal(`<div class="machine-head"><span class="dot"></span><h2>Palette</h2></div>
     <p>De quelle carte voulez-vous vous inspirer ?</p>
+    ${S.unlocked.tilt ? `<p class="small muted">Nouveau : la Palette peut aussi <b>incliner</b> un tableau.</p>` : ""}
     <form id="pForm" class="take"><input id="pIn" maxlength="3" placeholder="N° / lettre" autocapitalize="characters"><button class="btn btn-gold">Choisir</button></form>
     <div class="quick-cards">${S.inPlay.map(id => `<button class="btn" data-p="${esc(id)}">${esc(label(id))}</button>`).join("")}</div>
     <div id="pMsg"></div>`);
@@ -413,13 +418,25 @@ function openPaint() {
     if (!has(id)) { $("#pMsg").innerHTML = `<p class="note">La carte ${esc(label(id))} n'est pas en jeu.</p>`; return; }
     if (id === "63") { if (S.done.Y) return msg("Vous avez déjà peint cet autoportrait (carte 18)."); return pickPart("63", [.2, .95, .08, .62], paintY); }
     if (id === "18") { if (S.done.t18) return msg("Le portrait de Théophile est déjà fait (carte 7)."); return pickPart("18", [.35, .97, .06, .5], paintTheo); }
-    if (id === "90") { if (S.done.l90) return msg("Exercice déjà réussi (carte 89)."); return lightPuzzle(); }
+    if (id === "90") { if (S.done.l90) return msg("L'oiseau est déjà apparu (carte 65)."); return lightPuzzle(); }
     if (id === "73") { if (S.done.g73) return msg("Le jardin a déjà livré son secret (carte 37)."); return gardenPuzzle(); }
+    if (S.unlocked.tilt) return tiltView(id);
+    if (id === "76") return msg("Vous peignez la signature à l'identique… sans rien remarquer de plus. Il vous manque une façon de regarder. Ce n'est pas une pénalité.");
     msg("L'application ne permet pas de peindre cette carte. Ce n'est pas une pénalité.");
   };
   const msg = t => { $("#pMsg").innerHTML = `<p class="note">${esc(t)}</p>`; };
   $("#pForm").onsubmit = e => { e.preventDefault(); choose($("#pIn").value); };
   $$("[data-p]").forEach(b => b.onclick = () => choose(b.dataset.p));
+}
+/* v1.9 : incliner un tableau (débloqué par la carte 65) */
+function tiltView(id) {
+  openModal(`<div class="machine-head"><span class="dot"></span><h2>Palette · incliner la carte ${esc(label(id))}</h2></div>
+    <p>Penchez le tableau pour le regarder en rasant la toile.</p>
+    <div class="tilt-stage"><img id="tiltImg" src="${imgOf(id)}" alt="Carte ${esc(label(id))} inclinée"></div>
+    <label class="tilt-ctl">Inclinaison <input id="tiltR" type="range" min="0" max="86" value="0" step="1"></label>`);
+  const img = $("#tiltImg"), r = $("#tiltR");
+  const upd = () => { const a = +r.value; img.style.transform = `rotateX(${a}deg) scale(${(1 + 1.5 * a / 86).toFixed(3)})`; };
+  r.oninput = upd; upd();
 }
 function pickPart(id, box, next) {
   openModal(`<div class="machine-head"><span class="dot"></span><h2>Palette · carte ${esc(id)}</h2></div><p>Quelle partie voulez-vous peindre ? Cliquez sur l'image.</p>
@@ -517,7 +534,7 @@ function lightPuzzle() {
   $("#lv").onclick = () => {
     if (pos === 8) {
       commit(s => { s.done.l90 = true; });
-      $("#lv").replaceWith(Object.assign(document.createElement("button"), { className: "btn btn-gold", textContent: "Un oiseau apparaît ! Prendre la carte 89", onclick: () => grant("89", "Palette") }));
+      $("#lv").replaceWith(Object.assign(document.createElement("button"), { className: "btn btn-gold", textContent: "Un oiseau apparaît ! Prendre la carte 65", onclick: () => grant("65", "Palette") }));
       $$("[data-l]").forEach(b => b.disabled = true);
       toast("Bien placé : l'ombre de la feuille dessine un oiseau.");
     } else { closeModal(); penalty("L'ombre ne forme rien de reconnaissable."); }
