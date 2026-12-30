@@ -345,7 +345,7 @@ function showCard(id, fresh) {
         <h2>${esc(c.title)}</h2>`}
         ${pen && !fresh ? `<p>${esc(c.text)}</p>` : ""}
         ${modTxt}
-        ${c.overlay ? `<div class="note">Carte à poser sur le plan de Paris (13), dans la zone de jeu : placez son viseur rond sur un lieu, elle s'y aimante. Les rues visibles dans les fentes forment un numéro.</div>` : ""}
+        ${c.overlay ? `<div class="note">Carte à poser sur le plan de Paris (13 et 14), dans la zone de jeu : placez son viseur rond sur un lieu, elle s'y aimante. Les rues visibles dans les fentes forment un numéro.</div>` : ""}
         ${c.plan ? `<div class="note">Posez dessus, dans la zone de jeu, la carte qui vous mène quelque part (ticket, mot, carte de visite…) : son viseur rond sur le lieu. La carte s'aimante au lieu le plus proche.</div>` : ""}
         ${c.unlock === "paint" ? `<div class="note">La machine <b>Palette</b> est disponible dans la barre d'actions.</div>` : ""}
         ${c.unlock === "cook" ? `<div class="note">La machine <b>Cuisine</b> est disponible dans la barre d'actions.</div>` : ""}
@@ -418,7 +418,7 @@ function openPaint() {
     if (!has(id)) { $("#pMsg").innerHTML = `<p class="note">La carte ${esc(label(id))} n'est pas en jeu.</p>`; return; }
     if (id === "63") { if (S.done.Y) return msg("Vous avez déjà peint cet autoportrait (carte 18)."); return pickPart("63", [.2, .95, .08, .62], paintY); }
     if (id === "18") { if (S.done.t18) return msg("Le portrait de Théophile est déjà fait (carte 7)."); return pickPart("18", [.35, .97, .06, .5], paintTheo); }
-    if (id === "90") { if (S.done.l90) return msg("L'oiseau est déjà apparu (carte 65)."); return lightPuzzle(); }
+    if (id === "90") { if (S.done.l90) { if (!has("65") && !S.discard.includes("65")) { closeModal(); return grant("65", "Palette"); } return msg("L'oiseau est déjà apparu (carte 65)."); } return lightPuzzle(); }
     if (id === "73") { if (S.done.g73) return msg("Le jardin a déjà livré son secret (carte 37)."); return gardenPuzzle(); }
     if (S.unlocked.tilt) return tiltView(id);
     if (id === "76") return msg("Vous peignez la signature à l'identique… sans rien remarquer de plus. Il vous manque une façon de regarder. Ce n'est pas une pénalité.");
@@ -534,9 +534,9 @@ function lightPuzzle() {
   $("#lv").onclick = () => {
     if (pos === 8) {
       commit(s => { s.done.l90 = true; });
-      $("#lv").replaceWith(Object.assign(document.createElement("button"), { className: "btn btn-gold", textContent: "Un oiseau apparaît ! Prendre la carte 65", onclick: () => grant("65", "Palette") }));
-      $$("[data-l]").forEach(b => b.disabled = true);
+      $$("[data-l]").forEach(b => b.disabled = true); $("#lv").disabled = true;
       toast("Bien placé : l'ombre de la feuille dessine un oiseau.");
+      setTimeout(() => { closeModal(); if (!has("65")) grant("65", "Palette"); }, 1400); // la récompense arrive seule : fermer la fenêtre ne la fait plus perdre
     } else { closeModal(); penalty("L'ombre ne forme rien de reconnaissable."); }
   };
 }
