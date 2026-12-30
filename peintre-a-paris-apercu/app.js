@@ -102,7 +102,7 @@ $("#versionTag").textContent = G.version;
 const JUMPS = (() => {
   const a2 = ["33", "i", "30", "63", "51", "13", "14", "39", "57", "29", "21", "17", "27", "22", "70", "87", "66", "4", "18", "26", "77", "44", "54", "45", "46", "47", "5", "98", "7", "25", "ML", "31", "32"];
   const a3 = a2.concat(["35", "52", "N", "C", "G", "F", "48", "53", "T", "10"]);
-  const fin = a3.concat(["11", "41", "90", "65", "12", "35", "76", "86"]);
+  const fin = a3.concat(["11", "41", "90", "65", "V", "35", "76", "86"]);
   return [["Acte I · la toile disparue", []], ["Acte II · le tableau volé", a2], ["Acte III · la vraie signature", a3],
           ["Énigme finale · carte 86", fin]];
 })();
@@ -223,9 +223,6 @@ document.addEventListener("click", e => {
   const mc = e.target.closest("[data-machine]");
   if (mc) { if (!guardStarted()) return; ({ paint: openPaint, cook: openCook, piano: openPiano })[mc.dataset.machine](); }
 });
-/* onglet « Inutilisé » : cartes mises de côté (aperçu auteurs) */
-$("#unusedGrid").innerHTML = (G.unused || []).map(([id, t, why]) => { const src = `cards/inutilise/${encodeURIComponent(id)}.jpg?v=${encodeURIComponent(G.version)}`;
-  return `<figure class="unused"><a href="${src}" target="_blank" rel="noopener"><img loading="lazy" src="${src}" alt="Carte ${esc(id)}"></a><figcaption><b>${esc(id)} · ${esc(t)}</b><br><span class="small muted">${esc(why)}</span></figcaption></figure>`; }).join("");
 $$(".tab").forEach(b => b.onclick = () => { tab = b.dataset.tab; $$(".tab").forEach(x => x.classList.toggle("active", x === b)); $$(".panel").forEach(p => p.hidden = p.id !== "tab-" + tab); });
 $("#pauseBtn").onclick = () => { if (!S.startedAt || S.finishedAt) return; commit(s => { if (s.pausedAt) { s.pausedMs += Date.now() - s.pausedAt; s.pausedAt = null; } else s.pausedAt = Date.now(); }, S.pausedAt ? "a relancé le chrono." : "a mis la partie en pause."); };
 

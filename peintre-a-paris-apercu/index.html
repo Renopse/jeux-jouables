@@ -76,7 +76,6 @@
     <button role="tab" class="tab active" data-tab="table">Cartes en jeu <span id="countTable" class="count"></span></button>
     <button role="tab" class="tab" data-tab="discard">Défausse <span id="countDiscard" class="count"></span></button>
     <button role="tab" class="tab" data-tab="log">Journal</button>
-    <button role="tab" class="tab" data-tab="unused">Inutilisé</button>
   </nav>
 
   <main class="panels">
@@ -91,10 +90,6 @@
       <div id="discardGrid" class="card-grid small-grid"></div>
     </section>
     <section id="tab-log" class="panel" hidden><ol id="log" class="log"></ol></section>
-    <section id="tab-unused" class="panel" hidden>
-      <p class="small muted">Aperçu auteurs : cartes mises de côté par la nouvelle version de l'acte III. Elles ne font plus partie de la partie.</p>
-      <div id="unusedGrid" class="unused-grid"></div>
-    </section>
   </main>
 </section>
 
@@ -111,9 +106,9 @@
 <div id="toasts" class="toasts" aria-live="polite"></div>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="data.js?v=20"></script>
+<script src="data.js?v=21"></script>
 <script src="garden.js?v=2"></script>
-<script src="hotspots.js?v=10"></script>
-<script src="app.js?v=19"></script>
+<script src="hotspots.js?v=11"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
