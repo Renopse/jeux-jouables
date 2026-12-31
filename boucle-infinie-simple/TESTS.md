@@ -1,4 +1,47 @@
-# Version simple : comptes rendus de tests (30/12/2026)
+# Version simple : comptes rendus de tests
+
+## Version 0.5 (31/12/2026) : rangs, coûts et placement
+Demandes de l'auteur : moins d'agression sans condition, une contrainte de placement qui donne l'impression de progresser, pioche de 2, retour d'un coût.
+
+### Contraintes explorées (entre bots de niveau 2)
+| Contrainte | Résultat |
+|---|---|
+| Aucune, ou rang inférieur n'importe où en jeu | Presque pas ressentie : 21 à 22 boucles sur 24 |
+| Famille de panthéons voisine | Peu d'effet sur le rythme (22 boucles sur 24), une notion de plus à lire |
+| Rang inférieur sur une case voisine | Correcte (20 boucles, 28 comptages sur 48), mais annulée par « jouer gratuitement » |
+| **Étages, obligatoires même gratuitement** | **Retenue** : 24 boucles, 24 comptages sur 48 |
+
+### Étages (A) contre voisinage (B) : trois agents IA, quatre parties chacun
+| Critère (sur 10, moyenne) | Étages | Voisinage | Rappel 0.3 |
+|---|---|---|---|
+| Clarté des règles | 6,7 | 5,5 | 7,3 |
+| Duel | 5,8 | 5,3 | 6,5 |
+| Interaction | 6,3 | 6 | 7,2 |
+| Rythme | 6,2 | 5,8 | 6,8 |
+| Puzzle | 7,5 | 6,2 | 6,7 |
+| Envie de rejouer | 7 | 5,5 | 6,7 |
+| Globale | 6,5 | 5,5 | 6,7 |
+
+- Les trois choisissent les étages : « les petites cartes en bas, les grosses en haut », on voit son mur monter, et détruire une base devient une vraie attaque.
+- Le coût est jugé « la meilleure idée des deux versions » par le compétiteur : la défausse étant commune, une carte payée peut servir à l'adversaire.
+- Griefs : mains sans rang 1 injouables, Tezcatlipoca et Athéna destructrices à répétition, rang 3 obtenu trop facilement par la défausse, danger sans réponse.
+
+### Corrigé ensuite (non rejoué par les testeurs)
+- 13 cartes de rang 1 au lieu de 12, sans destructeur ni carte qui pose gratuitement ; Tezcatlipoca au rang 2, Athéna et Raijin au rang 3.
+- Athéna ne détruit plus que si elle bouge elle-même (elle avait détruit 4 cartes en un tour).
+- Deux cartes jouent depuis la défausse au lieu de quatre, sans compter Odin, toutes de rang 3.
+- Jouer peut toujours remplacer une de ses cartes. Règle de placement en une phrase, carte sans soutien, boucle à deux « jouez gratuitement » : écrits.
+- L'alerte dit quelle pièce manque à l'adversaire ; les textes nomment la carte (« en face de Raijin »).
+
+### Mesures finales (60 parties entre bots de niveau 2)
+35 boucles, 25 comptages. Premier joueur : 32 victoires. 3 à 4 destructions par partie (8 à 10 en 0.4). Médiane de 19 à 22 tours, joueurs confondus. 8 à 12 % des tours sans carte jouable.
+
+### Pistes, non appliquées
+1. Échanger sa main de départ si elle n'a aucun rang 1.
+2. Une réponse de plus face à un danger : une carte de rang 1 ou 2 qui déplace une carte adverse (nouveau sens de « déplacer » : décision de l'auteur).
+3. Compter les étages au comptage (une carte du 3e étage vaudrait plus) : change une condition de victoire.
+4. Sisyphe, Heimdall et Manannán, jamais posés par les bots dans la dernière série : à rendre plus accessibles.
+
 
 ## Version 0.3 : plus d'attaque universelle, la destruction vient des cartes
 Mêmes profils, trois parties chacun contre le bot (6 victoires et 3 défaites, toutes par boucle).

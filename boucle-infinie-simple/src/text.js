@@ -14,6 +14,6 @@ function step(s){switch(s.o){
 function when(c){const w=c.w;if(!w)return 'Arrivée';
   if(w.opp)return w.self?'Quand l’adversaire détruit cette carte':w.e==='kill'?'Quand l’adversaire détruit une de vos cartes':'Quand l’adversaire joue gratuitement une carte';
   return w.self?'Quand vous déplacez cette carte':WHEN[w.e];}
-const text=c=>`${when(c)}${c.w?', ':' : '}${step(c.do)}${c.w&&c.do.o==='kill'?' de celle-ci':''}.`;
-return {step,when,text,parts:c=>[{t:text(c)}],full:c=>`${c.n}. ${text(c)}`};
+const text=c=>`${when(c)}${c.w?', ':' : '}${step(c.do)}${c.w&&c.do.o==='kill'?(/^[AEIOUYHÉ]/.test(c.n)?' d’':' de ')+c.n:''}.`;
+return {step,when,text,parts:c=>[{t:text(c)}],full:c=>`${c.n} [rang ${c.r}${c.r>1?`, coût : défausser ${num[c.r-1]} carte${c.r>2?'s':''}`:', sans coût'}]. ${text(c)}`};
 });

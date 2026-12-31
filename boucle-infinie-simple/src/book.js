@@ -2,7 +2,7 @@
 const RAW=require('./cards.js'),N=RAW.length;for(let i=0;i<2;i++)RAW.push({id:'_n'+i,n:'Neutre',pan:'-',w:{e:'jamais'},do:{o:'draw',n:1}});
 const E=require('./engine.js'),AI=require('./ai.js'),fs=require('fs');let sd=3;const rng=()=>{sd=sd*16807%2147483647;return sd/2147483647;};
 /* K en jeu sauf « hold », jouée ce tour-ci */
-function test(K,neu){for(const h of K){const S=E.newGame(1);S.sim=1;S.deck=[];S.left=99;const b=Array(9).fill(-2);[4,1,3].forEach((p,i)=>{const o=K.filter(c=>c!==h);if(o[i]!=null)b[p]=o[i];});if(neu)b[7]=N;S.p[0]={b,h:[h]};S.p[1]={b:Array(9).fill(-2),h:[]};S.d=[];
+function test(K,neu){for(const h of K){E.R.RANG=0;E.R.COST=[0,0,0,0];const S=E.newGame(1);S.sim=1;S.deck=[];S.left=99;const b=Array(9).fill(-2);[4,1,3].forEach((p,i)=>{const o=K.filter(c=>c!==h);if(o[i]!=null)b[p]=o[i];});if(neu)b[7]=N;S.p[0]={b,h:[h]};S.p[1]={b:Array(9).fill(-2),h:[]};S.d=[];
   E.apply(S,{a:'play',c:h});for(const p of [5,0]){const X=E.apply(E.clone(S),{a:'cell',p});if(X.win===0||(X.cur===0&&AI.solve(X,1500,22,rng)))return true;}}return false;}
 module.exports={test};
 if(require.main===module){const ok=[];for(let a=0;a<N;a++)for(let b=a+1;b<N;b++)if(test([a,b],1))ok.push([a,b]);const two=ok.length;

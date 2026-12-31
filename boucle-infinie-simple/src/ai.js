@@ -29,6 +29,8 @@ function pick1(S,pl,P,rng){const L=E.legal(S);if(L.length===1)return L[0];
     v+=rng()*.05;if(v>bv){bv=v;best=m;}}return best;}
 const greedy=(S,pl,P,rng,max)=>{let n=0;while(S.win==null&&S.cur===pl&&S.ph!=='main'&&n++<max)S=E.apply(E.clone(S),pick1(S,pl,P,rng));return S;};
 const LV={0:{b:0,P:null,noise:3.2},1:{b:200,P:{mine:14,his:8},noise:2.6},2:{b:2500,P:DEF,noise:.15}};
+/* payer : défausser la carte la moins utile aux boucles */
+function cheap(S,pl,L){let b=L[0],bv=-1e9;for(const m of L){const T=E.clone(S),i=T.p[pl].h.indexOf(m.c);T.p[pl].h.splice(i,1);const v=potential(T,pl)*20-(m.c>=0?.15*CARDS[m.c].r:0);if(v>bv){bv=v;b=m;}}return b;}
 const same=(a,b)=>a.a===b.a&&a.c===b.c&&a.p===b.p;
 function choose(S,level,mem,rng){rng=rng||Math.random;mem=mem||{};const pl=S.cur,cfg=LV[level]||LV[2],L=E.legal(S);
   if(L.length===1)return L[0];
@@ -36,10 +38,11 @@ function choose(S,level,mem,rng){rng=rng||Math.random;mem=mem||{};const pl=S.cur
   if(mem.ct!==S.turn){mem.ct=S.turn;mem.cn=0;mem.plan=null;}if(++mem.cn>120)return L.find(m=>m.a==='end'||m.a==='skip')||L[0];
   if(mem.plan&&mem.plan.length){const m=mem.plan[0],q=m.a==='res'?L.find(x=>x.a==='res'&&S.pend[x.i]===m.c0):L.find(x=>same(x,m));if(q){mem.plan.shift();return q;}mem.plan=null;}
   if(cfg.b){const r=solve(S,S.ph==='main'?cfg.b*3:cfg.b,30,rng);if(r){let T=toSim(S);mem.plan=r.path.map(m=>{const o={...m};if(m.a==='res')o.c0=T.pend[m.i];T=E.apply(T,m);return o;});return choose(S,level,mem,rng);}}
+  if(S.ph==='pay')return cheap(S,pl,L);
   const T=toSim(S);let best=L[0],bv=-1e9;
-  for(const m of L){let X=E.apply(E.clone(T),m),v;
+  for(const m of L){let X=E.apply(E.clone(T),m),v;while(X.ph==='pay')X=E.apply(X,cheap(X,pl,E.legal(X)));
     if(m.a==='end'||m.a==='skip')v=evalS(m.a==='end'?T:X,pl,cfg.P)+.01;
-    else if(X.cur===pl&&(X.ph==='hold'||(X.fx&&X.fx.t!=null))){v=-1e9;for(const q of E.legal(X))v=Math.max(v,evalS(greedy(E.apply(E.clone(X),q),pl,cfg.P,rng,12),pl,cfg.P));}
+    else if(X.cur===pl&&(X.ph==='hold'||X.ph==='pay'||(X.fx&&X.fx.t!=null))){v=-1e9;for(const q of E.legal(X))v=Math.max(v,evalS(greedy(E.apply(E.clone(X),q),pl,cfg.P,rng,12),pl,cfg.P));}
     else v=evalS(greedy(X,pl,cfg.P,rng,12),pl,cfg.P);
     v+=rng()*(S.ph==='main'?cfg.noise:.05);if(v>bv){bv=v;best=m;}}
   return best;}

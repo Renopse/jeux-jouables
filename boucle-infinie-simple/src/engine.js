@@ -1,7 +1,7 @@
 /* Moteur de Boucle Infinie, version simple : règles pures, état JSON clonable. Navigateur + Node. */
 (function(r,f){if(typeof module=='object')module.exports=f(require('./cards.js'));else r.ENGINE=f(r.CARDS);})(this,function(CARDS){
-const VERSION='simple 0.4';
-const R={HAND:[4,5],LIMIT:8,DRAW:3,CAP:160};
+const VERSION='simple 0.5';
+const R={HAND:[4,5],LIMIT:8,DRAW:2,RANG:4,STRICT:1,COST:[0,0,1,2],CAP:200}; // COST : cartes à défausser selon le rang // RANG : 0 aucune contrainte, 1 rang inférieur en jeu, 2 rang inférieur sur une case voisine, 3 même famille sur une case voisine
 const N=CARDS.length,U=-1; // U = carte inconnue (recherche des bots)
 const IX={};CARDS.forEach((c,i)=>{IX[c.id]=i;});
 const ADJ=[...Array(9)].map((_,i)=>{const r=i/3|0,c=i%3,o=[];if(r)o.push(i-3);if(r<2)o.push(i+3);if(c)o.push(i-1);if(c<2)o.push(i+1);return o;});
@@ -19,7 +19,14 @@ const rm=(a,x)=>{const i=a.indexOf(x);if(i<0)return false;a.splice(i,1);return t
 const top=S=>{if(S.sim){if(S.left===0)return null;if(S.left>0)S.left--;return U;}return S.deck.length?S.deck.pop():null;};
 const AUTO={draw:1,kill:1,back:1}; // sans choix : se résolvent aussitôt
 const empty=b=>{const r=[];for(let p=0;p<9;p++)if(b[p]===-2)r.push(p);return r;};
-const slots=b=>{const r=empty(b);return r.length?r:[0,1,2,3,4,5,6,7,8];}; // plateau plein : l'action de jouer remplace une de ses cartes
+const cost=c=>R.COST[CARDS[c].r];
+const slots=()=>[0,1,2,3,4,5,6,7,8]; // l'action de jouer peut remplacer une de ses cartes
+/* cases où l'ACTION de jouer peut poser la carte c. « Gratuitement » ignore le rang. */
+function spots(S,c,free){const b=S.p[S.cur].b,all=free?empty(b):slots(b),r=CARDS[c].r;if(!R.RANG||(free&&!R.STRICT))return all;
+  if(R.RANG===3){const f=CARDS[c].pan;return b.every(x=>x===-2)||r===1?all:all.filter(p=>ADJ[p].some(q=>b[q]>=0&&CARDS[b[q]].f===CARDS[c].f));}
+  if(R.RANG===4)return all.filter(p=>3-(p/3|0)>=r&&(p>5||b[p+3]!==-2)); // étages : rang 2 en Terre ou plus haut, rang 3 au Ciel, toujours au-dessus d'une carte
+  if(r===1)return all;const ok=q=>b[q]>=0&&CARDS[b[q]].r===r-1;
+  return R.RANG===1?(b.some((x,q)=>ok(q))?all:[]):all.filter(p=>ADJ[p].some(ok));}
 function drawN(S,k,n,by){const g=[];for(let i=0;i<n;i++){const c=top(S);if(c==null)break;S.p[k].h.push(c);g.push(c);}
   if(!g.length)return;log(S,{k:'draw',cs:g,by,p:k,react:k!==S.cur?1:0});if(k===S.cur&&by==null)emit(S,'draw');} // seule l'ACTION de piocher déclenche : aucune boucle ne peut dépendre de la pioche
 /* un événement de mon tour : mes cartes réagissent ; cards = cartes concernées */
@@ -44,15 +51,16 @@ function targets(S,i){const s=CARDS[i].do,me=S.p[S.cur];
   if(s.o==='move')return score(S,S.cur)?me.b.filter(c=>c!==-2):[];
   if(s.o==='bounce')return me.b.filter(c=>c!==-2&&!(s.other&&c===i));
   if(!empty(me.b).length)return[];
-  return[...new Set((s.o==='playd'?S.d:me.h).filter(c=>c>=0))];}
+  return[...new Set((s.o==='playd'?S.d:me.h).filter(c=>c>=0&&spots(S,c,1).length))];}
 const ready=(S,i)=>S.p[S.cur].b.includes(i)&&targets(S,i).length>0; // l'effet d'une carte qui a quitté le jeu est perdu
 function legal(S){
   if(S.win!=null)return[];const me=S.p[S.cur];
-  if(S.ph==='main'){const r=[{a:'draw'}];for(const c of me.h)if(c>=0)r.push({a:'play',c});return r;}
+  if(S.ph==='main'){const r=[{a:'draw'}];for(const c of me.h)if(c>=0&&me.h.length>cost(c)&&spots(S,c).length)r.push({a:'play',c});return r;}
   if(S.ph==='limit')return[...new Set(me.h)].map(c=>({a:'pick',c}));
-  if(S.hold!=null)return slots(me.b).map(p=>({a:'cell',p}));
+  if(S.ph==='pay')return[...new Set(me.h)].map(c=>({a:'pick',c}));
+  if(S.hold!=null)return spots(S,S.hold).map(p=>({a:'cell',p}));
   if(S.fx){if(S.fx.t==null)return targets(S,S.fx.c).map(c=>({a:'pick',c})).concat({a:'skip'});
-    return(CARDS[S.fx.c].do.o==='move'?ADJ[me.b.indexOf(S.fx.t)]:empty(me.b)).map(p=>({a:'cell',p}));}
+    return(CARDS[S.fx.c].do.o==='move'?ADJ[me.b.indexOf(S.fx.t)]:spots(S,S.fx.t,1)).map(p=>({a:'cell',p}));}
   const r=[],seen={};S.pend.forEach((c,i)=>{if(seen[c]||!ready(S,c))return;seen[c]=1;r.push({a:'res',i});});r.push({a:'end'});return r;}
 const has=(a,b)=>{const m={};for(const x of a)m[x]=(m[x]||0)+1;for(const x of b)if(!m[x]--)return false;return true;}; // a contient b
 /* boucle : un effet déjà résolu ce tour-ci se présente de nouveau, avec les mêmes cartes en jeu et au moins les mêmes en main */
@@ -71,7 +79,8 @@ function finish(S){const a=score(S,0),b=score(S,1),d=a-b||S.p[0].h.length-S.p[1]
 function apply(S,m){const me=S.p[S.cur];
   if(S.ph==='main'){
     if(m.a==='draw'){if(deckN(S))drawN(S,S.cur,R.DRAW);else log(S,{k:'pass'});return settle(S);}
-    rm(me.h,m.c);S.hold=m.c;S.ph='hold';return S;}
+    rm(me.h,m.c);S.hold=m.c;S.paid=[];S.ph=cost(m.c)?'pay':'hold';return S;}
+  if(S.ph==='pay'){rm(me.h,m.c);S.d.push(m.c);S.paid=S.paid.concat(m.c);if(S.paid.length>=cost(S.hold)){log(S,{k:'pay',cs:S.paid,c:S.hold});S.ph='hold';}return S;}
 
   if(S.ph==='limit'){rm(me.h,m.c);S.d.push(m.c);log(S,{k:'limit',c:m.c});if(me.h.length<=R.LIMIT)endTurn(S);return S;}
   if(S.hold!=null){const c=S.hold,old=me.b[m.p];S.hold=null;if(old!==-2){S.d.push(old);log(S,{k:'cover',c:old,o:c});}place(S,c,m.p);return settle(S);}
@@ -86,5 +95,5 @@ function apply(S,m){const me=S.p[S.cur];
   if(m.a==='end'){endTurn(S);return S;}
   const c=S.pend[m.i];S.hist.push({c,pk:S.pend.slice(),b:me.b.filter(x=>x!==-2).sort((a,b)=>a-b).join(),o:S.p[1-S.cur].b.filter(x=>x!==-2).length,h:me.h.slice(),d:S.d.slice(),at:S.trace.length});
   S.pend.splice(m.i,1);S.trace.push(c);S.fx={c,t:null};S.ph='fx';log(S,{k:'res',c});return S;}
-return{VERSION,R,N,U,IX,ADJ,CARDS,newGame,clone,legal,apply,score,deckN,targets,ready,empty,slots};
+return{VERSION,R,N,U,IX,ADJ,CARDS,newGame,clone,legal,apply,score,deckN,targets,ready,empty,slots,spots,cost};
 });
