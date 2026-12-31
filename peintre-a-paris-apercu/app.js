@@ -176,7 +176,7 @@ function render(mine) {
   const deck = deckIds(), fin = finale();
   $("#deckGrid").innerHTML = deck.map(id => `<button class="card-tile deck-tile${fin && pieceOf(id) >= 0 ? " takeable" : ""}" data-deck="${esc(id)}" aria-label="Carte ${esc(label(id))}, face cachée"><img loading="lazy" src="assets/dos.jpg" alt=""><span class="deck-num">${esc(label(id))}</span></button>`).join("") || `<p class="empty">La pioche est vide.</p>`;
   $("#countDeck").textContent = deck.length;
-  $("#deckNote").innerHTML = fin ? "Dans la pioche, il ne reste que des cartes Pénalité : <b>cliquez sur une carte pour la prendre</b>. Son dos arrive sur la table." : "Toutes les cartes du jeu que vous n'avez pas encore révélées, face cachée. Pour en prendre une, tapez son numéro ou sa lettre dès que vous la voyez sur une carte en jeu.";
+  $("#deckNote").innerHTML = fin ? "Il ne reste presque plus que des cartes Pénalité : <b>cliquez sur une Pénalité (cadre doré) pour la prendre</b>. Son dos arrive sur la table." : "Toutes les cartes du jeu que vous n'avez pas encore révélées, face cachée. Pour en prendre une, tapez son numéro ou sa lettre dès que vous la voyez sur une carte en jeu.";
   $("#penCount").textContent = S.penalties.length ? `(${S.penalties.length} × ${G.penaltyMin} min)` : "";
   // machines
   const m = [];
@@ -749,14 +749,14 @@ function renderBoard(added) {
 }
 window.addEventListener("resize", () => S && renderBoard([]));
 $("#tidyBtn").onclick = () => { if (!S) return; commit(s => { Object.keys(s.table).forEach(k => { if (!isPiece(k)) delete s.table[k]; }); }, "a rangé les cartes."); };
-/* v1.9 : la Pioche. Toutes les cartes du jeu pas encore révélées, face cachée (la carte de fin reste cachée).
+/* v1.9 : la Pioche. Toutes les cartes du jeu pas encore révélées, face cachée.
    À l'énigme finale (carte 86 en jeu), il n'y reste que les Pénalités : on les prend une par une, sans pénalité,
    et leur dos (une pièce "p:i") arrive sur la table. Les Pénalités déjà reçues se retournent depuis la Défausse. */
 const pieceOf = id => G.penaltyIds.indexOf(id);
 const finale = () => S.inPlay.some(x => C[x] && C[x].final);
 const byLabel = (a, b) => { const na = /^\d+$/.test(a), nb = /^\d+$/.test(b); return na && nb ? a - b : na ? -1 : nb ? 1 : a.localeCompare(b); };
 function deckIds() {
-  return Object.keys(C).filter(id => id !== "0" && !C[id].end && !has(id) && !S.discard.includes(id) && !S.penalties.includes(id)
+  return Object.keys(C).filter(id => id !== "0" && !has(id) && !S.discard.includes(id) && !S.penalties.includes(id)
     && !(pieceOf(id) >= 0 && S.table["p:" + pieceOf(id)])).sort(byLabel);
 }
 function placeBack(id) {
