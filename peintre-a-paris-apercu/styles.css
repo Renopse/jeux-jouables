@@ -248,7 +248,9 @@ body.viewing .fab{display:none}
 .tilt-ctl{display:flex;gap:10px;align-items:center;margin-top:10px}.tilt-ctl input{flex:1}
 .unused-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}.unused{margin:0}.unused img{width:100%;border-radius:8px;opacity:.85}.unused figcaption{font-size:13px;margin-top:4px}
 .pc-box{border-radius:10px;background:#0a1226}.pc-box.tiltable{perspective:4000px;height:min(60vh,420px);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.pc-box.tiltable canvas{max-height:100%;transition:transform .35s ease}
+.pc-box.tiltable canvas{max-height:100%;transition:transform .06s linear}
 .paint-wrap:has(.tiltable){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
 .tb{padding:6px 10px;font-size:14px}.tb.on{outline:2px solid var(--gold)}
 @media (prefers-reduced-motion:reduce){.pc-box.tiltable canvas{transition:none}}
+
+.tilt-row input[type=range]{flex:1;min-width:120px;accent-color:var(--gold);height:28px}.tilt-row .tl{font-size:13px;opacity:.75}

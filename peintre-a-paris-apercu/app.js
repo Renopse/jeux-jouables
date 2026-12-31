@@ -441,10 +441,10 @@ async function paintStudio({ title, src, crop, zones, check, onWin, failMsg, int
   openModal(`<div class="machine-head"><span class="dot"></span><h2>${esc(title)}</h2></div><p class="muted">${esc(intro)}</p>
     <div class="paint-wrap"><div class="pc-box${tilt ? " tiltable" : ""}"><canvas id="pc" class="paint-canvas"></canvas></div><div>
       ${zones.map(z => `<div class="zone-row"><span class="zl">${esc(z.label)}</span><button class="sw orig on" data-z="${z.key}" data-c="" title="Couleur d'origine"></button>${cols.map(c => `<button class="sw" style="background:${COL[c]}" data-z="${z.key}" data-c="${c}" title="${c}"></button>`).join("")}</div>`).join("")}
-      ${tilt ? `<div class="zone-row"><span class="zl">Inclinaison</span>${TILTS.map(([a, t], i) => `<button class="btn tb${i ? "" : " on"}" data-t="${a}">${t}</button>`).join("")}</div>` : ""}
+      ${tilt ? `<div class="zone-row tilt-row"><label class="zl" for="tiltR">Inclinaison</label><span class="tl">À plat</span><input type="range" id="tiltR" min="0" max="100" step="0.5" value="0"><span class="tl">Rasante</span></div>` : ""}
       ${!S.unlocked.red ? `<p class="small muted">Pas de rouge dans votre nécessaire pour l'instant.</p>` : ""}
       <button class="btn btn-gold" id="pv">Valider</button></div></div>`);
-  $$(".tb").forEach(b => b.onclick = () => { tiltA = +b.dataset.t; $("#pc").style.transform = (b.dataset.t >= 85 ? "scaleY(1.7) " : "") + `rotateX(${b.dataset.t}deg) scale(${b.dataset.t >= 85 ? 2.3 : (1 + .7 * b.dataset.t / 83).toFixed(2)})`; $$(".tb").forEach(x => x.classList.toggle("on", x === b)); });
+  const tr = $("#tiltR"); if (tr) tr.oninput = () => { tiltA = tiltAngle(+tr.value); $("#pc").style.transform = tiltTransform(tiltA); };
   const img = await loadImg(src); const cv = $("#pc"); if (!cv) return;
   const [sx, sy, sw, sh] = crop(img); const w = cv.width = Math.round(sw), h = cv.height = Math.round(sh);
   const ctx = cv.getContext("2d", { willReadFrequently: true });
@@ -492,12 +492,17 @@ function paintY() {
 }
 /* v1.9 : la signature de la carte 76. Les couleurs ne révèlent rien ; une fois l'oiseau (90) réussi,
    la Palette peut changer l'inclinaison : rasante, la toile laisse lire « Vincent », et Valider donne la carte 86. */
-const TILTS = [[0, "À plat"], [45, "Penchée"], [70, "Très penchée"], [87.6, "Rasante"]];
+/* Inclinaison au curseur : la course ralentit vers la fin (plus de précision aux angles rasants).
+   La vue est agrandie progressivement pour que la toile, écrasée, reste lisible. « Vincent » se lit à partir de 78° environ. */
+const TILT_MAX = 89;
+const tiltAngle = v => TILT_MAX * (1 - (1 - v / 100) ** 2);
+const tiltTransform = a => { const k = a / 87.6; return `scaleY(${(1 + .7 * k ** 6).toFixed(3)}) rotateX(${a.toFixed(2)}deg) scale(${(1 + 1.3 * k ** 4).toFixed(3)})`; };
+const TILT_OK = [78, 89];
 function paintSig() {
   paintStudio({ title: "Palette · la signature", src: imgOf("76"), crop: () => [10, 220, 500, 500], tilt: !!S.unlocked.tilt,
     intro: S.unlocked.tilt ? "Repeignez la signature ou la toile… ou changez l'inclinaison du tableau." : "Repeignez la signature ou la toile, puis validez.",
     zones: [{ key: "sig", label: "Signature", mask: "assets/masks/76_sig.png" }, { key: "toile", label: "Toile", mask: "assets/masks/76_toile.png", amount: .6 }],
-    check: (a, t) => t >= 80, failMsg: "Vous ne remarquez rien de nouveau sur cette signature.",
+    check: (a, t) => t >= TILT_OK[0] && t <= TILT_OK[1], failMsg: "Vous ne remarquez rien de nouveau sur cette signature.",
     onWin: () => { commit(s => { s.done.sig = true; }); grant("86", "Palette"); } });
 }
 function paintTheo() {
