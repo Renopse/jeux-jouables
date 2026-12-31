@@ -485,18 +485,30 @@ function setHint(S, a) {
   logm(S, '💬 ' + S.players[a.p].name + ' → ' + valleyName(S, a.valley) + ' : ' + HINTNAME[a.hint] + '.');
   return null;
 }
+// coup d'un bot joué juste après le coup « rec » d'un humain dans la même Vallée : il est annulé avec lui
+function botAfter(S, rec) {
+  const u = !S.duo && S.undo && S.undo[rec.vi];
+  return u && u.turn === S.turn && u.before.lastGi === rec.gi ? u : null;
+}
 function canUndoOwn(S, p) {
   const h = S.hist && S.hist[p], rec = h && h[h.length - 1];
   if (!rec || rec.turn !== S.turn || S.phase !== 'play' || S.players[p].bot) return null;
-  if (S.valleys[rec.vi].lastGi !== rec.gi) return null;
+  if (S.valleys[rec.vi].lastGi !== rec.gi && !botAfter(S, rec)) return null;
   if (S.duo && S.actCount - 1 !== rec.gi) return null;
   if (rec.disc != null && !S.discard.includes(rec.disc) && !S.deck.includes(rec.disc)) return null;
   return rec;
 }
 function undoOwn(S, a) {
   const rec = canUndoOwn(S, a.p);
-  if (!rec) return 'Ce coup ne peut plus être annulé (quelqu’un a joué après dans cette Vallée, ou le tour est fini).';
+  if (!rec) return 'Ce coup ne peut plus être annulé (un autre joueur a joué après dans cette Vallée, ou le tour est fini).';
   const p = a.p, vi = rec.vi;
+  const bot = S.valleys[vi].lastGi !== rec.gi ? botAfter(S, rec) : null;
+  if (bot) {  // le bot a répondu entre-temps : son coup est repris d'abord, sans lui interdire de le rejouer
+    const ban = S.valleys[vi].ban;
+    const err = undoBot(S, { p, valley: vi }); if (err) return err;
+    S.log.pop();
+    if (ban) S.valleys[vi].ban = ban; else delete S.valleys[vi].ban;
+  }
   if (S.valleys[vi].ban) rec.before.ban = S.valleys[vi].ban;
   S.valleys[vi] = rec.before;
   if (rec.disc != null) takeBack(S, [rec.disc]);
@@ -515,7 +527,7 @@ function undoOwn(S, a) {
     const L = S.longest[f]; if (L.v != null) L.len = longestNetwork(S.valleys[L.v], f);
   }
   S.hist[p].pop();
-  logm(S, '↶ ' + S.players[p].name + ' annule son coup dans la ' + valleyName(S, vi) + '.');
+  logm(S, '↶ ' + S.players[p].name + ' annule son coup dans la ' + valleyName(S, vi) + (bot ? ', et celui que ' + S.players[bot.p].name + ' avait joué ensuite' : '') + '.');
   return null;
 }
 function applyAction(S, a) {
@@ -596,10 +608,10 @@ function applyAction(S, a) {
     }
   }
   if (a.side === 'L') updateLongest(S, a.valley);
-  advance(S);
+  advance(S, a.p);
   return null;
 }
-function advance(S) {
+function advance(S, actor) {
   if (S.duo) {
     if (S.bonus.some(b => b.length)) return;
     // passer au choix suivant si le joueur courant a posé
@@ -618,6 +630,8 @@ function advance(S) {
   if (S.done.every(x => x) && S.bonus.every(q => !q.length)) {
     // l'humain valide les coups des bots dans ses Vallées avant la fin du tour (il peut encore annuler ou suggérer)
     S.wait = S.players.map((_, p) => p).filter(p => !S.players[p].bot && valleysOf(S, p).some(vi => S.players[partnerOf(S, vi, p)].bot));
+    // celui dont le coup termine le tour valide aussi, sinon il ne pourrait jamais annuler ce coup
+    if (actor != null && !S.players[actor].bot && !S.wait.includes(actor)) S.wait.push(actor);
     if (!S.wait.length) endTurn(S);
   }
 }
@@ -996,4 +1010,4 @@ function botMove(S, p) {
   return { p, ...best };
 }
 
-if (typeof module !== 'undefined') module.exports = { suggest, HINTS, canUndoOwn, valleyWidth, XP, OBJROWS, DEFAULT_COUNTS, buildDeck, setupTiles, countsTotal, BASE_N, objOf, setObjMap: m => { OBJMAP = m; }, STRATS, scoreObjective, valleyStats, objLabel, FAMILY, newGame, applyAction, botMove, todo, scoreValley, TILES, valleysOf, finish, objStatus, longestNetwork };
+if (typeof module !== 'undefined') module.exports = { suggest, HINTS, canUndoOwn, botAfter, valleyWidth, XP, OBJROWS, DEFAULT_COUNTS, buildDeck, setupTiles, countsTotal, BASE_N, objOf, setObjMap: m => { OBJMAP = m; }, STRATS, scoreObjective, valleyStats, objLabel, FAMILY, newGame, applyAction, botMove, todo, scoreValley, TILES, valleysOf, finish, objStatus, longestNetwork };

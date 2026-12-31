@@ -231,7 +231,7 @@ function render() {
   let status = '';
   if (!td) {
     if (S.duo) status = S.bonus.some(b => b.length) ? 'Attente de la tuile bonus…' : 'Au tour de ' + esc(S.players[duoActor(S)].name) + '…';
-    else if (S.wait && S.wait.includes(me)) status = 'Les bots ont joué dans vos Vallées : validez pour finir le tour, ou annulez un coup (↶), ou suggérez une autre tuile. <button id="okturn" class="primary">✓ Valider et finir le tour</button>';
+    else if (S.wait && S.wait.includes(me)) status = (valleysOf(S, me).some(vi => S.players[partnerOf(S, vi, me)].bot) ? 'Les bots ont joué dans vos Vallées : validez pour finir le tour, ou annulez un coup (↶), ou suggérez une autre tuile.' : 'Tout le monde a joué : validez pour finir le tour, ou annulez votre coup (↶).') + ' <button id="okturn" class="primary">✓ Valider et finir le tour</button>';
     else if (S.wait && S.wait.length) status = 'Fin du tour : en attente de ' + S.wait.map(i => esc(S.players[i].name)).join(', ');
     else status = 'En attente des autres joueurs : ' + S.players.map((p, i) => S.done[i] ? '' : esc(p.name)).filter(Boolean).join(', ');
   } else if (td.kind === 'bonus') status = '✨ Tuile bonus ! Posez-la côté paysage dans la ' + esc(valleyName(S, td.valley, me)) + ', ou défaussez-la.';
@@ -248,7 +248,10 @@ function render() {
   $('#handtitle').textContent = td && td.kind === 'bonus' ? 'Tuile bonus' : S.duo ? 'Tuiles proposées' : 'Votre main';
   const own = canUndoOwn(S, me);
   $('#undoown').hidden = !own;
-  if (own) $('#undoown').textContent = '↶ Annuler mon dernier coup (' + valleyName(S, own.vi, me) + ')';
+  if (own) {
+    const after = S.valleys[own.vi].lastGi !== own.gi ? botAfter(S, own) : null;
+    $('#undoown').textContent = '↶ Annuler mon dernier coup (' + valleyName(S, own.vi, me) + ')' + (after ? ' et celui de ' + S.players[after.p].name : '');
+  }
   $('#hand').innerHTML = hand.map(id => {
     const on = sel && sel.tile === id;
     const can = !!td;

@@ -24,3 +24,6 @@ Jeu de Renaud, Pierrick et Loïc (tuiles hexagonales recto paysage / verso objec
 ## Retours
 - Formulaire commun « Retours – Jeux jouables » (jeu = « Sweet Valley »), envoyé par la boîte « Instructions pour Claude » du jeu. Statut dans la colonne « Statut » (« Fait v1.22 », etc.).
 - Ancienne feuille propre au jeu (« Instructions Claude ») : plus alimentée depuis la v1.22 ; ses lignes ont été recopiées dans la feuille commune.
+
+### Retours traités
+- v1.23 (31/12/2026, Pierrick) « Parfois on ne peut pas annuler son coup » : le coup d'un bot joué juste après dans la même Vallée est annulé avec celui du joueur (`botAfter`, `undoOwn`) ; à 3 joueurs ou plus, celui dont le coup termine le tour le valide (`S.wait` dans `advance`). Toujours impossible, volontairement : si un autre humain a joué après dans la même Vallée. Variante 2 joueurs inchangée (choix alternés dans une offre commune).

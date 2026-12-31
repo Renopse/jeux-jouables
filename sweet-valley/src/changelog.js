@@ -1,5 +1,9 @@
 // ===== Journal des versions (le plus récent en premier) =====
 const CHANGELOG = [
+  { v: '1.23', d: '31/12/2026', items: [
+    'Annuler son coup : le bouton « ↶ Annuler mon dernier coup » ne disparaît plus quand un bot joue juste après vous dans la même Vallée. Le coup du bot est annulé avec le vôtre, et il rejouera après vous.',
+    'Annuler son coup : à 3 joueurs ou plus, le joueur dont le coup termine le tour peut maintenant l’annuler. Le tour suivant ne commence que quand il clique sur « ✓ Valider et finir le tour ».'
+  ] },
   { v: '1.22', d: '25/12/2026', items: [
     'Le jeu rejoint les autres jeux jouables : nouvelle adresse https://renopse.github.io/jeux-jouables/sweet-valley/ (l’ancienne adresse y renvoie automatiquement).',
     'La boîte « Instructions pour Claude » envoie maintenant vers le formulaire commun « Retours – Jeux jouables », avec un type de retour (bug, interface, règle…).',
