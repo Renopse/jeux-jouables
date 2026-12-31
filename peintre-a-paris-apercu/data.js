@@ -4,7 +4,7 @@
 window.GAME = {
   title: "Peintre à Paris",
   slug: "peintre-a-paris",
-  version: "v1.9-apercu19",
+  version: "v1.9-apercu20",
   durationMin: 60,
   penaltyMin: 3,
 
@@ -151,7 +151,7 @@ window.GAME = {
             hint: ["Sous la signature d'Émile, d'étranges coups de pinceau. Comment les regarder ? Pensez à ce que vous a appris le tableau de l'oiseau.",
                    "Palette → carte 76 → cliquez sur la signature, poussez le curseur d'inclinaison presque au bout : on lit « Vincent ». Validez : carte 86."] },
     "86": { title: "Pris sur le fait", color: "gray", shows: [], discards: ["76", "V", "35"], final: true,
-            hint: ["« Un grand artiste apprend de ses erreurs, celles qu'il a faites ou aurait pu faire. » Retournez TOUTES les cartes Pénalité (bouton sur cette carte) : leurs dos arrivent sur la table, assemblez-les.",
+            hint: ["« Un grand artiste apprend de ses erreurs, celles qu'il a faites ou aurait pu faire. » Il vous faut TOUTES les cartes Pénalité : celles reçues (onglet Défausse, bouton « Poser son dos sur la table ») et celles restées dans l'onglet Pioche (cliquez dessus). Leurs dos arrivent sur la table : assemblez-les.",
                    "Assemblés, les dos forment l'opération 5 − 3. Prenez la carte 2."] },
     "2":  { title: "Un peintre reconnu", color: "gray", shows: [], end: true, hint: null },
 
@@ -233,7 +233,7 @@ window.GAME = {
     "70": ["Il vous faut une toile pour dessiner… Et si l'affiche faisait l'affaire ?", null],
     "77": ["De quoi avez-vous réellement besoin ?", null],
     "90": ["Peut-être essayer de le peindre ? Dans la Palette, c'est la lumière qu'on déplace.", null],
-    "86": ["Vous ne vous êtes jamais trompé ? Mais si vous vous étiez trompé, quelle carte auriez-vous ? (Bouton « Retourner les cartes Pénalité » sur cette carte.)", null],
+    "86": ["Vous ne vous êtes jamais trompé ? Mais si vous vous étiez trompé, quelle carte auriez-vous ? Regardez ce qu'il reste dans la Pioche.", null],
     "98": ["Et si vous faisiez un beau portrait du galeriste ? Il se trouve un peu pâle…", null],
     "N":  ["N, F, C, G : si vous faites correspondre les fleurs… ne voyez-vous pas quelque chose apparaître ?", null],
     "C":  ["N, F, C, G : si vous faites correspondre les fleurs… ne voyez-vous pas quelque chose apparaître ?", null],

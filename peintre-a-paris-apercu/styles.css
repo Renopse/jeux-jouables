@@ -254,3 +254,6 @@ body.viewing .fab{display:none}
 @media (prefers-reduced-motion:reduce){.pc-box.tiltable canvas{transition:none}}
 
 .tilt-row input[type=range]{flex:1;min-width:120px;accent-color:var(--gold);height:28px}.tilt-row .tl{font-size:13px;opacity:.75}
+.deck-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.deck-num{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:46px;height:46px;padding:0 8px;border-radius:23px;background:#1b2540e6;border:3px solid #e9edf5;color:#fff;font:800 20px/40px system-ui,sans-serif;text-align:center}
+.deck-tile.takeable{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}

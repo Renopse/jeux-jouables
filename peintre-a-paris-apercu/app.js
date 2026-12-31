@@ -173,6 +173,10 @@ function render(mine) {
   $("#discardGrid").innerHTML = S.discard.map(id => tile(id, false)).join("") || `<p class="empty">Rien pour l'instant.</p>`;
   $("#penGrid").innerHTML = S.penalties.map(id => tile(id, false)).join("") || `<p class="empty">Aucune, bravo !</p>`;
   $("#countDiscard").textContent = S.discard.length + S.penalties.length;
+  const deck = deckIds(), fin = finale();
+  $("#deckGrid").innerHTML = deck.map(id => `<button class="card-tile deck-tile${fin && pieceOf(id) >= 0 ? " takeable" : ""}" data-deck="${esc(id)}" aria-label="Carte ${esc(label(id))}, face cachée"><img loading="lazy" src="assets/dos.jpg" alt=""><span class="deck-num">${esc(label(id))}</span></button>`).join("") || `<p class="empty">La pioche est vide.</p>`;
+  $("#countDeck").textContent = deck.length;
+  $("#deckNote").innerHTML = fin ? "Dans la pioche, il ne reste que des cartes Pénalité : <b>cliquez sur une carte pour la prendre</b>. Son dos arrive sur la table." : "Toutes les cartes du jeu que vous n'avez pas encore révélées, face cachée. Pour en prendre une, tapez son numéro ou sa lettre dès que vous la voyez sur une carte en jeu.";
   $("#penCount").textContent = S.penalties.length ? `(${S.penalties.length} × ${G.penaltyMin} min)` : "";
   // machines
   const m = [];
@@ -220,6 +224,10 @@ document.addEventListener("click", e => {
     if (selecting && S.inPlay.includes(id)) { selected.has(id) ? selected.delete(id) : selected.add(id); render(); updateCombineBar(); return; }
     showCard(id); return;
   }
+  const dk = e.target.closest("[data-deck]");
+  if (dk) { if (!guardStarted()) return; const id = dk.dataset.deck;
+    if (finale() && pieceOf(id) >= 0) return placeBack(id);
+    toast("Pour prendre une carte de la pioche, tapez son numéro ou sa lettre quand vous la voyez sur une carte en jeu."); return; }
   const o = e.target.closest("[data-open]");
   if (o) { const k = o.dataset.open; if (k === "rules") showRules(); if (k === "hint") showHintPicker(); if (k === "feedback") showFeedback(); return; }
   const mc = e.target.closest("[data-machine]");
@@ -351,7 +359,7 @@ function showCard(id, fresh) {
         ${c.unlock === "tilt" ? `<div class="note">La <b>Palette</b> sait maintenant <b>incliner</b> un tableau.</div>` : ""}
         ${c.unlock === "piano" ? `<div class="note">La machine <b>Piano</b> est disponible dans la barre d'actions.</div>` : ""}
         <div class="btn-row">
-          ${c.final && inPlay ? `<button class="btn btn-gold" id="backsBtn">Retourner les cartes Pénalité</button>` : ""}
+          ${pen && !fresh && finale() && S.penalties.includes(id) && !S.table["p:" + pieceOf(id)] ? `<button class="btn btn-gold" id="backOne">Poser son dos sur la table</button>` : ""}
           ${inPlay && !fresh && hintOf(id) ? `<button class="btn" id="hintThis">Indice</button>` : ""}
           ${inPlay && !fresh && id !== "0" ? `<button class="btn ghost" id="discardBtn">Défausser</button>` : ""}
           ${S.discard.includes(id) ? `<button class="btn" id="backBtn">Remettre en jeu</button>` : ""}
@@ -368,7 +376,7 @@ function showCard(id, fresh) {
     if (["no", "gone"].includes(evaluate(t))) return take(t); // refus : la carte actuelle reste ouverte, avec le message
     closeModal(); take(t); };
   const on = (s, f) => { const el = $(s); if (el) el.onclick = f; };
-  on("#backsBtn", () => { placePenaltyBacks(); closeModal(); });
+  on("#backOne", () => { closeModal(); placeBack(id); });
   on("#hintThis", () => showHint(id));
   $$("[data-hot]").forEach(b => { if (pendingTakes.includes(b.dataset.hot)) b.classList.add("queued"); b.onclick = e => { e.stopPropagation(); const t = b.dataset.hot; if (!pendingTakes.includes(t)) pendingTakes.push(t); b.classList.add("queued"); toast(`La carte ${label(t)} s'ouvrira quand vous fermerez celle-ci.`); }; });
   on("#discardBtn", () => { commit(s => { s.inPlay = s.inPlay.filter(x => x !== id); s.discard.push(id); delete s.table[id]; }, `a défaussé la carte ${label(id)}.`); closeModal(); });
@@ -741,15 +749,24 @@ function renderBoard(added) {
 }
 window.addEventListener("resize", () => S && renderBoard([]));
 $("#tidyBtn").onclick = () => { if (!S) return; commit(s => { Object.keys(s.table).forEach(k => { if (!isPiece(k)) delete s.table[k]; }); }, "a rangé les cartes."); };
-function placePenaltyBacks() {
+/* v1.9 : la Pioche. Toutes les cartes du jeu pas encore révélées, face cachée (la carte de fin reste cachée).
+   À l'énigme finale (carte 86 en jeu), il n'y reste que les Pénalités : on les prend une par une, sans pénalité,
+   et leur dos (une pièce "p:i") arrive sur la table. Les Pénalités déjà reçues se retournent depuis la Défausse. */
+const pieceOf = id => G.penaltyIds.indexOf(id);
+const finale = () => S.inPlay.some(x => C[x] && C[x].final);
+const byLabel = (a, b) => { const na = /^\d+$/.test(a), nb = /^\d+$/.test(b); return na && nb ? a - b : na ? -1 : nb ? 1 : a.localeCompare(b); };
+function deckIds() {
+  return Object.keys(C).filter(id => id !== "0" && !C[id].end && !has(id) && !S.discard.includes(id) && !S.penalties.includes(id)
+    && !(pieceOf(id) >= 0 && S.table["p:" + pieceOf(id)])).sort(byLabel);
+}
+function placeBack(id) {
+  const k = "p:" + pieceOf(id); if (S.table[k]) return;
   const { pos } = boardLayout();
-  const bottom = Math.max(PAD, ...Object.values(pos).map(p => p.y + CHT));
-  const order = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - .5);
-  commit(s => {
-    order.forEach((p, i) => { s.table["p:" + p] = { x: PAD + (i % 5) * 190, y: bottom + 30 + Math.floor(i / 5) * 230, r: [0, 90, 180, 270][Math.floor(Math.random() * 4)], f: 0, z: 50 + i }; });
-  }, "a retourné toutes les cartes Pénalité sur la table.");
-  toast("Les dos des 8 cartes Pénalité sont sur la table : déplacez-les et faites-les pivoter (⟳) pour les assembler.");
-  $$(".tab")[0].click();
+  const bottom = Math.max(PAD, ...Object.entries(pos).filter(([q]) => !isPiece(q)).map(([, p]) => p.y + CHT));
+  const n = Object.keys(S.table).filter(isPiece).length;
+  commit(s => { s.table[k] = { x: PAD + (n % 5) * 190, y: bottom + 30 + Math.floor(n / 5) * 230, r: [0, 90, 180, 270][Math.floor(Math.random() * 4)], f: 0, z: 50 + n }; },
+    `a retourné la carte Pénalité ${id} : son dos est sur la table.`);
+  toast(`Le dos de la carte ${id} est sur la table (${n + 1} sur ${G.penaltyIds.length}). Déplacez les pièces et faites-les pivoter (⟳) pour les assembler.`);
 }
 
 /* ---------------- victoire ---------------- */
@@ -777,7 +794,8 @@ function showRules() {
   <li>Les <b>machines</b> (en vert) s'utilisent dans l'application : Palette, Cuisine, Piano.</li>
   <li><b>Se déplacer dans Paris</b> : posez sur le plan de Paris (carte 13) la carte qui vous mène quelque part, son viseur rond sur le lieu. Les rues visibles dans les fentes forment le numéro de la carte à prendre.</li>
   <li>Les cartes devenues inutiles sont <b>défaussées automatiquement</b>.</li></ul>
-  <h3>Pénalités</h3><ul><li>Une mauvaise combinaison ou une erreur dans une machine coûte <b>${G.penaltyMin} minutes</b>. Les cartes Pénalité sont conservées dans l'onglet Défausse… elles pourraient servir.</li></ul>
+  <h3>Pénalités</h3><ul><li>Une mauvaise combinaison ou une erreur dans une machine coûte <b>${G.penaltyMin} minutes</b>. Les cartes Pénalité reçues sont conservées dans l'onglet Défausse… elles pourraient servir.</li>
+  <li>L'onglet <b>Pioche</b> montre, face cachée, toutes les cartes que vous n'avez pas encore révélées.</li></ul>
   <h3>Jouer à plusieurs</h3><ul><li>Partagez le code ou le lien de la partie (bouton « Partie » en haut). Chacun voit les mêmes cartes, à la même place, et le même chrono.</li>
   <li>Les cartes en jeu sont sur une table partagée : glissez-les pour les déplacer, les rapprocher ou les superposer, ⟳ pour les pivoter, ⇆ pour les retourner. Touchez une carte pour l'agrandir.</li></ul>
   <h3>Indices</h3><ul><li>Bloqués ? Le bouton « Indice » donne un coup de pouce, puis la solution. Ils comptent dans le score final.</li></ul></div>`);
