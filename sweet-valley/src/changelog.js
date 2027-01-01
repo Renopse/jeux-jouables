@@ -1,5 +1,10 @@
 // ===== Journal des versions (le plus récent en premier) =====
 const CHANGELOG = [
+  { v: '1.24', d: '01/01/2027', items: [
+    'Rivières redessinées : plus aucun trait clair au milieu. L’eau est d’une seule teinte, serpente entre des berges irrégulières, avec quelques vaguelettes ; celles qui s’arrêtent se jettent dans un étang.',
+    'Le Papillon est maintenant un dessin bien bleu, identique sur tous les appareils et sur la planche à imprimer (selon l’appareil, l’ancien pouvait s’afficher en orange).',
+    'Fonds des objectifs : une couleur franche par famille. Orangé = items, violet = absence (c’était le gris trop proche du bleu), vert = terrains, bleu = chemins et rivières, jaune = grands défis. La feuille de score suit les mêmes couleurs.'
+  ] },
   { v: '1.23', d: '31/12/2026', items: [
     'Annuler son coup : le bouton « ↶ Annuler mon dernier coup » ne disparaît plus quand un bot joue juste après vous dans la même Vallée. Le coup du bot est annulé avec le vôtre, et il rejouera après vous.',
     'Annuler son coup : à 3 joueurs ou plus, le joueur dont le coup termine le tour peut maintenant l’annuler. Le tour suivant ne commence que quand il clique sur « ✓ Valider et finir le tour ».'

@@ -4,7 +4,7 @@ const TERR = { F: { n: 'Forêt', np: 'Forêts', c: '#2f7a3e' }, P: { n: 'Plaine'
                M: { n: 'Montagne', np: 'Montagnes', c: '#8d8c94' }, L: { n: 'Lande', np: 'Landes', c: '#a2569f' } };
 // 5 items très connus, aux couleurs bien distinctes (rouge, orange, jaune, vert, bleu) : végétaux et animaux qu'on trouve dans une vallée
 const ITEMS = { C: { n: 'Pomme', np: 'Pommes', e: '🍎', g: 'f', c: '#d62828' }, P: { n: 'Renard', np: 'Renards', e: '🦊', g: 'm', c: '#f08a24' }, T: { n: 'Tournesol', np: 'Tournesols', e: '🌻', g: 'm', c: '#f4c20d' },
-                R: { n: 'Trèfle', np: 'Trèfles', e: '🍀', g: 'm', c: '#2e9e44' }, K: { n: 'Papillon', np: 'Papillons', e: '🦋', g: 'm', c: '#2b7bd6' } };
+                R: { n: 'Trèfle', np: 'Trèfles', e: '🍀', g: 'm', c: '#2e9e44' }, K: { n: 'Papillon', np: 'Papillons', e: '🦋', g: 'm', c: '#1557e0' } };
 const DIRS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];   // voisin par bord k (hex à bord plat, y vers le bas)
 const TURNS = 8;
 const key = (q, r) => q + ',' + r;
@@ -104,7 +104,8 @@ function buildDeck(counts, rnd = Math.random) {
   return { objMap: map, extra, ids };
 }
 function countsTotal(counts) { return OBJROWS.reduce((a, r) => a + Math.max(0, Math.floor((counts || DEFAULT_COUNTS)[r.id] || 0)), 0); }
-const FAMCOL = { items: '#f8d5c2', surtuile: '#e2d9f1', terrain: '#d5eac6', chemin: '#cfe4f3', defi: '#f5df98', divers: '#f2d6e2', absence: '#e1e6ea' };
+// une teinte franche et bien distincte par famille (orangé, vert, bleu, jaune, violet ; brun et rose pour les familles hors paquet par défaut)
+const FAMCOL = { items: '#ffb695', surtuile: '#d3b48c', terrain: '#b4e08f', chemin: '#9fd3f7', defi: '#ffe05c', divers: '#ffa9d0', absence: '#cfb5f2' };
 const FAMNAME = { items: 'Items', surtuile: 'Items sur les tuiles', terrain: 'Terrains', chemin: 'Chemins et rivières', defi: 'Grands défis', divers: 'Divers', absence: 'Absence' };
 function aucun(i) { return (ITEMS[i].g === 'm' ? 'aucun ' : 'aucune ') + ITEMS[i].n; }
 function objInfo(o) {

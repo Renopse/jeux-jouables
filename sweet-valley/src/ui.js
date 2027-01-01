@@ -16,10 +16,46 @@ let net = { peer: null, conns: [], conn: null, code: null, lobby: [], seats: 4, 
 // ---------- tuiles tour (même dessin que sur la planche à imprimer)
 // Tuiles spéciales : tours 1 à 8 (le soleil se lève puis se couche) et bonus du plus long chemin / de la plus longue rivière.
 // specialSVG(spec, pointy) -> chaîne <svg> ; spec = {type:'turn', n} ou {type:'bonus', f:'p'|'r'}
-// rivière « naturelle » : berges, eau, reflet doux et quelques scintillements irréguliers (plus de marquage central façon route)
-function riverPath(d, w = 1) {
-  return `<path d="${d}" fill="none" stroke="#2f6e98" stroke-width="${0.22 * w}" stroke-linecap="round" stroke-opacity=".85"/><path d="${d}" fill="none" stroke="#4f9fd4" stroke-width="${0.16 * w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#86c8ee" stroke-width="${0.07 * w}" stroke-linecap="round" stroke-opacity=".7"/><path d="${d}" fill="none" stroke="#eef8fd" stroke-width="${0.022 * w}" stroke-linecap="round" stroke-dasharray=".015 .19 .035 .27" stroke-opacity=".9"/>`;
+// rivière « naturelle » : un filet d'eau d'une seule teinte, aux berges irrégulières, qui serpente un peu, avec quelques vaguelettes
+// décalées du milieu. Jamais de trait ni de bande au centre (c'est ce qui la faisait ressembler à une route).
+const WATER = '#3f9bdc', BANK = '#1f5f93', RIPPLE = '#c4e6fa';
+function riverPoints(d, n = 28) {   // « M… C… » ou « M… L… » -> points réguliers [x, y, normale x, normale y, t]
+  const v = d.match(/-?\d*\.?\d+/g).map(Number), P = [];
+  const [x0, y0] = v, [x3, y3] = v.slice(-2), [x1, y1, x2, y2] = v.length === 8 ? v.slice(2, 6) : [x0 + (x3 - x0) / 3, y0 + (y3 - y0) / 3, x0 + 2 * (x3 - x0) / 3, y0 + 2 * (y3 - y0) / 3];
+  for (let k = 0; k <= n; k++) {
+    const t = k / n, u = 1 - t;
+    const dx = u * u * (x1 - x0) + 2 * u * t * (x2 - x1) + t * t * (x3 - x2), dy = u * u * (y1 - y0) + 2 * u * t * (y2 - y1) + t * t * (y3 - y2), L = Math.hypot(dx, dy) || 1;
+    P.push([u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3, -dy / L, dx / L, t]);
+  }
+  return P;
 }
+function riverPath(d, w = 1) {
+  const pts = riverPoints(d), pond = / L0,0$/.test(d);   // une rivière qui s'arrête au centre se jette dans un étang
+  let seed = 7; for (const c of d) seed = (seed * 31 + c.charCodeAt(0)) % 9973;
+  const ph = seed % 6.28, len = pts.reduce((a, p, k) => k ? a + Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) : 0, 0);
+  const waves = Math.max(1, Math.round(len / 0.62));
+  // aux deux bouts, axe et largeur sont fixes : les rivières se raccordent d'une tuile à l'autre
+  const env = t => Math.min(1, Math.sin(Math.PI * t) * 1.5), mid = t => 0.035 * w * env(t) * Math.sin(2 * Math.PI * waves * t + (seed % 2 ? Math.PI : 0));
+  const edge = (side, half, amp, f) => pts.map(([x, y, nx, ny, t]) => { const o = mid(t) + side * w * (half + amp * env(t) * Math.sin(f * waves * t + ph + side)); return (x + nx * o).toFixed(3) + ',' + (y + ny * o).toFixed(3); });
+  const band = (half, amp, f) => 'M' + edge(1, half, amp, f).concat(edge(-1, half, amp, f).reverse()).join('L') + 'Z';
+  const bank = `<path d="${band(0.107, 0.02, 9)}" fill="${BANK}"/>`, water = `<path d="${band(0.084, 0.017, 9)}" fill="${WATER}"/>`;
+  let rip = '';
+  const nr = Math.max(2, Math.round(len / 0.24));
+  for (let k = 0; k < nr; k++) {
+    const t = (k + 0.5 + 0.25 * Math.sin(seed + k * 2.3)) / nr, [x, y, nx, ny] = pts[Math.round(t * (pts.length - 1))], o = mid(t) + (k % 2 ? 1 : -1) * 0.036 * w, s = (0.8 + 0.3 * Math.sin(seed + k)) * w;
+    rip += `<path d="M-0.045,0.008 Q-0.022,-0.022 0,0.004 T0.045,0" transform="translate(${(x + nx * o).toFixed(3)} ${(y + ny * o).toFixed(3)}) scale(${s.toFixed(2)})" fill="none" stroke="${RIPPLE}" stroke-width="0.014" stroke-linecap="round"/>`;
+  }
+  const lake = (rx, ry, c) => pond ? `<ellipse cx="0" cy="0" rx="${rx}" ry="${ry}" fill="${c}"/>` : '';
+  return bank + lake(0.243, 0.193, BANK) + water + lake(0.22, 0.17, WATER) + rip;
+}
+// papillon dessiné (bleu) : l'emoji 🦋 est orange sur certains appareils, et sur la planche imprimée
+function butterfly(x, y, sz) {
+  return `<use href="#papillon" transform="translate(${x} ${y}) scale(${sz})"/>`;
+}
+const BUTTERFLY = `<g id="papillon"><g stroke="#0b2f86" stroke-width=".045" stroke-linejoin="round"><path id="papaile" d="M.03,-.06 C.1,-.38 .36,-.5 .48,-.38 C.56,-.26 .44,-.02 .2,.03 C.42,.06 .44,.28 .32,.38 C.2,.46 .07,.28 .03,.08 Z" fill="#1557e0"/><use href="#papaile" transform="scale(-1 1)"/></g><g fill="#5cc3ff"><path id="paptache" d="M.13,-.1 C.18,-.27 .31,-.36 .38,-.31 C.42,-.22 .32,-.09 .13,-.1 Z M.13,.1 C.25,.09 .32,.2 .26,.28 C.2,.3 .14,.2 .13,.1 Z"/><use href="#paptache" transform="scale(-1 1)"/></g><path d="M0,-.16 C-.07,-.3 -.1,-.38 -.16,-.42 M0,-.16 C.07,-.3 .1,-.38 .16,-.42" fill="none" stroke="#14213d" stroke-width=".035" stroke-linecap="round"/><ellipse cx="0" cy=".03" rx=".045" ry=".23" fill="#14213d"/></g>`;
+// un item dans un dessin SVG, centré en (x, y) ; itemHTML : le même dans du texte
+function itemGlyph(i, x, y, sz) { return i === 'K' ? butterfly(x, y, sz * 1.15) : `<text x="${x}" y="${y}" font-size="${sz}" text-anchor="middle" dominant-baseline="central">${ITEMS[i].e}</text>`; }
+function itemHTML(i) { return i === 'K' ? '<svg viewBox="-.55 -.55 1.1 1.1" style="width:1.2em;height:1.2em;vertical-align:-.22em"><use href="#papillon"/></svg>' : ITEMS[i].e; }
 const EDGE = '#1a1a1a', EDGE_W = 0.045, RED = '#d62828';   // bord noir de toutes les tuiles, liseré rouge des objectifs et bonus
 function specialSVG(spec, pointy) {
   const sq = spec.type === 'turn';   // les tuiles tour sont carrées
@@ -58,10 +94,17 @@ function specialSVG(spec, pointy) {
 }
 
 // ---------- dessin des tuiles
+// data.js note les rivières <river d="…"/> et le papillon par son emoji : on met ici les vrais dessins (une fois par tuile)
+const ART = [];
+function tileArt(id) {
+  return ART[id] || (ART[id] = TILES[id].s.replace(/<river d="([^"]*)"\/>/g, (m, d) => riverPath(d)));
+}
 function landscapeG(id, rot, x, y, extra = '') {
   const T = TILES[id];
   // les items restent à l'endroit quand la tuile tourne : chaque emoji est placé dans un groupe contre-tourné
-  const svg = rot % 6 ? T.s.replace(/<text x="([-\d.]+)" y="([-\d.]+)"([^>]*)>([^<]*)<\/text>/g, (m, a, b, rest, txt) => `<g transform="translate(${a} ${b}) rotate(${-60 * rot})"><text x="0" y="0"${rest}>${txt}</text></g>`) : T.s;
+  let svg = tileArt(id);
+  if (rot % 6) svg = svg.replace(/<text x="([-\d.]+)" y="([-\d.]+)"([^>]*)>([^<]*)<\/text>/g, (m, a, b, rest, txt) => `<g transform="translate(${a} ${b}) rotate(${-60 * rot})"><text x="0" y="0"${rest}>${txt}</text></g>`);
+  svg = svg.replace(/<text x="([-\d.]+)" y="([-\d.]+)"[^>]*>🦋<\/text>/g, (m, a, b) => butterfly(a, b, 0.33));
   return `<g transform="translate(${x} ${y}) rotate(${60 * rot})" ${extra}><g clip-path="url(#hexclip)"><polygon points="${HEXPTS}" fill="${TERR[T.t].c}"/>${svg}<polygon points="${HEXPTS}" fill="none" stroke="${EDGE}" stroke-width="${2 * EDGE_W}"/></g></g>`;
 }
 function tileSVG(id, rot = 0, cls = '') {
@@ -75,10 +118,10 @@ const OBJEDGE = `<svg class="edge" viewBox="-1 -0.866 2 1.732" preserveAspectRat
 // ---------- icônes des objectifs : petits dessins précis (terrain, item, chemin, rivière, nombre), sans symbole ambigu
 const IC_HEX = (x, y, r, fill, extra = '') => `<polygon transform="translate(${x} ${y}) scale(${r})" points="${HEXPTS}" fill="${fill}" stroke="#4a3b2a" stroke-width="${0.09 / r * 0.5}"/>${extra}`;
 const IC_NEUTRAL = '#efe6cf';
-function icItem(i, x, y, sz = 0.5) { return `<circle cx="${x}" cy="${y}" r="${sz * 0.62}" fill="#fffaf0" stroke="${ITEMS[i].c}" stroke-width="0.05"/><text x="${x}" y="${y + sz * 0.04}" font-size="${sz * 0.78}" text-anchor="middle" dominant-baseline="central">${ITEMS[i].e}</text>`; }
+function icItem(i, x, y, sz = 0.5) { return `<circle cx="${x}" cy="${y}" r="${sz * 0.62}" fill="#fffaf0" stroke="${ITEMS[i].c}" stroke-width="0.05"/>` + itemGlyph(i, x, y + sz * 0.04, sz * 0.78); }
 function icNum(t, x, sz = 0.5) { return `<text x="${x}" y="0.02" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="${sz}" fill="#4a3b2a" text-anchor="middle" dominant-baseline="central">${t}</text>`; }
 function icSlash(x, y, r) { return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#d62828" stroke-width="0.07"/><line x1="${x - r * 0.7}" y1="${y + r * 0.7}" x2="${x + r * 0.7}" y2="${y - r * 0.7}" stroke="#d62828" stroke-width="0.07"/>`; }
-function icLine(kind, d, w = 0.55) { return kind === 'r' ? riverPath(d, w) : `<path d="${d}" fill="none" stroke="#8a6a3e" stroke-width="${0.19 * w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#efdcb0" stroke-width="${0.11 * w}" stroke-linecap="round"/>`; }
+function icLine(kind, d, w = 0.55) { return kind === 'r' ? `<path d="${d}" fill="none" stroke="${BANK}" stroke-width="${0.24 * w}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${WATER}" stroke-width="${0.17 * w}" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${d}" fill="none" stroke="#8a6a3e" stroke-width="${0.19 * w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#efdcb0" stroke-width="${0.11 * w}" stroke-linecap="round"/>`; }
 function icRow(parts) {   // parts : [largeur, contenu dessiné entre x=0 et x=largeur, y de -0.5 à 0.5]
   let x = 0, g = '';
   for (const [w, f] of parts) { g += `<g transform="translate(${x} 0)">${f}</g>`; x += w + 0.08; }
@@ -111,7 +154,7 @@ function objIcon(o) {
     case 'vadrouille': return icRow([chain('p', [...TK].map(t => TERR[t].c))]);
     case 'group3': return icRow([[0.55, icNum('3+', 0.27, 0.42)], [0.95, IC_HEX(0.25, 0.14, 0.24, '#b9c9a6') + IC_HEX(0.62, 0.14, 0.24, '#b9c9a6') + IC_HEX(0.435, -0.18, 0.24, '#b9c9a6')]]);
     case 'surround': { let g = IC_HEX(0.5, 0, 0.17, '#f5c542'); for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k + Math.PI / 6; g += IC_HEX(0.5 + 0.3 * Math.cos(a), 0.3 * Math.sin(a), 0.17, IC_NEUTRAL); } return icRow([[1, g]]); }
-    case 'allall': return icRow([[1.15, [...IK].map((i, k) => `<text x="${0.12 + k * 0.23}" y="-0.2" font-size="0.24" text-anchor="middle" dominant-baseline="central">${ITEMS[i].e}</text>`).join('') + [...TK].map((t, k) => IC_HEX(0.16 + k * 0.28, 0.22, 0.12, TERR[t].c)).join('')]]);
+    case 'allall': return icRow([[1.15, [...IK].map((i, k) => itemGlyph(i, 0.12 + k * 0.23, -0.2, 0.24)).join('') + [...TK].map((t, k) => IC_HEX(0.16 + k * 0.28, 0.22, 0.12, TERR[t].c)).join('')]]);
     case 'wide': return icRow([[0.5, IC_HEX(0.25, 0, 0.22, IC_NEUTRAL)], [0.8, icNum('↔ 8', 0.4, 0.38)], [0.5, IC_HEX(0.25, 0, 0.22, IC_NEUTRAL)]]);
   }
   return null;
@@ -159,7 +202,7 @@ function canUndo(vi) {
 }
 function statsBar(vi, sc) {
   const st = sc.st, L = S.longest || { p: {}, r: {} };
-  const items = Object.keys(ITEMS).map(i => `<span class="st ${st.items[i] ? '' : 'zero'}" title="${ITEMS[i].n}">${ITEMS[i].e}<b>${st.items[i]}</b></span>`).join('');
+  const items = Object.keys(ITEMS).map(i => `<span class="st ${st.items[i] ? '' : 'zero'}" title="${ITEMS[i].n}">${itemHTML(i)}<b>${st.items[i]}</b></span>`).join('');
   const terr = Object.keys(TERR).map(t => `<span class="st ${st.terr[t] ? '' : 'zero'}" title="${TERR[t].n}"><i class="hx" style="background:${TERR[t].c}"></i><b>${st.terr[t]}</b></span>`).join('');
   const bridges = st.cs.filter(c => c.T.b).length;
   const net = `<span class="st" title="Plus long chemin (1 pt par tuile)">🛤️<b>${sc.lp}</b>${L.p.v === vi ? '<em class="trophy" title="Bonus +15 du plus long chemin">🏆+15</em>' : ''}</span>`
@@ -756,7 +799,7 @@ document.addEventListener('change', e => {
 });
 // ---------- démarrage
 window.addEventListener('DOMContentLoaded', () => {
-  document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute"><defs><clipPath id="hexclip"><polygon points="${HEXPTS}"/></clipPath>${DATA.defs}</defs></svg>`);
+  document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute"><defs><clipPath id="hexclip"><polygon points="${HEXPTS}"/></clipPath>${DATA.defs}${BUTTERFLY}</defs></svg>`);
   try { $('#name').value = localStorage.getItem('sv_name') || ''; } catch (e) { }
   renderLatest();
   $('#changesbtn').onclick = $('#changesbtn2').onclick = openChanges;
